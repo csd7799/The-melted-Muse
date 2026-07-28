@@ -1,0 +1,29 @@
+{
+  "name": "@tmm/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The §5.4 component library (roadmap E1). Every component here is themed exclusively through @tmm/design-tokens — no colour, size, radius or duration is authored in this package. Shared by the storefront and, later, the admin.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./button": "./src/button.tsx",
+    "./badge": "./src/badge.tsx",
+    "./price": "./src/price.tsx",
+    "./field": "./src/field.tsx",
+    "./quantity-stepper": "./src/quantity-stepper.tsx",
+    "./quantity": "./src/quantity.ts"
+  },
+  "scripts": {
+    "test": "node --test --experimental-strip-types src/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "dependencies": {
+    "@tmm/design-tokens": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.17"
+  }
+}
