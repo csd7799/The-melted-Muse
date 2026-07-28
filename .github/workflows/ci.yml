@@ -61,6 +61,13 @@ jobs:
       - name: Design tokens — §5.5 contrast and generated CSS drift (E0.7)
         run: node --test --experimental-strip-types packages/design-tokens/src/*.test.ts
 
+      # The repository-wide no-raw-hex gate below catches `#C97B3D`. It does not
+      # catch `bg-[oklch(...)]` or `rounded-[14px]` — arbitrary values invented
+      # at the point of use, which is how a design system actually erodes. This
+      # asserts every design value in a component arrives through a token.
+      - name: Component library — no authored colours or sizes (E1, §5.1, §5.3)
+        run: node --test --experimental-strip-types packages/ui/src/*.test.ts
+
   # ── The §5.1 rule, enforced as a gate rather than as a code-review comment ────
   no-raw-hex:
     name: No raw hex outside the token source (§5.1)
@@ -72,10 +79,17 @@ jobs:
           # §5.1: "No colour appears anywhere in the codebase as a raw hex value.
           # Every colour is referenced through a token." The token source —
           # packages/design-tokens — is the only place a hex may appear.
+          # Build output is excluded deliberately. `.next` and `.medusa` contain
+          # compiled CSS in which every token has already been resolved to its
+          # hex value — that is the correct output of the token pipeline, not a
+          # violation of it. CI checks out fresh so these directories are absent
+          # here, but they exist on any machine that has run a build, and a gate
+          # that fails locally but passes in CI is a gate people learn to ignore.
           if grep -rIn --include='*.ts' --include='*.tsx' --include='*.css' \
                  -E '#[0-9a-fA-F]{3,8}\b' . \
                  --exclude-dir=node_modules --exclude-dir=.git \
-                 --exclude-dir=design-tokens; then
+                 --exclude-dir=design-tokens \
+                 --exclude-dir=.next --exclude-dir=.medusa --exclude-dir=dist; then
             echo "::error::Raw hex colour found outside the token source. §5.1 requires a token."
             exit 1
           fi
@@ -113,6 +127,28 @@ jobs:
         run: echo "::notice::Lint activates with the first approved install."
       - if: steps.deps.outputs.present == 'yes'
         run: npm ci && npm run lint
+
+  # The storefront exists as of Sprint 0, so a build break can now reach main.
+  # Type-checking is not a build: Next.js resolves routes, prerenders static
+  # pages and runs its own compilation, and each of those fails on things `tsc`
+  # cannot see. This job is also the prerequisite for the bundle-size and
+  # Lighthouse gates listed below — neither can measure what was never built.
+  build:
+    name: Build (storefront)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - id: deps
+        run: echo "present=$([ -f package-lock.json ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+      - if: steps.deps.outputs.present == 'no'
+        run: echo "::notice::Build gate activates with the first approved install."
+      - if: steps.deps.outputs.present == 'yes'
+        run: npm ci
+      - if: steps.deps.outputs.present == 'yes'
+        run: npm run build --workspace @tmm/storefront
 
   dependency-scan:
     name: Dependency scan (§30.1)
