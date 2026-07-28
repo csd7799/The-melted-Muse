@@ -1,0 +1,93 @@
+/*
+ * ─────────────────────────────────────────────────────────────────────────────
+ * GENERATED FILE — DO NOT EDIT
+ * ─────────────────────────────────────────────────────────────────────────────
+ *
+ * The Melted Muse — storefront stylesheet.
+ *
+ * Produced from @tmm/design-tokens by scripts/generate-app-css.ts.
+ * To change a value here, change the token. Editing this file directly will be
+ * overwritten on the next generation and will fail the CI drift check.
+ *
+ * Section §5 of the Website Planning Document is the source of every value.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+
+@import "tailwindcss";
+
+@theme {
+  --color-brand-espresso: var(--tmm-colour-brand-espresso);
+  --color-brand-amber: var(--tmm-colour-brand-amber);
+  --color-brand-amber-deep: var(--tmm-colour-brand-amber-deep);
+  --color-brand-rose: var(--tmm-colour-brand-rose);
+  --color-brand-cream: var(--tmm-colour-brand-cream);
+  --color-surface-card: var(--tmm-colour-surface-card);
+  --color-surface-page: var(--tmm-colour-surface-page);
+  --color-text-body: var(--tmm-colour-text-body);
+  --color-text-muted: var(--tmm-colour-text-muted);
+  --color-text-heading: var(--tmm-colour-text-heading);
+  --color-text-on-amber: var(--tmm-colour-text-on-amber);
+  --color-text-on-amber-deep: var(--tmm-colour-text-on-amber-deep);
+  --color-border-subtle: var(--tmm-colour-border-subtle);
+  --color-state-success: var(--tmm-colour-state-success);
+  --color-state-warning: var(--tmm-colour-state-warning);
+  --color-state-warning-deep: var(--tmm-colour-state-warning-deep);
+  --color-state-error: var(--tmm-colour-state-error);
+  --font-display: var(--tmm-font-family-display);
+  --font-body: var(--tmm-font-family-body);
+  --text-display-xl: var(--tmm-font-size-display-xl);
+  --text-display-xl--line-height: var(--tmm-line-height-display-xl);
+  --leading-display-xl: var(--tmm-line-height-display-xl);
+  --text-display-xl-mobile: var(--tmm-font-size-display-xl-mobile);
+  --text-display-xl-mobile--line-height: var(--tmm-line-height-display-xl);
+  --text-display-lg: var(--tmm-font-size-display-lg);
+  --text-display-lg--line-height: var(--tmm-line-height-display-lg);
+  --leading-display-lg: var(--tmm-line-height-display-lg);
+  --text-display-lg-mobile: var(--tmm-font-size-display-lg-mobile);
+  --text-display-lg-mobile--line-height: var(--tmm-line-height-display-lg);
+  --text-heading-md: var(--tmm-font-size-heading-md);
+  --text-heading-md--line-height: var(--tmm-line-height-heading-md);
+  --leading-heading-md: var(--tmm-line-height-heading-md);
+  --text-heading-sm: var(--tmm-font-size-heading-sm);
+  --text-heading-sm--line-height: var(--tmm-line-height-heading-sm);
+  --leading-heading-sm: var(--tmm-line-height-heading-sm);
+  --text-body-lg: var(--tmm-font-size-body-lg);
+  --text-body-lg--line-height: var(--tmm-line-height-body-lg);
+  --leading-body-lg: var(--tmm-line-height-body-lg);
+  --text-body-md: var(--tmm-font-size-body-md);
+  --text-body-md--line-height: var(--tmm-line-height-body-md);
+  --leading-body-md: var(--tmm-line-height-body-md);
+  --text-body-sm: var(--tmm-font-size-body-sm);
+  --text-body-sm--line-height: var(--tmm-line-height-body-sm);
+  --leading-body-sm: var(--tmm-line-height-body-sm);
+  --spacing-0: var(--tmm-space-0);
+  --spacing-1: var(--tmm-space-1);
+  --spacing-2: var(--tmm-space-2);
+  --spacing-3: var(--tmm-space-3);
+  --spacing-4: var(--tmm-space-4);
+  --spacing-6: var(--tmm-space-6);
+  --spacing-8: var(--tmm-space-8);
+  --spacing-12: var(--tmm-space-12);
+  --spacing-16: var(--tmm-space-16);
+  --spacing-24: var(--tmm-space-24);
+  --radius-sm: var(--tmm-radius-sm);
+  --radius-md: var(--tmm-radius-md);
+  --radius-lg: var(--tmm-radius-lg);
+  --radius-full: var(--tmm-radius-full);
+  --shadow-rest: var(--tmm-shadow-rest);
+  --shadow-raised: var(--tmm-shadow-raised);
+  --shadow-glow: var(--tmm-shadow-glow);
+  --aspect-product-card: var(--tmm-aspect-product-card);
+  --aspect-gallery-primary: var(--tmm-aspect-gallery-primary);
+  --aspect-gallery-secondary: var(--tmm-aspect-gallery-secondary);
+  --aspect-collection-banner: var(--tmm-aspect-collection-banner);
+  --aspect-editorial-hero: var(--tmm-aspect-editorial-hero);
+  --ease-entrance: var(--tmm-easing-entrance);
+  --ease-movement: var(--tmm-easing-movement);
+  --ease-settle: var(--tmm-easing-settle);
+  --breakpoint-sm: 23.4375rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 96rem;
+}

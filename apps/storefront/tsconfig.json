@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "docs": "The storefront does NOT extend tsconfig.base.json, and the exception is deliberate rather than laziness. The base sets module/moduleResolution to NodeNext and turns on erasableSyntaxOnly — settings chosen for pure Node domain packages. Next.js requires jsx: preserve, moduleResolution: bundler and its own plugin, and NodeNext resolution breaks the framework's own type imports. The strictness flags that actually catch bugs are restated below in full, so nothing is relaxed; only the module system differs. The domain packages remain the strict reference.",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "preserve",
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "useUnknownInCatchVariables": true,
+
+    "allowJs": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    // The workspace packages are consumed as TypeScript source, not as a build
+    // output — that is what keeps `npm run typecheck` honest across the whole
+    // repo and removes a build step from every domain change. Their internal
+    // imports therefore carry the `.ts` extension that Node's native type
+    // stripping requires, and the storefront must be willing to resolve it.
+    // Safe here because `noEmit` is true: nothing is emitted for the extension
+    // to be wrong in.
+    "allowImportingTsExtensions": true,
+    "incremental": true,
+    "noEmit": true,
+
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+
+    "plugins": [{ "name": "next" }],
+    "paths": {
+      "@/*": ["./*"]
+    }
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "exclude": ["node_modules"]
+}

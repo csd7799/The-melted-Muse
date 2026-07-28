@@ -1,0 +1,28 @@
+{
+  "name": "@tmm/storefront",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The customer-facing storefront (TECHNICAL_ARCHITECTURE.md §3.1). Next.js App Router, server-rendered per §25.1, consuming @tmm/design-tokens for every design value.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "generate": "node --experimental-strip-types scripts/generate-app-css.ts",
+    "generate:check": "node --experimental-strip-types scripts/generate-app-css.ts --check"
+  },
+  "dependencies": {
+    "@tmm/design-tokens": "0.1.0",
+    "next": "15.5.22",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.3",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5.9.3"
+  }
+}

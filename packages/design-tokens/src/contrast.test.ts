@@ -305,61 +305,49 @@ describe('§5.5 — text colours on the page background', () => {
     });
   }
 
-  /**
-   * FAILING TODAY.
-   *
-   * `text.muted` is §5.1's colour for "secondary text, captions, helper text" —
-   * all of which are normal-size text — and computes to 4.30:1 on cream. It
-   * clears 4.5:1 on `surface.card` (4.83:1), so the failure is specific to
-   * copy sitting directly on the page rather than inside a card.
-   *
-   * The cheapest fix is darkening `text.muted` by a few percent; it is a token
-   * change and therefore yours.
-   */
-  test(
-    'text.muted passes normal text on the page background',
-    { todo: 'Computes 4.30:1 on cream against a 4.5:1 floor. Passes on surface.card (4.83:1). Needs a darker muted, or a rule that muted text never sits directly on the page.' },
-    () => {
-      assert.ok(contrastRatio(colour.text.muted, page) >= AA.normalText);
-    },
-  );
+  it('every colour above records its measured ratio in tokens.ts', () => {
+    const recorded = [
+      [colourContrast.mutedOnCream, colour.text.muted, 'text.muted'],
+      [colourContrast.roseOnCream, colour.brand.rose, 'brand.rose'],
+      [colourContrast.warningDeepOnCream, colour.state.warningDeep, 'state.warningDeep'],
+    ] as const;
 
-  /**
-   * FAILING TODAY, and the most consequential of the three.
-   *
-   * `state.warning` computes to 2.88:1 on cream — below even the 3:1 non-text
-   * floor. §5.1 assigns it to "low stock, made-to-order lead time", which are
-   * exactly the messages a deadline-driven gift shopper (§2.1: "deadline
-   * anxiety is the biggest conversion killer") must be able to read.
-   *
-   * §5.5's "never signal with colour alone" partly covers this — the label or
-   * icon carries the meaning too — but an unreadable label is still unreadable.
-   */
-  test(
-    'state.warning passes normal text on the page background',
-    { todo: 'Computes 2.88:1 on cream — below even the 3:1 non-text floor. Used for low stock and made-to-order lead time (§5.1).' },
-    () => {
-      assert.ok(contrastRatio(colour.state.warning, page) >= AA.normalText);
-    },
-  );
+    for (const [entry, value, label] of recorded) {
+      assertRecordedRatio(entry.ratio, contrastRatio(value, page), label);
+    }
+  });
 
-  /**
-   * FAILING TODAY, conditionally.
-   *
-   * `brand.rose` computes to 3.97:1 on cream. §5.1 assigns it to "sale tags,
-   * custom-order badges, limited editions" — badges, whose text is typically
-   * `body.sm` at 13px and therefore normal text by WCAG's definition.
-   *
-   * If rose is only ever a FILL behind espresso text, this is not a defect and
-   * the todo should be deleted. If rose is ever the text colour, it is.
-   */
-  test(
-    'brand.rose passes normal text on the page background',
-    { todo: 'Computes 3.97:1 on cream. Only a defect if rose is used as a text colour rather than as a badge fill — §5.1 does not say which.' },
-    () => {
-      assert.ok(contrastRatio(colour.brand.rose, page) >= AA.normalText);
-    },
-  );
+  it('state.warning is quarantined to fills — it fails even the 3:1 floor', () => {
+    /**
+     * 2.88:1. §5.1 assigns warning to "low stock, made-to-order lead time" —
+     * exactly the messages a deadline-driven gift shopper (§2.1: "deadline
+     * anxiety is the biggest conversion killer") must be able to read.
+     *
+     * The token is kept at §5.1's golden value for fills and tints, and
+     * `state.warningDeep` carries the meaning. This asserts the quarantine is
+     * recorded rather than remembered.
+     */
+    const warning = contrastRatio(colour.state.warning, page);
+    assert.ok(warning < AA.largeTextAndNonText);
+    assert.equal(colourContrast.warningOnCream.usableForBodyText, false);
+    assert.equal(colourContrast.warningOnCream.usableForNonTextUi, false);
+    assert.equal(colourContrast.warningOnCream.textSafeAlternative, 'state.warningDeep');
+  });
+
+  it('rose works as a badge fill and as badge text — §5.1 does not say which', () => {
+    /**
+     * §5.1 assigns rose to "sale tags, custom-order badges, limited editions"
+     * without saying whether it is the fill or the label. Both readings are the
+     * same comparison against cream, so one value satisfies both and the
+     * ambiguity never has to be resolved.
+     */
+    const roseOnPage = contrastRatio(colour.brand.rose, page);
+    const creamOnRose = contrastRatio(colour.brand.cream, colour.brand.rose);
+
+    assert.ok(roseOnPage >= AA.normalText, 'rose as badge text on the page');
+    assert.ok(creamOnRose >= AA.normalText, 'a cream label on a rose badge');
+    assert.equal(quoted(roseOnPage), quoted(creamOnRose));
+  });
 });
 
 /* ========================================================================== *

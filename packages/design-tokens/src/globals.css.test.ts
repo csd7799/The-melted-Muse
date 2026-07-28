@@ -19,6 +19,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { createGlobalStylesheet, isGlobalStylesheetCurrent } from './globals.css.ts';
+import { checkTailwindTheme } from './generate-globals-css.ts';
 import { colour, spacing } from './tokens.ts';
 
 /** Resolved relative to this file, so the test is independent of the cwd. */
@@ -38,6 +39,32 @@ describe('globals.css is current', () => {
 
   it('carries the do-not-edit banner', () => {
     assert.match(committedStylesheet(), /GENERATED FILE — DO NOT EDIT/u);
+  });
+});
+
+describe('tailwind-theme.css is current', () => {
+  it('matches what the tokens currently generate', () => {
+    assert.ok(
+      checkTailwindTheme(),
+      'packages/design-tokens/src/tailwind-theme.css is stale. Regenerate it — do not edit it by hand.',
+    );
+  });
+
+  it('maps Tailwind utilities onto token variables, never onto literals', () => {
+    /**
+     * A theme compiled against a hex value is frozen at build time: dark mode,
+     * theme switching and any rebrand become impossible without a rebuild. Every
+     * colour must therefore resolve through `var(--tmm-*)`.
+     *
+     * Breakpoints are the deliberate exception — CSS does not permit `var()`
+     * inside a media query condition, so those alone are literals.
+     */
+    const theme = readFileSync(new URL('./tailwind-theme.css', import.meta.url), 'utf8');
+
+    for (const line of theme.split('\n')) {
+      if (!/^\s+--color-/u.test(line)) continue;
+      assert.match(line, /var\(--tmm-/u, `Tailwind colour is not a token reference: ${line.trim()}`);
+    }
   });
 });
 

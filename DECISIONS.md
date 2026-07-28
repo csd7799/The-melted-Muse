@@ -99,6 +99,18 @@ Implemented in `packages/order-lifecycle/`. Mitigates risk R6.
 
 Activates roadmap task **E0.8**'s type gate. Recorded per owner instruction, 2026-07-28: *"yes fix the blocker."*
 
+### D8 — Lint toolchain → **`eslint@9` + `@medusajs/eslint-plugin`, with `jiti@2` pinned at the root**
+
+| | |
+|---|---|
+| **Ruling** | Three dev dependencies. In `apps/backend`: `eslint@^9` and `@medusajs/eslint-plugin@2.18.0`. At the root: `jiti@^2`. Nothing at runtime. |
+| **Why it was needed** | `.github/workflows/ci.yml` calls `npm run lint`, and no such script existed — so the job failed the moment D7's lockfile made the gate active. A root `lint` script now delegates to workspaces with `--if-present`, which exposed that `apps/backend/eslint.config.ts` imports `eslint/config` and `@medusajs/eslint-plugin`, neither of which was declared. |
+| **Why the versions are pinned the way they are** | Two resolution traps, both worth writing down because they will recur on the next machine. **(1)** `@medusajs/eslint-plugin@2.18.0` declares a peer of `eslint@^8.57.0 \|\| ^9.0.0`; npm's default resolution takes eslint 10 and the install fails outright with `ERESOLVE`. Pin to `^9`. **(2)** `jiti` is what eslint uses to load a *TypeScript* flat config. Tailwind 3.4 — pulled in transitively by `@medusajs/admin-bundler` — depends on `jiti@^1`, and npm hoists that v1 copy to the root where the hoisted eslint resolves it first. The result is `Linting failed to run: outdated version of the 'jiti' library`, even with `jiti@2` correctly installed inside `apps/backend`. Declaring `jiti@^2` at the root wins the hoist; npm nests v1 under Tailwind, which still works. |
+| **Locked after** | Not locked. Reversible by removing the three packages and the `lint` script. |
+| **Cost if reversed** | The §43.6 lint gate stops running. No source change required. |
+
+Activates the lint half of roadmap task **E0.8**. Recorded per owner approval, 2026-07-28.
+
 ---
 
 ## 2. Source-document contradictions — rulings
@@ -162,3 +174,4 @@ proceeds without them; Phase 1 cannot finish without them.
 | 2026-07-28 | **D7** added — first approved install (`typescript`, `@types/node`, dev-only). Root `tsconfig.json` and `packages/contracts/tsconfig.json` created; the whole monorepo type-checks clean. |
 | 2026-07-28 | **Hosting ruled: Render + Neon, Singapore** ([ADR 0003](docs/adr/0003-hosting-platform.md)). Supersedes assumption **S3** and the AWS clause in **D1**. `TECHNICAL_ARCHITECTURE.md` §0, §2, §3.3, §4, §7, §15, §16, §17, §21 and §22 updated to match. Risk **R9** closed. Owner ruling: team is one operator. |
 | 2026-07-28 | Per-decision ADRs added under [`docs/adr/`](docs/adr/) — the location `TECHNICAL_ARCHITECTURE.md` §4 specifies. This register remains the index; ADRs carry the detail. |
+| 2026-07-28 | **D8** added — lint toolchain (`eslint@9`, `@medusajs/eslint-plugin`, root `jiti@2`). Root `lint` script added, delegating to workspaces. All three CI gates now pass locally: 146 tests, `tsc --build` clean, `medusa lint` clean. |

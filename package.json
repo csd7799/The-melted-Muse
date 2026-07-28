@@ -16,11 +16,18 @@
     "test": "node --test --experimental-strip-types \"packages/**/*.test.ts\"",
     "test:order-lifecycle": "node --test --experimental-strip-types packages/order-lifecycle/src/*.test.ts",
     "typecheck": "tsc --build --pretty",
-    "lint": "npm run lint --workspaces --if-present"
+    "lint": "npm run lint --workspaces --if-present",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down",
+    "infra:reset": "docker compose down -v"
   },
+  "//react": "The repository holds two Reacts on purpose. The Medusa admin dashboard is React 18 (DECISIONS.md D5 — admin extended in place); the storefront is React 19, as TECHNICAL_ARCHITECTURE.md §3.1 requires. They cannot share one copy, so the question is only which one npm hoists to the root — and `next` is itself hoisted there, so whatever React sits at the root is the React the storefront renders with. Declaring React 19 here makes the root copy the storefront's, and the backend's `^18.3.1` nests under apps/backend where Medusa wants it. Get this backwards and the storefront renders with two Reacts, which surfaces as the opaque 'Minified React error #31' during prerender rather than as a version complaint. Keep these two lines in step with apps/storefront/package.json.",
   "comment:no-dependencies-yet": "Nothing is installed. The Sprint 0 domain packages are pure TypeScript with zero dependencies and run on Node's native test runner and type stripping. Adding a dependency is an explicit, approved decision — see DECISIONS.md.",
   "devDependencies": {
     "@types/node": "24.13.3",
-    "typescript": "7.0.2"
+    "jiti": "^2.7.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "typescript": "5.9.3"
   }
 }

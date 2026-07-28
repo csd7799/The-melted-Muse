@@ -505,9 +505,10 @@ export function toHslChannels(hex: string): string {
  * shadcn therefore becomes a CONSUMER of the design system rather than a second,
  * competing one. The mapping is stated once, in one place, and reviewed once.
  *
- * §5.5 is satisfied structurally by this layer: `--primary-foreground` resolves
- * to `text.onAmber` (espresso), so every shadcn Button renders espresso-on-amber
- * without a single component being touched. White on amber is not reachable.
+ * §5.5 is satisfied structurally by this layer: `--primary` resolves to the
+ * measured, compliant button pairing (`onAmberDeep` on `amberDeep`, 4.79:1), so
+ * every shadcn Button inherits it without a single component being touched. The
+ * 4.08:1 pairing §5.5 originally specified is not reachable from here.
  * ========================================================================== */
 
 /**

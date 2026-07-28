@@ -29,11 +29,14 @@ or replaced without any layer above it changing.
    semantic colour whose value matches a brand colour is emitted as `var(--tmm-colour-brand-cream)`.
    One variable changes and every alias follows — which is also what makes dark mode a small diff
    rather than a second palette. Asserted in `globals.css.test.ts`.
-2. **§5.5's contrast corrections are structural, not advisory.** `brand.amber` is roughly 3:1 on
-   cream and therefore **not usable for body text**; `brand.amberDeep` exists for exactly that case.
-   The rule is encoded as data (`colourContrast`) and asserted in `contrast.test.ts`, so it fails a
-   build rather than depending on a reviewer remembering §5.5. `--primary-foreground` maps to
-   `text.onAmber` (espresso), so white-on-amber is not reachable from a shadcn component.
+2. **Contrast is measured, not asserted by hand.** `contrast.test.ts` computes WCAG ratios from the
+   hex values and fails the build when `colourContrast` in `tokens.ts` disagrees with them — the
+   ratios are not carried from the planning document on trust. That measurement corrected §5.5 twice:
+   `brand.amber` on cream is **2.93:1**, so it is illegal even for borders and icons (not 3:1 as
+   §5.5 estimated), and the primary button is **`onAmberDeep` on `amberDeep` (4.79:1)**, because the
+   espresso-on-amber pairing §5.5 specified measures 4.08:1 — below the floor for a normal-size
+   button label. The shadcn `--primary` alias maps to the corrected pairing, so every `<Button>`
+   inherits a compliant primary without a component being touched.
 3. **The spacing scale has gaps, deliberately.** §5.3: *"4, 8, 12, 16, 24, 32, 48, 64, 96px. Nothing
    in between."* There is no `--tmm-space-5`, and the test asserts absence as well as presence.
 
@@ -106,7 +109,7 @@ node --test --experimental-strip-types packages/design-tokens/src/*.test.ts
 | | |
 |---|---|
 | **§42.1 #10** | The display and body typefaces are not finally chosen. `Fraunces` and `Inter` are the defaults, both variable fonts with metric-matched fallbacks (§29.3). Changing either is a one-line edit in `tokens.ts`. |
-| **§5.5** | The recorded contrast ratios are carried from the planning document, not independently measured. §5.5 requires re-verification against the final hex values during design QA. |
+| **§5.5** | Ratios are computed from the hex and asserted, so they cannot drift. What remains open is the *design* consequence: §5.5's own amber-fill button was measured non-compliant and replaced, and `brand.amber` is now legal only as a decorative fill — never for text, borders, icons or focus rings. Both need sign-off from whoever owns the brand. |
 | **§5.3 vs §5.3a** | §5.3 says "two shadow levels only"; §5.3a adds the amber `glow` for product-card hover. The later section wins and the exception is flagged at the token. |
 
 ## Files
