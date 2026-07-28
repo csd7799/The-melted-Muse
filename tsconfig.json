@@ -7,6 +7,7 @@
     { "path": "./packages/design-tokens" },
     { "path": "./packages/delivery-promise" },
     { "path": "./packages/order-lifecycle" },
-    { "path": "./packages/personalisation-core" }
+    { "path": "./packages/personalisation-core" },
+    { "path": "./packages/ui" }
   ]
 }

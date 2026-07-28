@@ -224,6 +224,39 @@ nothing blocks on it today. **Cost to change:** one line, once upstream moves.
 
 ---
 
+## OQ10 — 16 high advisories ship with the stack and cannot be fixed by us 🟠
+
+**Where it bit:** `.github/workflows/ci.yml` (`dependency-scan`)
+
+Installing Medusa 2.18 and Next 15.5 brings 102 advisories, of which **31 reach production
+dependencies: 0 critical, 16 high**. Every one is transitive — `@medusajs/*`, `next`, and through
+them `lodash`, `postcss`, `sharp`, `@graphql-codegen/*`.
+
+**They are not fixable at our level.** npm's proposed remedies are `@medusajs/framework@0.0.1` and
+`next@9.3.3` — downgrades to ancient majors. `npm audit fix --force` would destroy the stack to
+silence a report.
+
+**Default in code:** the CI gate fails on **critical** (currently zero) and reports **high** without
+failing, scoped with `--omit=dev` to what actually ships. Dev-only advisories are reported
+separately.
+
+**Why not fail on high:** it would make the pipeline permanently red with no action attached, and a
+permanently red pipeline is one nobody reads. §30.1 asks for a dependency scan, not for a broken
+build. What keeps it honest: the full high list prints on every run, so a *new* high is visible
+against a known baseline, and §32's third-party penetration test before launch covers what a scanner
+cannot.
+
+**The judgement the owner may want to revisit:** `sharp`'s libvips CVEs are the one group worth a
+second look, because sharp processes **customer-uploaded images** (§14.4) — the exact place a
+malicious file arrives. Mitigations already in the design: uploads are malware-scanned before
+processing (§14.4 step 3), and processing happens in a worker isolated from the web tier
+(TECHNICAL_ARCHITECTURE.md §2.2), so a crash there cannot take checkout with it.
+
+**Needed by:** launch (§32's security checklist). **Cost to change:** one threshold, once upstream
+ships a clean release.
+
+---
+
 ## Change log
 
 | Date | Change |
@@ -231,3 +264,4 @@ nothing blocks on it today. **Cost to change:** one line, once upstream moves.
 | 2026-07-28 | Created. OQ1–OQ6 raised during Sprint 0 implementation of E0.6. |
 | 2026-07-28 | OQ7–OQ8 raised while building the Delivery Promise engine (E6). |
 | 2026-07-28 | OQ9 raised while scaffolding the Medusa backend and the Next.js storefront. |
+| 2026-07-28 | OQ10 raised when the scaffolded stack brought 16 unfixable high advisories. |

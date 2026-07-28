@@ -33,7 +33,14 @@ services:
       LANG: C
       POSTGRES_INITDB_ARGS: '--locale=C --encoding=UTF8'
     ports:
-      - '5432:5432'
+      # 5433 on the host, not 5432, and deliberately so. A developer machine
+      # that already runs a native Postgres has it bound to 0.0.0.0:5432, which
+      # wins over Docker's proxy for IPv4 `localhost` — so the backend connects
+      # to the wrong server and fails with `28P01 password authentication
+      # failed`, an error that reads like a wrong password rather than like a
+      # wrong database. Moving our port sidesteps it without asking anyone to
+      # stop a service they rely on.
+      - '5433:5432'
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:

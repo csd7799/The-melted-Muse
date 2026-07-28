@@ -91,7 +91,7 @@ Implemented in `packages/order-lifecycle/`. Mitigates risk R6.
 
 | | |
 |---|---|
-| **Ruling** | Two dev dependencies at the monorepo root: `typescript` (7.0.2) and `@types/node` (24.x), both exact-pinned. Nothing at runtime. The zero-runtime-dependency property of the Sprint 0 domain packages is unchanged. |
+| **Ruling** | Two dev dependencies at the monorepo root: `typescript` (**5.9.3** — see D9; briefly 7.0.2, which Next.js 15 cannot load a `next.config.ts` under) and `@types/node` (24.x), both exact-pinned. Nothing at runtime. The zero-runtime-dependency property of the Sprint 0 domain packages is unchanged. |
 | **Rationale** | Node's `--experimental-strip-types` **erases** types; it does not check them. Until this install, `tsconfig.base.json`'s strictness was aspirational — no file in the repository had ever been type-checked, and `.github/workflows/ci.yml` said so in its own guard: *"this gate activates with the first approved install."* `@types/node` follows necessarily: three packages declare `types: ["node"]` because they use the native test runner. |
 | **Also required** | A root `tsconfig.json` did not exist, so the `typecheck` script (`tsc --build`) failed with TS6053 before reaching any source. Added as a solution root holding no source of its own (`files: []`) plus a `references` entry per project. `packages/contracts` had no `tsconfig.json` and was therefore unchecked; added. |
 | **Locked after** | Not locked. Reversible at any time by removing both packages. |
@@ -110,6 +110,22 @@ Activates roadmap task **E0.8**'s type gate. Recorded per owner instruction, 202
 | **Cost if reversed** | The §43.6 lint gate stops running. No source change required. |
 
 Activates the lint half of roadmap task **E0.8**. Recorded per owner approval, 2026-07-28.
+
+### D9 — Storefront scaffold → **Next.js 15 + React 19 + Tailwind v4, and TypeScript pinned to 5.x**
+
+| | |
+|---|---|
+| **Ruling** | `apps/storefront` scaffolded on Next.js 15.5.22, React 19, Tailwind CSS v4 and `@tmm/design-tokens`. Backend and workers are **not** scaffolded here — they follow D1's Medusa work, not the design system. |
+| **Next 15, not 16** | 16.2.12 is current, but `TECHNICAL_ARCHITECTURE.md` §3.1 specifies Next.js 15 and that is locked. Moving to 16 is a separate ruling, not a scaffold-time default. |
+| **TypeScript pinned to 5.9.3** | D7 installed `typescript@latest`, which resolved to **7.0.2**. Next 15 cannot load a `next.config.ts` under it — the config loader calls `ts.sys.fileExists` and TypeScript 7's JavaScript API does not expose it, so the build dies with `Cannot read properties of undefined` before compiling a line. The whole monorepo type-checks clean on 5.9.3. **Do not let a `typescript@latest` creep back in** until Next supports the 7.x API. |
+| **The duplicate-React trap** | Medusa's admin needs React 18 and npm hoisted *it* to the root, where `next` also lives — so Next's runtime loaded 18 while the app loaded 19, and every prerender died with `Minified React error #31`. Aliasing `react` in `next.config.ts` looks like the fix and is not: the alias is global and captures Next's own `react-server` imports, turning the failure into a different and more confusing one. It is fixed by declaring React 19 at the **root** so it wins the hoist, leaving Medusa's `^18.3.1` to nest. See OQ9. |
+| **Stylesheet is generated, never authored** | `app/globals.css` is a committed build artefact produced by `scripts/generate-app-css.ts`, carrying only `@import "tailwindcss"` and the `@theme` block. The palette arrives via `import '@tmm/design-tokens/globals.css'` in the layout — resolved by the bundler, not by a CSS `@import` — which keeps every declaration in `apps/` a `var()` reference and `apps/` clean under the §5.1 `no-raw-hex` gate at full strength. |
+| **Locked after** | Sprint 1. |
+| **Cost if reversed** | The storefront is a scaffold plus one placeholder page; discarding it costs a day. The React-hoisting and TypeScript findings above outlive it and would have to be rediscovered. |
+
+Verified end to end: `next build` succeeds, and the compiled stylesheet resolves
+`.bg-surface-page → var(--color-surface-page) → var(--tmm-colour-surface-page) → var(--tmm-colour-brand-cream)`.
+Unblocks roadmap **E1**, the §5.4 component library. Recorded per owner approval, 2026-07-28.
 
 ---
 
@@ -172,6 +188,7 @@ proceeds without them; Phase 1 cannot finish without them.
 |---|---|
 | 2026-07-28 | Register created. D1–D6 and C1–C6 ruled. Sprint 0 implementation started. |
 | 2026-07-28 | **D7** added — first approved install (`typescript`, `@types/node`, dev-only). Root `tsconfig.json` and `packages/contracts/tsconfig.json` created; the whole monorepo type-checks clean. |
+| 2026-07-28 | **D9** added — `apps/storefront` scaffolded (Next 15, React 19, Tailwind v4). TypeScript re-pinned 7.0.2 → 5.9.3; D7 amended to match. `next build` verified green. |
 | 2026-07-28 | **Hosting ruled: Render + Neon, Singapore** ([ADR 0003](docs/adr/0003-hosting-platform.md)). Supersedes assumption **S3** and the AWS clause in **D1**. `TECHNICAL_ARCHITECTURE.md` §0, §2, §3.3, §4, §7, §15, §16, §17, §21 and §22 updated to match. Risk **R9** closed. Owner ruling: team is one operator. |
 | 2026-07-28 | Per-decision ADRs added under [`docs/adr/`](docs/adr/) — the location `TECHNICAL_ARCHITECTURE.md` §4 specifies. This register remains the index; ADRs carry the detail. |
 | 2026-07-28 | **D8** added — lint toolchain (`eslint@9`, `@medusajs/eslint-plugin`, root `jiti@2`). Root `lint` script added, delegating to workspaces. All three CI gates now pass locally: 146 tests, `tsc --build` clean, `medusa lint` clean. |
