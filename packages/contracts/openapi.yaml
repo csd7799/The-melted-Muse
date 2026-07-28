@@ -530,13 +530,26 @@ components:
         cod_available: { type: boolean }
         basis:
           type: object
-          description: Why it is that date — shown to staff, and invaluable when a customer disputes it.
+          description: |
+            Why it is that date — shown to staff, and invaluable when a customer disputes it.
+            Mirrors `PromiseBasis` in `@tmm/delivery-promise`.
           properties:
+            dispatch_date: { type: string, format: date }
             transit_days: { type: integer }
-            personalisation_lead_days: { type: integer }
+            production_lead_days: { type: integer }
             proof_turnaround_days: { type: integer }
-            capacity_constrained: { type: boolean }
-            festive_cutoff_applied: { type: boolean }
+            capacity_constrained:
+              type: boolean
+              description: Production waited for a free capacity slot — the §38.3 festive signal.
+            misses_festive_date:
+              type: object
+              description: |
+                Present when the promise lands after a festival the customer may be buying for.
+                A named festival, not a boolean — §38.2 wants this said plainly, and "your order
+                will not arrive before Diwali" is a sentence a boolean cannot write.
+              properties:
+                date: { type: string, format: date }
+                name: { type: string }
 
     DesignInput:
       type: object

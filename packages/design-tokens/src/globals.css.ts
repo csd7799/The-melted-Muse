@@ -65,7 +65,7 @@ export const GENERATED_BANNER = `/*
  *
  * The Melted Muse — design token custom properties.
  *
- * Produced from lib/tokens/globals.css.ts, which reads lib/tokens/tokens.ts.
+ * Produced from @tmm/design-tokens/src/globals.css.ts, which reads tokens.ts.
  * To change a value here, change the token. Editing this file directly will be
  * overwritten on the next generation and will fail the CI drift check.
  *
@@ -99,7 +99,7 @@ const TRAILING_NEWLINE = '\n';
  *
  * @example
  *   // scripts/generate-tokens-css.ts
- *   writeFileSync('lib/tokens/globals.css', createGlobalStylesheet());
+ *   writeFileSync('packages/design-tokens/src/globals.css', createGlobalStylesheet());
  */
 export function createGlobalStylesheet(options: GlobalStylesheetOptions = {}): string {
   const { banner = true, ...serialiseOptions } = options;

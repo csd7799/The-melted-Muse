@@ -188,45 +188,90 @@ describe('§5.5 — the palette claims recorded in tokens.ts', () => {
     assert.ok(espressoOnAmber >= AA.largeTextAndNonText);
   });
 
-  /**
-   * FAILING TODAY — recorded rather than asserted, so it is visible without
-   * training anyone to ignore a red build.
-   *
-   * tokens.ts records 4.6:1. The hex values compute to 4.08:1, which is below
-   * the 4.5:1 floor for normal text. This is the PRIMARY BUTTON — amber fill,
-   * espresso label (§5.4) — so it is on the purchase path §33 governs.
-   *
-   * Two ways out, both design decisions and neither mine:
-   *   • Darken the amber fill until espresso clears 4.5:1, or
-   *   • Set the button label in `brand.espresso` on a `brand.amberDeep` fill.
-   *
-   * Until one is chosen, `colourContrast.espressoOnAmber.usableForBodyText`
-   * is `true` in tokens.ts and is not true in fact.
-   */
-  test(
-    'espresso on amber passes NORMAL text (4.5:1)',
-    { todo: 'Computes 4.08:1. tokens.ts records 4.6 and claims body-text safe. Needs a design ruling — see the comment above.' },
-    () => {
-      assert.ok(espressoOnAmber >= AA.normalText);
-    },
-  );
+  it('espresso on amber is NOT claimed as body-text safe', () => {
+    /**
+     * §5.5 asserted this pairing was "comfortably readable". It measures
+     * 4.08:1 — fine for a display-size label, below the 4.5:1 floor for a
+     * normal-size one. The primary button moved to an `amberDeep` fill as a
+     * result; this asserts tokens.ts records the truth rather than the
+     * document's estimate.
+     */
+    assert.ok(espressoOnAmber < AA.normalText);
+    assert.equal(colourContrast.espressoOnAmber.usableForBodyText, false);
+    assert.equal(colourContrast.espressoOnAmber.textSafeAlternative, 'text.onAmberDeep');
+  });
 
-  /**
-   * FAILING TODAY — see above.
-   *
-   * tokens.ts marks amber-on-cream `usableForNonTextUi: true` on a recorded
-   * 3.0:1. The hex values compute to 2.93:1, which is below the 3:1 floor. The
-   * margin is two hundredths, and that is exactly why it needs a machine: no
-   * reviewer catches this.
-   */
-  test(
-    'amber on cream clears the 3:1 non-text UI floor it claims',
-    { todo: 'Computes 2.93:1 against a 3:1 floor. tokens.ts records 3.0 and sets usableForNonTextUi: true.' },
-    () => {
-      assert.ok(amberOnCream >= AA.largeTextAndNonText);
-    },
-  );
+  it('espresso on amber records a ratio matching the hex values', () => {
+    assertRecordedRatio(
+      colourContrast.espressoOnAmber.ratio,
+      espressoOnAmber,
+      'espresso on amber',
+    );
+  });
+
+  it('amber on cream is NOT claimed to clear the 3:1 non-text floor', () => {
+    /**
+     * 2.93:1 — below 3:1 by seven hundredths. §5.5 recorded "roughly 3:1" and
+     * concluded amber was legal for borders, icons and focus indicators. It is
+     * not. A margin this fine is the case for a machine: no reviewer catches it.
+     */
+    assert.ok(amberOnCream < AA.largeTextAndNonText);
+    assert.equal(colourContrast.amberOnCream.usableForNonTextUi, false);
+    assert.equal(colourContrast.amberOnCream.usableForLargeText, false);
+  });
 });
+
+/* ========================================================================== *
+ * THE PRIMARY BUTTON (§5.4)
+ *
+ * The one component §33 puts squarely on the purchase path, and the reason the
+ * palette needed measuring at all.
+ * ========================================================================== */
+
+describe('§5.4 — the primary button', () => {
+  const label = contrastRatio(colour.text.onAmberDeep, colour.brand.amberDeep);
+  const fill = contrastRatio(colour.brand.amberDeep, colour.surface.page);
+
+  it('the label passes normal text on the fill', () => {
+    assert.ok(
+      label >= AA.normalText,
+      `The primary button label computes to ${quoted(label)}:1 against the ` +
+        `${AA.normalText}:1 floor. A button label is normal-size text.`,
+    );
+  });
+
+  it('the fill is perceivable against the page without a border', () => {
+    /**
+     * WCAG 2.2 1.4.11: the boundary of a control must clear 3:1 against its
+     * background, or the control needs a visible border to supply it.
+     */
+    assert.ok(
+      fill >= AA.largeTextAndNonText,
+      `The button fill computes to ${quoted(fill)}:1 against the page. Below ` +
+        `${AA.largeTextAndNonText}:1 it needs a border to be perceivable.`,
+    );
+  });
+
+  it('beats the pairing §5.5 originally specified', () => {
+    assert.ok(
+      label > espressoOnAmberRatio(),
+      'The replacement must be measurably better than espresso-on-amber.',
+    );
+  });
+
+  it('records its ratio in tokens.ts', () => {
+    assertRecordedRatio(
+      colourContrast.creamOnAmberDeep.ratio,
+      label,
+      'the primary button label',
+    );
+  });
+});
+
+/** The pairing §5.5 specified, for comparison. @internal */
+function espressoOnAmberRatio(): number {
+  return contrastRatio(colour.text.onAmber, colour.brand.amber);
+}
 
 /* ========================================================================== *
  * EVERY TEXT COLOUR ON THE PAGE BACKGROUND
@@ -242,8 +287,11 @@ describe('§5.5 — text colours on the page background', () => {
   const passing = [
     ['text.heading', colour.text.heading],
     ['text.body', colour.text.body],
+    ['text.muted', colour.text.muted],
     ['brand.amberDeep', colour.brand.amberDeep],
+    ['brand.rose', colour.brand.rose],
     ['state.success', colour.state.success],
+    ['state.warningDeep', colour.state.warningDeep],
     ['state.error', colour.state.error],
   ] as const;
 

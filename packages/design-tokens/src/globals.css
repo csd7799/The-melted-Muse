@@ -5,7 +5,7 @@
  *
  * The Melted Muse — design token custom properties.
  *
- * Produced from lib/tokens/globals.css.ts, which reads lib/tokens/tokens.ts.
+ * Produced from @tmm/design-tokens/src/globals.css.ts, which reads tokens.ts.
  * To change a value here, change the token. Editing this file directly will be
  * overwritten on the next generation and will fail the CI drift check.
  *
@@ -25,6 +25,7 @@
   --tmm-colour-text-muted: #7A7068;
   --tmm-colour-text-heading: var(--tmm-colour-brand-espresso);
   --tmm-colour-text-on-amber: var(--tmm-colour-brand-espresso);
+  --tmm-colour-text-on-amber-deep: var(--tmm-colour-brand-cream);
   --tmm-colour-border-subtle: #E4DACC;
   --tmm-colour-state-success: #3F6F4B;
   --tmm-colour-state-warning: #B8862B;
@@ -87,8 +88,8 @@
   --card-foreground: 0 0% 22.7%;
   --popover: 0 0% 100%;
   --popover-foreground: 0 0% 22.7%;
-  --primary: 26.6 56.5% 51.4%;
-  --primary-foreground: 24 32.6% 18%;
+  --primary: 27 62.5% 37.6%;
+  --primary-foreground: 36 48.4% 93.9%;
   --secondary: 35 30.8% 84.7%;
   --secondary-foreground: 24 32.6% 18%;
   --muted: 35 30.8% 84.7%;

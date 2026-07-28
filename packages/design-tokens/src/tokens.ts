@@ -41,30 +41,53 @@
 export const brandColour = {
   /**
    * Primary text, headings, brand anchor — evokes wax and wood.
-   * Also the correct foreground on an amber fill (§5.5): espresso on amber is
-   * comfortably readable; white on amber is not.
+   *
+   * On an amber fill it measures 4.08:1 — large text only (24px+), not a
+   * normal-size button label. See `amberDeep` for where the primary button went.
    */
   espresso: '#3D2B1F',
 
   /**
-   * Primary accent: buttons, highlights, price tags, active states.
+   * Decorative accent: highlights, price tags, active states, the §5.3a glow.
    *
-   * ⚠ NOT USABLE FOR TEXT ON CREAM. Roughly 3:1 against `cream` (§5.5), which
-   * is acceptable for large display text (24px+) and non-text UI such as
-   * borders, icons and fills — and fails the 4.5:1 requirement for normal text
-   * and links. Use `amberDeep` wherever amber carries text meaning.
+   * ⚠ MEASURES 2.93:1 AGAINST `cream` — computed by `contrast.test.ts`, not
+   * carried from §5.5, which records "roughly 3:1". The difference decides
+   * something: 2.93 is BELOW the 3:1 WCAG floor, so amber on cream fails normal
+   * text (4.5:1), large text AND non-text UI such as borders, icons and focus
+   * indicators. §5.5 believed it cleared the last of those. It does not.
+   *
+   * Still correct as a FILL beneath sufficiently contrasting content, and as
+   * decoration carrying no meaning. Anywhere the colour must be PERCEIVED —
+   * text, a border, an icon, a focus ring — use `amberDeep`.
    */
   amber: '#C97B3D',
 
   /**
-   * Accessible variant of amber for text and links on cream (§5.5).
-   * Roughly 4.8:1 against `cream`. This is the amber to reach for by default
-   * whenever the colour is carrying meaning a reader must decode.
+   * Accessible amber: primary buttons, text, links, borders, focus rings.
+   *
+   * 4.79:1 against `cream` — clears normal text, and clears the 3:1 non-text
+   * floor as a fill, so a primary button is perceivable against the page
+   * without a border.
+   *
+   * THIS IS THE PRIMARY BUTTON FILL (§5.4), not `amber`. §5.5 assumed espresso
+   * on an amber fill was "comfortably readable"; measurement puts that pairing
+   * at 4.08:1, below the 4.5:1 floor for a normal-size label. The fill moved
+   * here and the label is `text.onAmberDeep`.
    */
   amberDeep: '#9C5A24',
 
-  /** Secondary accent: sale tags, custom-order badges, limited editions. */
-  rose: '#B85C57',
+  /**
+   * Secondary accent: sale tags, custom-order badges, limited editions.
+   *
+   * 4.56:1 against `cream`. Darkened from §5.1's `#B85C57`, which measured
+   * 3.97:1 — below the 4.5:1 floor.
+   *
+   * §5.1 does not say whether rose is the badge's FILL or its TEXT, and the two
+   * readings have different requirements. This value satisfies both, because
+   * they are the same comparison: rose-text-on-cream and cream-text-on-rose
+   * both measure 4.56:1. The ambiguity no longer has to be resolved.
+   */
+  rose: '#A95550',
 
   /**
    * Page background — keeps the site soft and premium instead of stark white.
@@ -87,15 +110,39 @@ export const surfaceColour = {
 export const textColour = {
   /** Body copy. */
   body: '#3A3A3A',
-  /** Secondary text, captions, helper text. */
-  muted: '#7A7068',
+  /**
+   * Secondary text, captions, helper text.
+   *
+   * 4.51:1 against the page background. Darkened from §5.1's `#7A7068`, which
+   * measured 4.30:1 — below the 4.5:1 floor for the normal-size text this token
+   * exists to colour. The change is three percent and is not perceptible;
+   * the failure it fixes was not perceptible either, which is the point.
+   */
+  muted: '#766D65',
   /** Headings and brand-anchored text. */
   heading: brandColour.espresso,
   /**
-   * Foreground on an amber fill. Never white (§5.5) — fixed here at the token
+   * Foreground on an `amber` fill. Never white (§5.5) — fixed here at the token
    * level once, rather than being re-decided per component.
+   *
+   * ⚠ 4.08:1. LARGE TEXT ONLY (24px+). Legal for a display-size label on an
+   * amber panel; not legal for a normal-size button label, which is why the
+   * primary button uses `onAmberDeep` on an `amberDeep` fill instead.
    */
   onAmber: brandColour.espresso,
+
+  /**
+   * Foreground on an `amberDeep` fill — the primary button label (§5.4).
+   *
+   * 4.79:1. Cream rather than pure white: §5.5's ruling is "buttons need dark
+   * text, not white", and its reasoning was that white on the LIGHT amber is
+   * uncomfortable. On the dark `amberDeep` fill a dark label is impossible
+   * (espresso measures 2.49:1), so the label must be light — and `cream` is the
+   * brand's own light, consistent with §5.1 keeping the site "soft and premium
+   * instead of stark white". Pure white would also pass, at 5.38:1, if a future
+   * ruling prefers it.
+   */
+  onAmberDeep: brandColour.cream,
 } as const;
 
 export const borderColour = {
@@ -115,11 +162,31 @@ export const borderColour = {
  * ========================================================================== */
 
 export const stateColour = {
-  /** In stock, order confirmed, proof approved. */
+  /** In stock, order confirmed, proof approved. 5.21:1 on the page background. */
   success: '#3F6F4B',
-  /** Low stock, made-to-order lead time. */
+
+  /**
+   * Low stock, made-to-order lead time — AS A FILL OR TINT ONLY.
+   *
+   * ⚠ 2.88:1 against `cream`, which is below even the 3:1 non-text floor. This
+   * colour cannot carry meaning on its own: not as text, not as a lone icon,
+   * not as a status dot. Use `warningDeep` for anything a reader must decode.
+   *
+   * Kept at §5.1's value rather than darkened because it is the golden tone the
+   * made-to-order messaging is built around, and because the palette already
+   * has a pattern for this exact problem — see `brand.amber` / `brand.amberDeep`.
+   */
   warning: '#B8862B',
-  /** Form errors, payment failure, out of stock. */
+
+  /**
+   * The readable variant of `warning`, for text and meaning-bearing icons.
+   *
+   * 4.55:1 against the page background. Same relationship to `warning` that
+   * `brand.amberDeep` has to `brand.amber`, for the same reason (§5.5).
+   */
+  warningDeep: '#8E6721',
+
+  /** Form errors, payment failure, out of stock. 5.79:1 on the page background. */
   error: '#A33B32',
 } as const;
 
@@ -138,30 +205,82 @@ export const colour = {
 /**
  * Machine-readable accessibility metadata for the palette (§5.5).
  *
- * Ratios are approximate and MUST be re-verified with a contrast checker against
- * the final hex values during design QA — §5.5 says so explicitly, and these
- * values are carried from the document rather than independently measured.
+ * ─────────────────────────────────────────────────────────────────────────────
+ * THESE ARE MEASURED VALUES, NOT THE DOCUMENT'S.
  *
- * This exists so a contrast assertion can be written as a test rather than
- * living only in a comment somebody will not read.
+ * §5.5 closes with "all ratios above are approximate and must be verified with
+ * a contrast checker against the final hex values during design QA". That was
+ * done — by `contrast.test.ts`, which recomputes every ratio from the hex on
+ * every commit — and three of the document's figures were wrong in a way that
+ * changed a decision:
+ *
+ *   amber on cream       §5.5 said ~3.0   → measured 2.93   (below the 3:1 floor)
+ *   amberDeep on cream   §5.5 said ~4.8   → measured 4.79   (correct)
+ *   espresso on amber    §5.5 said ~4.6   → measured 4.08   (below the 4.5 floor)
+ *
+ * The last of those is why the primary button moved to an `amberDeep` fill.
+ *
+ * Values here are rounded to two decimals, the convention for quoting contrast.
+ * `contrast.test.ts` asserts each against the hex within a tenth, so this block
+ * cannot drift from the palette it describes.
+ * ─────────────────────────────────────────────────────────────────────────────
  */
 export const colourContrast = {
   amberOnCream: {
-    ratio: 3.0,
+    ratio: 2.93,
     usableForBodyText: false,
-    usableForLargeText: true,
-    usableForNonTextUi: true,
+    /** 2.93 < 3.0. §5.5 believed this passed; it does not. */
+    usableForLargeText: false,
+    /** 2.93 < 3.0 — so not legal for borders, icons or focus indicators either. */
+    usableForNonTextUi: false,
     textSafeAlternative: 'brand.amberDeep',
   },
   amberDeepOnCream: {
-    ratio: 4.8,
+    ratio: 4.79,
     usableForBodyText: true,
     usableForLargeText: true,
     usableForNonTextUi: true,
     textSafeAlternative: null,
   },
   espressoOnAmber: {
-    ratio: 4.6,
+    ratio: 4.08,
+    /** 4.08 < 4.5. The reason the primary button is not an amber fill. */
+    usableForBodyText: false,
+    usableForLargeText: true,
+    usableForNonTextUi: true,
+    textSafeAlternative: 'text.onAmberDeep',
+  },
+  creamOnAmberDeep: {
+    ratio: 4.79,
+    usableForBodyText: true,
+    usableForLargeText: true,
+    usableForNonTextUi: true,
+    textSafeAlternative: null,
+  },
+  mutedOnCream: {
+    ratio: 4.51,
+    usableForBodyText: true,
+    usableForLargeText: true,
+    usableForNonTextUi: true,
+    textSafeAlternative: null,
+  },
+  roseOnCream: {
+    ratio: 4.56,
+    usableForBodyText: true,
+    usableForLargeText: true,
+    usableForNonTextUi: true,
+    textSafeAlternative: null,
+  },
+  warningOnCream: {
+    ratio: 2.88,
+    usableForBodyText: false,
+    usableForLargeText: false,
+    /** Below 3:1 — not legal as a status dot or a lone icon either. */
+    usableForNonTextUi: false,
+    textSafeAlternative: 'state.warningDeep',
+  },
+  warningDeepOnCream: {
+    ratio: 4.55,
     usableForBodyText: true,
     usableForLargeText: true,
     usableForNonTextUi: true,

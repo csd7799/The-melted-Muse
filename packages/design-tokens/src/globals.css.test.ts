@@ -32,7 +32,7 @@ describe('globals.css is current', () => {
   it('matches what the tokens currently generate', () => {
     assert.ok(
       isGlobalStylesheetCurrent(committedStylesheet()),
-      'lib/tokens/globals.css is stale. Regenerate it — do not edit it by hand.',
+      'packages/design-tokens/src/globals.css is stale. Regenerate it — do not edit it by hand.',
     );
   });
 

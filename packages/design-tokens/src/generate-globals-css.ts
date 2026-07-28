@@ -4,7 +4,7 @@
  * The one impure act in the token layer, isolated in one file where it can be
  * seen: taking the string `globals.css.ts` produces and putting it on disk.
  *
- * Everything else in `lib/tokens/` is a pure function. This file is not, which
+ * Everything else in this package is a pure function. This file is not, which
  * is precisely why it is separate — `globals.css.ts` stays importable from a
  * React Server Component, a test and a build step without dragging `node:fs`
  * along with it.
@@ -12,8 +12,8 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * USAGE
  *
- *   node --experimental-strip-types lib/tokens/generate-globals-css.ts
- *   node --experimental-strip-types lib/tokens/generate-globals-css.ts --check
+ *   npm run generate       --workspace @tmm/design-tokens
+ *   npm run generate:check --workspace @tmm/design-tokens
  *
  * `--check` writes nothing and exits non-zero when the committed file is stale.
  * That is the CI form; `globals.css.test.ts` asserts the same thing, so the
@@ -32,7 +32,7 @@ import { createGlobalStylesheet, isGlobalStylesheetCurrent } from './globals.css
 export const GLOBALS_CSS_URL = new URL('./globals.css', import.meta.url);
 
 /** A human-readable path for messages, without leaking an absolute path. */
-const DISPLAY_PATH = 'lib/tokens/globals.css';
+const DISPLAY_PATH = 'packages/design-tokens/src/globals.css';
 
 /**
  * Write the generated stylesheet to disk.
@@ -87,7 +87,7 @@ if (import.meta.main) {
       stderr.write(
         `${DISPLAY_PATH} is stale or missing.\n` +
           `Regenerate it — do not edit it by hand:\n` +
-          `  node --experimental-strip-types lib/tokens/generate-globals-css.ts\n`,
+          `  npm run generate --workspace @tmm/design-tokens\n`,
       );
       exit(1);
     }

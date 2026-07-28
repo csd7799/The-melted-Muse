@@ -528,11 +528,15 @@ const SHADCN_COLOUR_MAP: Readonly<Record<string, string>> = {
   'popover-foreground': colour.text.body,
 
   /**
-   * Primary action. Espresso on amber, never white (§5.5) — fixed here once so
-   * it is not re-decided per component.
+   * Primary action: cream on `amberDeep`, 4.79:1.
+   *
+   * NOT `amber` with an espresso label. That pairing measures 4.08:1 — below
+   * the 4.5:1 floor for a normal-size button label — which `contrast.test.ts`
+   * established and §5.5 did not. Fixed here once so every shadcn `<Button>`
+   * inherits a compliant primary without a component being touched.
    */
-  primary: colour.brand.amber,
-  'primary-foreground': colour.text.onAmber,
+  primary: colour.brand.amberDeep,
+  'primary-foreground': colour.text.onAmberDeep,
 
   /**
    * Secondary / muted / accent are shadcn's quiet SURFACES — secondary buttons,

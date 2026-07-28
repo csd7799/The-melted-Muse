@@ -743,6 +743,7 @@ be settled before Sprint 4.
 - [ADR 0002](docs/adr/0002-proof-non-response.md) pulls the compliance module's **credit-note mechanism into Phase 1** — cancel-and-refund needs a refund path on that edge, so §12's Phase 2 placement no longer holds.
 - [ADR 0003](docs/adr/0003-hosting-platform.md) **closes risk R9** (§17.1).
 
-Sprint 0 is in progress. Next: the ERD, the OpenAPI skeleton, the order state
-machine with its transition guards, and the design tokens relocated into
-`packages/design-tokens`.
+Sprint 0 is in progress. The ERD, the OpenAPI skeleton and the order state
+machine with its transition guards are built, and the design tokens now live in
+`packages/design-tokens` (OQ6 closed). Next: the app scaffolds under `apps/`,
+and the E1 component library that consumes `@tmm/design-tokens`.

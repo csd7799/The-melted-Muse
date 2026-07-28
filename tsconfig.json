@@ -3,8 +3,8 @@
   "docs": "The solution root. It holds NO source of its own — `files: []` is what makes that explicit — and exists only to name every project in the build graph, so `tsc --build` at the repository root checks the whole monorepo in dependency order. A package missing from `references` is a package nobody type-checks; adding one here is part of creating it.",
   "files": [],
   "references": [
-    { "path": "./lib/tokens" },
     { "path": "./packages/contracts" },
+    { "path": "./packages/design-tokens" },
     { "path": "./packages/delivery-promise" },
     { "path": "./packages/order-lifecycle" },
     { "path": "./packages/personalisation-core" }

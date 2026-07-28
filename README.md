@@ -44,10 +44,9 @@ before Sprint 1 are being built.
 packages/
   order-lifecycle/       §43.3's state machine — pure, zero-dependency          ✅ built
   personalisation-core/  constraints (E4.2) + server-side pricing (E4.6, R7)    ✅ built
+  delivery-promise/      pincode × capacity × cut-offs → a date (E6, G3)        ✅ built
   contracts/             openapi.yaml + the §43.4 divergence checks             ✅ built
-  design-tokens/         (empty — tokens currently live in lib/tokens, see OQ6)
-lib/
-  tokens/            §5's design tokens in code, with the §5.5 contrast fixes   ✅ built
+  design-tokens/         §5 in code, with the §5.5 contrast fixes               ✅ built
 apps/                storefront · backend · workers                             ⬜ Sprint 1
 docs/                planning document, ERD, sequence diagrams, open questions
 .github/workflows/   CI — domain tests and the §5.1 no-raw-hex gate run today
@@ -61,10 +60,16 @@ Node 22.6+ strips TypeScript natively, so the domain packages need **no install 
 node --test --experimental-strip-types packages/*/src/*.test.ts
 ```
 
-78 tests, no install, no build step.
+136 tests, no install, no build step.
 
-Nothing is installed in this repository yet. Every dependency is an explicit, approved decision —
-which is also why the two packages built so far have none.
+The domain packages still have **zero runtime dependencies**, and that property is not negotiable.
+Two dev-only packages are installed — `typescript` and `@types/node` — because Node strips types but
+never checks them, so `tsconfig.base.json`'s strictness was unenforced until the first install. See
+**D7** in [`DECISIONS.md`](DECISIONS.md); every dependency remains an explicit, approved decision.
+
+```bash
+npm run typecheck    # tsc --build across every package
+```
 
 ## Sprint 0 progress (roadmap §6, E0)
 
@@ -75,8 +80,8 @@ which is also why the two packages built so far have none.
 | E0.4 ERD incl. `audit_log`, `stock_ledger`, `idempotency_key`, `outbox` | ✅ [`docs/erd.md`](docs/erd.md) |
 | E0.5 OpenAPI 3.1 skeleton — checkout + personalisation | ✅ [`packages/contracts/openapi.yaml`](packages/contracts/openapi.yaml) |
 | E0.6 Order state machine + guards + tests | ✅ [`packages/order-lifecycle/`](packages/order-lifecycle/) |
-| E0.7 Design tokens in code | ✅ [`lib/tokens/`](lib/tokens/) — pending the move in OQ6 |
-| E0.8 CI enforcing gates | ◐ domain tests + no-raw-hex today; the rest activate with the first install |
+| E0.7 Design tokens in code | ✅ [`packages/design-tokens/`](packages/design-tokens/) — moved from `lib/tokens/`, closing OQ6 |
+| E0.8 CI enforcing gates | ◐ domain tests, no-raw-hex and strict types run today; Lighthouse, axe and bundle gates arrive with the storefront |
 | E0.14 Sequence diagrams | ✅ [`docs/sequence-diagrams.md`](docs/sequence-diagrams.md) |
 | E0.2, E0.9–E0.13 | ⬜ Accounts, environments, secrets, WhatsApp templates — owner and infrastructure work |
 

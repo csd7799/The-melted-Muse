@@ -2,8 +2,8 @@
   "extends": "../../tsconfig.base.json",
   "docs": "The design token layer (§5, roadmap E0.7). Extends the shared strict settings without exception — see tsconfig.base.json. `types: [\"node\"]` matches the convention in packages/order-lifecycle: tests are colocated and use Node's native runner. The SOURCE files still import no Node API — that is what keeps the layer runnable in a browser, a React Server Component and an email renderer — but the compiler cannot enforce that distinction while tests live alongside, so it is a review obligation rather than a build one.",
   "compilerOptions": {
-    "rootDir": ".",
+    "rootDir": "src",
     "types": ["node"]
   },
-  "include": ["*.ts"]
+  "include": ["src/**/*.ts"]
 }

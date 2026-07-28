@@ -50,21 +50,32 @@ jobs:
       - name: API contract parity (§43.4 — CI fails on divergence)
         run: node --test --experimental-strip-types packages/contracts/src/*.test.ts
 
+      # §5.5 closes with "all ratios above are approximate and must be verified
+      # with a contrast checker against the final hex values". This is that
+      # checker, run on every commit rather than once during design QA — the
+      # failure is a decimal, invisible on a calibrated monitor, and nobody
+      # re-runs a contrast tool after changing a hex by two digits.
+      #
+      # Also asserts that the generated globals.css is not stale. A committed
+      # build artefact nothing checks is a copy of the palette that drifts.
+      - name: Design tokens — §5.5 contrast and generated CSS drift (E0.7)
+        run: node --test --experimental-strip-types packages/design-tokens/src/*.test.ts
+
   # ── The §5.1 rule, enforced as a gate rather than as a code-review comment ────
   no-raw-hex:
     name: No raw hex outside the token source (§5.1)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fail on a hex literal outside lib/tokens
+      - name: Fail on a hex literal outside packages/design-tokens
         run: |
           # §5.1: "No colour appears anywhere in the codebase as a raw hex value.
-          # Every colour is referenced through a token." The token source is the
-          # only place a hex may appear.
+          # Every colour is referenced through a token." The token source —
+          # packages/design-tokens — is the only place a hex may appear.
           if grep -rIn --include='*.ts' --include='*.tsx' --include='*.css' \
                  -E '#[0-9a-fA-F]{3,8}\b' . \
                  --exclude-dir=node_modules --exclude-dir=.git \
-                 --exclude-dir=lib/tokens --exclude-dir=packages/design-tokens; then
+                 --exclude-dir=design-tokens; then
             echo "::error::Raw hex colour found outside the token source. §5.1 requires a token."
             exit 1
           fi

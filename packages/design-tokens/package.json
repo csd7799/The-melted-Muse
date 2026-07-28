@@ -1,0 +1,22 @@
+{
+  "name": "@tmm/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The §5 design system in code (roadmap E0.7). The single source of truth for every colour, type step, space, radius, shadow and motion value — and the only place a hex literal may appear. Pure and zero-dependency, so the same values drive the storefront, the admin, the Tailwind theme and email templates without one of them drifting.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens": "./src/tokens.ts",
+    "./css-variables": "./src/css-variables.ts",
+    "./tailwind-theme": "./src/tailwind-theme.ts",
+    "./globals.css": "./src/globals.css"
+  },
+  "scripts": {
+    "test": "node --test --experimental-strip-types src/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "generate": "node --experimental-strip-types src/generate-globals-css.ts",
+    "generate:check": "node --experimental-strip-types src/generate-globals-css.ts --check"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

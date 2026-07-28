@@ -124,20 +124,66 @@ than only in the actor column.
 
 ---
 
-## OQ6 — `lib/tokens/` has not been moved into `packages/design-tokens/` 🟡
+## OQ6 — `lib/tokens/` moved into `packages/design-tokens/` ✅ RESOLVED 2026-07-28
 
 **Where it bit:** repository layout.
 
-The design tokens (roadmap E0.7) already exist and are good — 2,358 lines across `lib/tokens/`,
-including the §5.5 contrast corrections. Roadmap improvement **I2** puts them in a workspace package
-`@tmm/design-tokens` so that the Tailwind theme, the storefront, the admin and the email templates
-all consume one copy. `packages/design-tokens/src/` exists but is empty.
+The design tokens (roadmap E0.7) already existed and were good — including the §5.5 contrast
+corrections. Roadmap improvement **I2** puts them in a workspace package `@tmm/design-tokens` so the
+Tailwind theme, the storefront, the admin and the email templates all consume one copy.
 
-**Not done, deliberately:** moving files is not something to do without asking. Nothing is broken by
-the delay — no code imports the tokens yet.
+**Resolved** on owner instruction. Nine source files and the `tsconfig.json` moved to
+`packages/design-tokens/`, which now carries a `package.json` exporting `@tmm/design-tokens`. The
+root `tsconfig.json` reference and the `README` were updated; `npm run typecheck` and all 136 tests
+pass.
 
-**Needed by:** Sprint 1 (E1, the component library imports them). **Cost to change:** a `git mv`, a
-`package.json`, and an import path that currently has no consumers.
+**One thing the estimate missed:** it was not purely a `git mv`. `globals.css` is a committed build
+artefact whose banner records the path it was generated from, so the move made it stale and had to be
+regenerated — otherwise `globals.css.test.ts`'s drift check fails. Four display-only path strings
+were updated too. Every *functional* path already resolved through `import.meta.url` and needed no
+change, which is why nothing broke.
+
+**Left behind deliberately:** `lib/tokens/tsconfig.tsbuildinfo`, a gitignored build artefact, and the
+now-empty `lib/` directory. Neither is tracked; removing them is a housekeeping call, not a code one.
+
+---
+
+## OQ7 — Do couriers deliver on our non-working days? 🟡
+
+**Where it bit:** `packages/delivery-promise/src/promise.ts`
+
+The delivery promise counts **production and dispatch in working days** (our calendar: Sundays off,
+plus studio holidays) and **transit in calendar days**. §36.1 gives a dispatch cut-off and §38.2 a
+festive calendar, but neither says whether the *courier's* transit estimate already accounts for its
+own non-working days.
+
+**Default in code:** transit is calendar days. Couriers in India commonly deliver on Saturdays, and
+our holidays are not theirs — treating transit as working days would systematically over-promise the
+lead time and lose sales to a date that is later than the truth.
+
+**How to settle it properly:** this is a question for Shiprocket's rate API, not for us. If its
+`transit_days` is already a calendar-day estimate, the current default is right and should be
+written down. If it is a business-day estimate, the promise is currently **optimistic by roughly a
+day per week of transit** — which is the wrong direction to be wrong in.
+
+**Needed by:** Sprint 3 (E6 integrates with the real rate card). **Cost to change:** one line, plus
+a re-run of the test fixtures.
+
+---
+
+## OQ8 — Is the dispatch cut-off minute inclusive? 🟡
+
+**Where it bit:** the same file.
+
+§36.1 gives a daily dispatch cut-off but does not say whether an order placed *at* 14:00:00 makes
+that day's dispatch.
+
+**Default in code:** it does not — `placedAtMinutes >= dispatchCutoffMinutes` starts tomorrow. The
+conservative reading is the one that never promises a dispatch the workshop may already have closed
+for.
+
+**Needed by:** launch, and it should match whatever the packing SOP actually says. **Cost to
+change:** one comparison operator.
 
 ---
 
@@ -146,3 +192,4 @@ the delay — no code imports the tokens yet.
 | Date | Change |
 |---|---|
 | 2026-07-28 | Created. OQ1–OQ6 raised during Sprint 0 implementation of E0.6. |
+| 2026-07-28 | OQ7–OQ8 raised while building the Delivery Promise engine (E6). |
