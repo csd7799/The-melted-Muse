@@ -187,9 +187,47 @@ change:** one comparison operator.
 
 ---
 
+## OQ9 — The repository holds two Reacts, and pays for it with `legacy-peer-deps` 🟠
+
+**Where it bit:** `package.json`, `.npmrc`, `apps/storefront/next.config.ts`
+
+The Medusa admin dashboard is React 18 and the storefront is React 19 (`TECHNICAL_ARCHITECTURE.md`
+§3.1). Because `DECISIONS.md` **D5** extends the admin in place rather than building a separate app,
+Medusa's dashboard is our dependency — so both Reacts live in one npm workspace tree.
+
+`next` hoists to the repository root, which means **whatever React sits at the root is the React the
+storefront renders with**. So React 19 has to win the root. At that point
+`@medusajs/medusa@2.18`'s `react-dom@18` peer range is unsatisfiable there, and npm's strict peer
+resolution refuses the entire tree.
+
+**Default in code:** React 19 declared at the root so it hoists; the backend's `^18.3.1` nests under
+`apps/backend`; `legacy-peer-deps=true` in `.npmrc` so npm stops enforcing peer ranges repo-wide.
+
+**What that costs:** a genuinely incompatible peer will now install quietly instead of failing
+loudly. What protects us instead is `npm run typecheck` across every workspace, the domain test
+suite, and `next build` in CI — a peer mismatch that matters becomes a type error or a build failure.
+
+**Two things learned the hard way, recorded so nobody re-learns them:**
+
+1. **Do not alias `react` in `next.config.ts`.** It looks like the obvious fix and it is not: a
+   bundler alias is global, so it captures Next's own internal imports, and Next's server bundle
+   must resolve React to its vendored `react-server` build. Aliasing produces
+   `Cannot read properties of null (reading 'useContext')` at prerender, pointing at Next's devtools
+   rather than at the alias. Fix hoisting, not resolution.
+2. **React must be pinned to 19.0.x for Next 15.5.** On 19.2.x the app renders against a React newer
+   than the one Next's compiled runtime was built against, and the same null-dispatcher failure
+   appears. Both `package.json` files pin `19.0.8` exactly.
+
+**How this resolves properly:** when Medusa's admin dashboard moves to React 19, both apps share one
+copy, `legacy-peer-deps` comes out of `.npmrc`, and strict peer resolution returns. **Needed by:**
+nothing blocks on it today. **Cost to change:** one line, once upstream moves.
+
+---
+
 ## Change log
 
 | Date | Change |
 |---|---|
 | 2026-07-28 | Created. OQ1–OQ6 raised during Sprint 0 implementation of E0.6. |
 | 2026-07-28 | OQ7–OQ8 raised while building the Delivery Promise engine (E6). |
+| 2026-07-28 | OQ9 raised while scaffolding the Medusa backend and the Next.js storefront. |

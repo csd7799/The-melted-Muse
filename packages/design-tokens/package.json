@@ -10,8 +10,7 @@
     "./css-variables": "./src/css-variables.ts",
     "./tailwind-theme": "./src/tailwind-theme.ts",
     "./stylesheet": "./src/globals.css.ts",
-    "./globals.css": "./src/globals.css",
-    "./tailwind-theme.css": "./src/tailwind-theme.css"
+    "./globals.css": "./src/globals.css"
   },
   "scripts": {
     "test": "node --test --experimental-strip-types src/*.test.ts",

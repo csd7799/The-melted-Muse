@@ -15,7 +15,9 @@
   "scripts": {
     "test": "node --test --experimental-strip-types \"packages/**/*.test.ts\"",
     "test:order-lifecycle": "node --test --experimental-strip-types packages/order-lifecycle/src/*.test.ts",
-    "typecheck": "tsc --build --pretty",
+    "typecheck": "npm run typecheck:packages && npm run typecheck:apps",
+    "typecheck:packages": "tsc --build --pretty",
+    "typecheck:apps": "npm run typecheck --workspace @tmm/backend --workspace @tmm/storefront",
     "lint": "npm run lint --workspaces --if-present",
     "infra:up": "docker compose up -d",
     "infra:down": "docker compose down",
@@ -26,8 +28,8 @@
   "devDependencies": {
     "@types/node": "24.13.3",
     "jiti": "^2.7.0",
-    "react": "19.2.8",
-    "react-dom": "19.2.8",
+    "react": "19.0.8",
+    "react-dom": "19.0.8",
     "typescript": "5.9.3"
   }
 }

@@ -1,31 +1,30 @@
-import { createRequire } from 'node:module';
-import { dirname } from 'node:path';
-
 import type { NextConfig } from 'next';
 
-const require = createRequire(import.meta.url);
-
 /**
- * Resolve a package to the copy this app owns, not the hoisted one.
+ * ─────────────────────────────────────────────────────────────────────────────
+ * ON THE DUPLICATE-REACT PROBLEM, AND WHY IT IS NOT SOLVED HERE
  *
- * THE PROBLEM THIS SOLVES
+ * `apps/backend` (Medusa) needs React 18 for its admin dashboard; this app needs
+ * React 19. Two Reacts in one render produce mismatched element `$$typeof`
+ * symbols and every prerender dies with the famously unhelpful "Minified React
+ * error #31".
  *
- * `apps/backend` (Medusa) depends on React 18, and npm hoists it to the
- * repository root. `next` hoists there too, so Next's internals resolve
- * `react` upward to 18 while this app's components resolve to the 19 copy
- * nested in `apps/storefront/node_modules`. Two React instances means element
- * `$$typeof` symbols do not match, and every prerender dies with the famously
- * unhelpful "Minified React error #31".
+ * The obvious fix — aliasing `react`/`react-dom` here to this app's own copy —
+ * **does not work, and fails in a way that looks like a different bug.** A
+ * webpack or Turbopack alias is global: it captures Next's own internal imports
+ * too, and Next's server bundle must resolve React to its vendored
+ * `react-server` build rather than to the app's copy. Alias it and the server
+ * dispatcher is null, so every page dies at prerender with
+ * `Cannot read properties of null (reading 'useContext')` — pointing at Next's
+ * devtools rather than at the alias that caused it.
  *
- * Aliasing to this app's own copy makes the resolution explicit rather than
- * dependent on npm's hoisting, which changes whenever an unrelated workspace
- * adds a dependency. The alternative — a root `overrides` forcing one React
- * version repo-wide — would drag Medusa's admin onto React 19 to fix a
- * storefront problem.
+ * It is fixed one level up instead, where the duplicate actually originates:
+ * React 19 is declared in the root `package.json` so npm hoists *it* to the
+ * root — where `next` also lives, so Next and the app share one copy — and the
+ * backend's `^18.3.1` nests under `apps/backend` for Medusa. See the `//react`
+ * note in the root `package.json` and OQ9 in `docs/OPEN_QUESTIONS.md`.
+ * ─────────────────────────────────────────────────────────────────────────────
  */
-function ownCopyOf(packageName: string): string {
-  return dirname(require.resolve(`${packageName}/package.json`));
-}
 
 /**
  * The Melted Muse — storefront configuration.
@@ -67,27 +66,6 @@ const nextConfig: NextConfig = {
 
   /** Deterministic trailing-slash behaviour, so canonical URLs are stable (§24). */
   trailingSlash: false,
-
-  /**
-   * Both bundlers need the same aliases — `next dev` defaults to Turbopack while
-   * `next build` runs webpack, and a duplicate React that only appears in one of
-   * them is the worst version of this bug.
-   */
-  turbopack: {
-    resolveAlias: {
-      react: ownCopyOf('react'),
-      'react-dom': ownCopyOf('react-dom'),
-    },
-  },
-
-  webpack: (config) => {
-    config.resolve.alias = {
-      ...config.resolve.alias,
-      react: ownCopyOf('react'),
-      'react-dom': ownCopyOf('react-dom'),
-    };
-    return config;
-  },
 };
 
 export default nextConfig;

@@ -19,7 +19,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { createGlobalStylesheet, isGlobalStylesheetCurrent } from './globals.css.ts';
-import { checkTailwindTheme } from './generate-globals-css.ts';
+import { createThemeBlock } from './tailwind-theme.ts';
 import { colour, spacing } from './tokens.ts';
 
 /** Resolved relative to this file, so the test is independent of the cwd. */
@@ -42,13 +42,17 @@ describe('globals.css is current', () => {
   });
 });
 
-describe('tailwind-theme.css is current', () => {
-  it('matches what the tokens currently generate', () => {
-    assert.ok(
-      checkTailwindTheme(),
-      'packages/design-tokens/src/tailwind-theme.css is stale. Regenerate it — do not edit it by hand.',
-    );
-  });
+describe('the Tailwind theme block', () => {
+  /**
+   * Asserted against the generator's output rather than a committed file.
+   *
+   * This package emits no Tailwind artefact — each app composes its own entry
+   * stylesheet from `createThemeBlock()`, so a second copy here would be one
+   * `@theme` block with two drift-checked homes. Checking the string keeps the
+   * guarantee without the duplication, and without a package test reaching up
+   * into an app.
+   */
+  const theme = createThemeBlock();
 
   it('maps Tailwind utilities onto token variables, never onto literals', () => {
     /**
@@ -59,12 +63,14 @@ describe('tailwind-theme.css is current', () => {
      * Breakpoints are the deliberate exception — CSS does not permit `var()`
      * inside a media query condition, so those alone are literals.
      */
-    const theme = readFileSync(new URL('./tailwind-theme.css', import.meta.url), 'utf8');
-
     for (const line of theme.split('\n')) {
       if (!/^\s+--color-/u.test(line)) continue;
       assert.match(line, /var\(--tmm-/u, `Tailwind colour is not a token reference: ${line.trim()}`);
     }
+  });
+
+  it('carries no hex literal at all', () => {
+    assert.doesNotMatch(theme, /#[0-9a-fA-F]{3,8}\b/u);
   });
 });
 
