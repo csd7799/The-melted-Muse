@@ -1,0 +1,16 @@
+{
+  "name": "@tmm/order-lifecycle",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The order lifecycle state machine from Website Planning Document v6.0 §43.3. Pure, zero-dependency, the only legal writer of order.lifecycle_state.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test --experimental-strip-types src/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

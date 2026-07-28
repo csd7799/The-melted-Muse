@@ -1,0 +1,690 @@
+openapi: 3.1.0
+
+# ============================================================================
+# The Melted Muse — API contract (Sprint 0 skeleton, roadmap task E0.5)
+#
+# THIS FILE IS THE SOURCE, not a description written afterwards (§43.4).
+# Types are generated from it for both sides of the wire, and CI fails on
+# divergence. If the implementation and this file disagree, this file is right
+# and the implementation is a bug.
+#
+# Scope of the skeleton: the checkout and personalisation paths §43.6 requires
+# before Sprint 1, plus the single admin endpoint that owns order state. The
+# remaining surface from TECHNICAL_ARCHITECTURE.md §6.2–§6.4 is listed there and
+# arrives with the sprint that builds it.
+#
+# THE RULE THAT SHAPES EVERY REQUEST BODY BELOW (§27.2, §43.4):
+#   No request body carries a price, a discount or a surcharge. Where a client
+#   might expect to send one, the field is absent by design — the server
+#   computes it. §27.2 calls a client-supplied price "the single most commonly
+#   exploited weakness in custom e-commerce builds", and risk R7 is exactly this.
+# ============================================================================
+
+info:
+  title: The Melted Muse API
+  version: 1.0.0-sprint0
+  summary: Storefront, personalisation and order-lifecycle contract.
+  description: |
+    Conventions (§43.4), applied without exception:
+
+    - **Versioning** — all routes under `/api/v1/`. Additive fields are not breaking;
+      a shape change is a new version, never a silent change.
+    - **Errors** — one envelope everywhere. `code` is contract and never changes meaning;
+      `message` is for developers and is never rendered raw to a customer.
+    - **Idempotency** — mandatory on anything that moves money or stock. A replay returns
+      the original result, not a second effect.
+    - **Pagination** — cursor-based. Offset breaks under concurrent writes.
+    - **Money** — integer minor units (paise) with an explicit currency. No floating point
+      at any layer.
+  contact:
+    name: The Melted Muse
+  license:
+    name: UNLICENSED
+
+servers:
+  - url: https://api.themeltedmuse.com/api/v1
+    description: Production
+  - url: https://staging-api.themeltedmuse.com/api/v1
+    description: Staging (sandbox Razorpay + Shiprocket — §31.1)
+  - url: http://localhost:9000/api/v1
+    description: Local
+
+tags:
+  - name: personalisation
+    description: Templates, constraint validation, previews, designs (§14, §27.3)
+  - name: delivery
+    description: The Delivery Promise — a date, never a duration (§12.2, roadmap G3/E6)
+  - name: cart
+    description: Cart lines, including the design↔line contract (roadmap G2)
+  - name: checkout
+    description: Order creation, stock reservation, payment initiation (§18.2)
+  - name: proofs
+    description: No-login proof approval by signed token (§14.5, §43.4)
+  - name: admin-orders
+    description: The only writer of `lifecycle_state` (DECISIONS.md D4)
+
+# ============================================================================
+paths:
+# ============================================================================
+
+  /store/delivery-estimate:
+    get:
+      tags: [delivery]
+      operationId: getDeliveryEstimate
+      summary: The promised delivery date for a pincode
+      description: |
+        Pincode serviceability × stock state × personalisation lead time × proof-turnaround
+        allowance × daily production capacity × courier transit × dispatch cut-off × festive
+        cut-off → **a date**.
+
+        §12.2 is explicit that customers are shown a date, not a duration. Cached in Redis by
+        pincode + lead-time class with a short TTL (§27.4).
+      parameters:
+        - name: pincode
+          in: query
+          required: true
+          schema: { type: string, pattern: '^[1-9][0-9]{5}$' }
+        - name: variant_id
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+        - name: personalised
+          in: query
+          required: false
+          description: Whether the line will carry a design — it adds the proof-turnaround allowance.
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: A date, plus the reason it is that date.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeliveryEstimate' }
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /store/uploads/sign:
+    post:
+      tags: [personalisation]
+      operationId: signUpload
+      summary: Short-lived signed URL for direct-to-storage upload
+      description: |
+        Step 1 of §14.4's eight-step pipeline. The file never passes through the API.
+        Rate-limited (§30.1). The size cap is **15 MB**, ruled in DECISIONS.md C2 over
+        §43.5's 20 MB, and enforced here, in the client, and in the bucket policy.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content_type, byte_size]
+              properties:
+                content_type:
+                  type: string
+                  enum: [image/jpeg, image/png, image/webp]
+                byte_size:
+                  type: integer
+                  maximum: 15728640
+                  description: 15 MB (C2). Verified again server-side by content, not by extension.
+      responses:
+        '200':
+          description: Signed URL and the asset id to reference afterwards.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [upload_url, asset_id, expires_at]
+                properties:
+                  upload_url: { type: string, format: uri }
+                  asset_id: { type: string, format: uuid }
+                  expires_at: { type: string, format: date-time }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /store/personalisation/validate:
+    post:
+      tags: [personalisation]
+      operationId: validateDesign
+      summary: Validate a design against its template constraints
+      description: |
+        The same Zod schema runs in the browser and here (improvement I3), which is what makes
+        §27.2's "validate again on the server" structurally true rather than a matter of
+        discipline. Emoji are excluded at the charset level, not by a filter (§14.6).
+
+        Errors state the problem **and the remedy** — §33.2 requires it, and a message that only
+        says "invalid" is a support ticket.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DesignInput' }
+      responses:
+        '200':
+          description: Validation outcome. A 200 with `valid: false` — a constraint violation is a result, not a transport error.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [valid, violations]
+                properties:
+                  valid: { type: boolean }
+                  violations:
+                    type: array
+                    items: { $ref: '#/components/schemas/ConstraintViolation' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /store/personalisation/designs:
+    post:
+      tags: [personalisation]
+      operationId: createDesign
+      summary: Persist a design and return its id for the cart
+      description: |
+        Guest designs are allowed — `customer_id` is nullable by §14.2. `expires_at` is set here
+        and drives the 30-day purge (§30.3).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DesignInput' }
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Design' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /store/carts/{cartId}/line-items:
+    post:
+      tags: [cart]
+      operationId: addLineItem
+      summary: Add a line item, optionally carrying a design
+      description: |
+        **The cart↔design contract** (roadmap G2), and the endpoint risk R7 is about.
+
+        The request carries a `design_id` and never a price. The server re-validates the design
+        against its template *at this moment* — a template may have changed while the design sat
+        in a browser tab — and computes the surcharge from
+        `personalisation_area.price_delta_minor`. A `price` field in this body is not merely
+        ignored; it is a schema violation, so that an attempt is visible rather than silent.
+      parameters:
+        - name: cartId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [variant_id, quantity]
+              properties:
+                variant_id: { type: string, format: uuid }
+                quantity: { type: integer, minimum: 1 }
+                design_id:
+                  type: string
+                  format: uuid
+                  description: Must be `status = attached` or `draft`, and its assets must be `scan_status = clean`.
+      responses:
+        '200':
+          description: The updated cart. All prices are server-computed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cart' }
+        '409':
+          description: The design no longer satisfies its template, or stock is insufficient.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /store/checkout:
+    post:
+      tags: [checkout]
+      operationId: createCheckout
+      summary: Create the order, reserve stock, initiate payment
+      description: |
+        §43.3's first row: the order is created at `pending_payment` and stock is reserved with a
+        TTL that releases itself if payment never confirms.
+
+        **`Idempotency-Key` is required** (§43.4). A replay returns the original response —
+        §43.3 names a double charge as one of the two most expensive failures in this business.
+
+        COD availability is decided **here**, server-side, from order value × pincode ×
+        custom-item flag (§18.2, §20.1). It is never a client assertion.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [cart_id, email, shipping_address, payment_method]
+              properties:
+                cart_id: { type: string, format: uuid }
+                email: { type: string, format: email }
+                phone: { type: string }
+                shipping_address: { $ref: '#/components/schemas/Address' }
+                billing_address: { $ref: '#/components/schemas/Address' }
+                payment_method:
+                  type: string
+                  enum: [upi, card, netbanking, wallet, emi, cod]
+                requested_delivery_date:
+                  type: string
+                  format: date
+                  description: Validated against capacity and cut-offs by the Delivery Promise module (§21.4).
+                gift_note: { type: string, maxLength: 500 }
+                hide_invoice:
+                  type: boolean
+                  default: false
+                  description: §8.1 — the parcel is a gift; the invoice must not travel with it.
+                consents:
+                  $ref: '#/components/schemas/Consents'
+      responses:
+        '201':
+          description: Order created at `pending_payment`, with the payment session to complete.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CheckoutResult' }
+        '409':
+          description: Stock, COD eligibility or the requested date is no longer available.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /store/proofs/{token}:
+    get:
+      tags: [proofs]
+      operationId: getProofByToken
+      summary: View a proof without logging in
+      description: |
+        Signed, single-purpose, expiring token (§43.4, DECISIONS.md D6). Deliberately outside
+        authentication: this link arrives by WhatsApp on a phone the customer has never logged in
+        on, and putting it behind a login would cost the approval rate the whole pipeline depends
+        on. The token **hash** is stored; the token itself never is.
+      parameters:
+        - $ref: '#/components/parameters/ProofToken'
+      responses:
+        '200':
+          description: The proof, its round, and the deadline.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Proof' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410':
+          description: The token expired or was already consumed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /store/proofs/{token}/respond:
+    post:
+      tags: [proofs]
+      operationId: respondToProof
+      summary: Approve the proof, or request a change
+      description: |
+        Approval is recorded with a timestamp — §43.3 calls it "the evidence in any later
+        dispute". Change requests are bounded at three rounds, after which the system escalates
+        to a call rather than generating a fourth proof (§37.3).
+
+        Non-response is **not** handled here: it cancels and refunds at the chase cut-off
+        (DECISIONS.md C1). Nothing on this endpoint can auto-approve.
+      parameters:
+        - $ref: '#/components/parameters/ProofToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [response]
+              properties:
+                response: { type: string, enum: [approve, request_change] }
+                change_request_text: { type: string, maxLength: 1000 }
+      responses:
+        '200':
+          description: Recorded. The order lifecycle state has moved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [lifecycle_state]
+                properties:
+                  lifecycle_state: { $ref: '#/components/schemas/OrderLifecycleState' }
+        '409':
+          description: Proof rounds exhausted — escalated to a call (§37.3).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '410':
+          description: The token expired or was already consumed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /admin/orders/{orderId}/transition:
+    post:
+      tags: [admin-orders]
+      operationId: transitionOrder
+      summary: The only writer of `lifecycle_state`
+      description: |
+        DECISIONS.md **D4**. No other endpoint, screen, script or migration writes
+        `order.lifecycle_state`. The body carries an **event**, never a target state — §43.3
+        forbids an override that skips a state, and "set status to shipped" is exactly that
+        button.
+
+        Every call is audited whether it succeeds or is refused, with actor, timestamp, before
+        and after (§28.3). Authorisation is per transition, not per screen: a role that may pack
+        an order may not confirm a payment.
+
+        Backed by `@tmm/order-lifecycle`, which is pure and exhaustively tested.
+      security:
+        - adminSession: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [event]
+              properties:
+                event: { $ref: '#/components/schemas/OrderEvent' }
+                reason:
+                  type: string
+                  description: Required for exception transitions so that an override appears in the data (§43.3).
+      responses:
+        '200':
+          description: Applied.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [from, to, effects]
+                properties:
+                  from: { $ref: '#/components/schemas/OrderLifecycleState' }
+                  to: { $ref: '#/components/schemas/OrderLifecycleState' }
+                  effects:
+                    type: array
+                    items: { type: string }
+        '403':
+          description: This role may not cause this transition from this state.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: |
+            Refused by a guard. `code` carries the reason — e.g.
+            `personalised_goods_not_cancellable`, `proof_rounds_exhausted`,
+            `chase_attempts_incomplete`, `payment_signature_not_verified`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+# ============================================================================
+components:
+# ============================================================================
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Mandatory on anything that moves money or stock (§43.4). A replay returns the original response.
+      schema: { type: string, minLength: 16, maxLength: 128 }
+
+    ProofToken:
+      name: token
+      in: path
+      required: true
+      description: Signed, single-purpose, expiring. The hash is stored; the token never is.
+      schema: { type: string }
+
+  securitySchemes:
+    adminSession:
+      type: http
+      scheme: bearer
+      description: Admin session with mandatory 2FA and a role claim (§30.1, DECISIONS.md D6).
+
+  responses:
+    ValidationError:
+      description: The request failed validation.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: No such resource.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    RateLimited:
+      description: Rate limit exceeded. Limits are returned in headers so clients back off rather than retry blindly.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+
+    Error:
+      type: object
+      description: One envelope everywhere (§43.4). `code` is contract; `message` is for developers and is never shown raw to a customer.
+      required: [code, message, request_id]
+      properties:
+        code: { type: string, examples: ['personalised_goods_not_cancellable'] }
+        message: { type: string }
+        field: { type: string }
+        request_id: { type: string }
+
+    Money:
+      type: object
+      description: Integer minor units with an explicit currency. No floating point, anywhere, including analytics payloads (§43.4).
+      required: [amount_minor, currency]
+      properties:
+        amount_minor: { type: integer, examples: [149900] }
+        currency: { type: string, enum: [INR] }
+
+    Address:
+      type: object
+      additionalProperties: false
+      required: [name, line1, city, state, pincode]
+      properties:
+        name: { type: string }
+        line1: { type: string }
+        line2: { type: string }
+        city: { type: string }
+        state:
+          type: string
+          description: Determines place of supply on the GST invoice (§30.4).
+        pincode: { type: string, pattern: '^[1-9][0-9]{5}$' }
+
+    Consents:
+      type: object
+      description: Three independent consents, each stored with timestamp, source and policy version. Consent is data, not a boolean (§30.3).
+      additionalProperties: false
+      properties:
+        transactional: { type: boolean }
+        marketing_email: { type: boolean }
+        whatsapp_marketing: { type: boolean }
+
+    DeliveryEstimate:
+      type: object
+      required: [promised_date, serviceable]
+      properties:
+        promised_date:
+          type: string
+          format: date
+          description: A date, not a duration (§12.2).
+        serviceable: { type: boolean }
+        cod_available: { type: boolean }
+        basis:
+          type: object
+          description: Why it is that date — shown to staff, and invaluable when a customer disputes it.
+          properties:
+            transit_days: { type: integer }
+            personalisation_lead_days: { type: integer }
+            proof_turnaround_days: { type: integer }
+            capacity_constrained: { type: boolean }
+            festive_cutoff_applied: { type: boolean }
+
+    DesignInput:
+      type: object
+      additionalProperties: false
+      required: [template_id, values]
+      properties:
+        template_id: { type: string, format: uuid }
+        values:
+          type: object
+          description: Area id → text or asset id. Validated against the template's constraints; never trusted for pricing.
+          additionalProperties: true
+        asset_ids:
+          type: array
+          items: { type: string, format: uuid }
+
+    Design:
+      allOf:
+        - $ref: '#/components/schemas/DesignInput'
+        - type: object
+          required: [id, status, expires_at]
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [draft, attached, ordered, expired] }
+            preview_url: { type: string, format: uri }
+            expires_at:
+              type: string
+              format: date-time
+              description: Drives the 30-day purge (§30.3).
+
+    ConstraintViolation:
+      type: object
+      required: [area_id, code, problem, remedy]
+      properties:
+        area_id: { type: string, format: uuid }
+        code:
+          type: string
+          description: |
+            Mirrors `VIOLATION_CODES` in `@tmm/personalisation-core` exactly; a parity test
+            asserts the two lists agree. A client may switch on these — they are contract.
+          enum:
+            - max_characters_exceeded
+            - charset_not_allowed
+            - font_not_allowed
+            - colour_not_allowed
+            - resolution_too_low
+            - file_too_large
+            - emoji_not_supported
+            - required_area_empty
+            - unknown_area
+            - wrong_value_type
+            - asset_not_scanned
+            - asset_rejected
+            - template_not_published
+        problem: { type: string }
+        remedy:
+          type: string
+          description: §33.2 — an error must state the problem AND the remedy. "Invalid" is a support ticket.
+
+    Cart:
+      type: object
+      required: [id, items, subtotal]
+      properties:
+        id: { type: string, format: uuid }
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, variant_id, quantity, unit_price, line_total]
+            properties:
+              id: { type: string, format: uuid }
+              variant_id: { type: string, format: uuid }
+              quantity: { type: integer }
+              design_id: { type: string, format: uuid }
+              personalisation_surcharge:
+                allOf: [{ $ref: '#/components/schemas/Money' }]
+                description: Computed server-side from the template's areas. Never accepted from a client.
+              unit_price: { $ref: '#/components/schemas/Money' }
+              line_total: { $ref: '#/components/schemas/Money' }
+        subtotal: { $ref: '#/components/schemas/Money' }
+
+    CheckoutResult:
+      type: object
+      required: [order_id, lifecycle_state, payment]
+      properties:
+        order_id: { type: string, format: uuid }
+        lifecycle_state:
+          allOf: [{ $ref: '#/components/schemas/OrderLifecycleState' }]
+          description: Always `pending_payment` on creation (§43.3, first row).
+        payment:
+          type: object
+          properties:
+            provider: { type: string, enum: [razorpay, cod] }
+            session_id: { type: string }
+        reservation_expires_at:
+          type: string
+          format: date-time
+          description: The stock reservation TTL. It releases itself if payment never confirms.
+
+    Proof:
+      type: object
+      required: [id, round, status, render_url]
+      properties:
+        id: { type: string, format: uuid }
+        round: { type: integer, maximum: 3 }
+        status: { type: string }
+        render_url: { type: string, format: uri }
+        respond_by:
+          type: string
+          format: date-time
+          description: The chase cut-off. Non-response cancels and refunds (C1) — it never approves.
+
+    OrderLifecycleState:
+      type: string
+      description: |
+        §43.3's state set, mirrored exactly by `@tmm/order-lifecycle` and by the database CHECK
+        constraint. A test asserts all three lists agree.
+      enum:
+        - pending_payment
+        - paid
+        - payment_failed
+        - awaiting_proof
+        - proof_sent
+        - proof_approved
+        - cancelled_no_response
+        - in_production
+        - remake
+        - ready_to_pack
+        - packed
+        - shipped
+        - delivered
+        - cancelled
+
+    OrderEvent:
+      type: string
+      description: What happened in the world — never a target state. §43.3 forbids an override that skips a state.
+      enum:
+        - payment_confirmed
+        - payment_failed
+        - route_after_payment
+        - proof_sent
+        - proof_approved
+        - proof_change_requested
+        - proof_response_cut_off_reached
+        - production_started
+        - qc_passed
+        - qc_failed
+        - remake_production_started
+        - packed
+        - handed_to_courier
+        - delivery_confirmed
+        - cancellation_requested

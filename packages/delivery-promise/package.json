@@ -1,0 +1,16 @@
+{
+  "name": "@tmm/delivery-promise",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The Delivery Promise engine (E6, G3, I8). Pincode × stock × lead time × capacity × cut-offs → a date. Pure, zero-dependency, no clock.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test --experimental-strip-types src/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

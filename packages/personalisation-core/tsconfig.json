@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "lib": ["ES2023", "ES2022.Intl"],
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts"]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "@tmm/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The API contract (§43.4). openapi.yaml is the source of truth; types are generated from it and CI fails on divergence.",
+  "scripts": {
+    "test": "node --test --experimental-strip-types src/*.test.ts"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

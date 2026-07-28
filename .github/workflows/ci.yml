@@ -1,0 +1,127 @@
+name: CI
+
+# Roadmap task E0.8: "lint, types, unit, Lighthouse budgets (§29.2), axe checks
+# (§33.3), bundle-size gates, dependency scan — enforced from the first commit."
+#
+# "From the first commit" is the whole point. §29.2's budgets and §33.3's
+# accessibility checks are cheap to satisfy continuously and expensive to
+# retrofit — risks R8 and R10 are both "we added the gate in Sprint 6".
+#
+# Jobs that need dependencies are present but **guarded**: nothing is installed in
+# this repository yet (see DECISIONS.md), so they skip cleanly until the install
+# is approved rather than failing red and training everyone to ignore CI.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '24'
+
+jobs:
+
+  # ── Runs today, with zero dependencies ───────────────────────────────────────
+  domain-tests:
+    name: Domain tests (pure packages)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Order lifecycle state machine (§43.3, §43.6)
+        run: node --test --experimental-strip-types packages/order-lifecycle/src/*.test.ts
+
+      - name: Personalisation constraints and pricing (E4.2, E4.6 — includes the R7 attack suite)
+        run: node --test --experimental-strip-types packages/personalisation-core/src/*.test.ts
+
+      - name: Delivery Promise engine (E6, G3 — §21.4 capacity gating, §36.1 cut-offs)
+        run: node --test --experimental-strip-types packages/delivery-promise/src/*.test.ts
+
+      - name: API contract parity (§43.4 — CI fails on divergence)
+        run: node --test --experimental-strip-types packages/contracts/src/*.test.ts
+
+  # ── The §5.1 rule, enforced as a gate rather than as a code-review comment ────
+  no-raw-hex:
+    name: No raw hex outside the token source (§5.1)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail on a hex literal outside lib/tokens
+        run: |
+          # §5.1: "No colour appears anywhere in the codebase as a raw hex value.
+          # Every colour is referenced through a token." The token source is the
+          # only place a hex may appear.
+          if grep -rIn --include='*.ts' --include='*.tsx' --include='*.css' \
+                 -E '#[0-9a-fA-F]{3,8}\b' . \
+                 --exclude-dir=node_modules --exclude-dir=.git \
+                 --exclude-dir=lib/tokens --exclude-dir=packages/design-tokens; then
+            echo "::error::Raw hex colour found outside the token source. §5.1 requires a token."
+            exit 1
+          fi
+          echo "No raw hex outside the token source."
+
+  # ── Guarded until an install is approved ─────────────────────────────────────
+  typecheck:
+    name: Types (strict)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - id: deps
+        run: echo "present=$([ -f package-lock.json ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+      - if: steps.deps.outputs.present == 'no'
+        run: echo "::notice::No lockfile yet — nothing is installed. Node strips types but does not check them; this gate activates with the first approved install."
+      - if: steps.deps.outputs.present == 'yes'
+        run: npm ci
+      - if: steps.deps.outputs.present == 'yes'
+        run: npm run typecheck
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - id: deps
+        run: echo "present=$([ -f package-lock.json ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+      - if: steps.deps.outputs.present == 'no'
+        run: echo "::notice::Lint activates with the first approved install."
+      - if: steps.deps.outputs.present == 'yes'
+        run: npm ci && npm run lint
+
+  dependency-scan:
+    name: Dependency scan (§30.1)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - id: deps
+        run: echo "present=$([ -f package-lock.json ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+      - if: steps.deps.outputs.present == 'yes'
+        run: npm audit --audit-level=high
+
+  # ── Arrive with the storefront, in Sprint 1 ──────────────────────────────────
+  # performance-budgets:  Lighthouse CI against §29.2's budgets on all five page types
+  # accessibility:        axe-core on the purchase path (§33.3) — WCAG 2.2 AA floor of 24×24 (C4)
+  # bundle-size:          §29.2 budgets; the studio must never enter the PDP bundle (E4.9, risk R8)
+  # visual-regression:    Storybook + Chromatic (§32)
+  # e2e:                  Playwright over checkout and the proofing loop (§32)
+  #
+  # Deliberately commented rather than stubbed. A job that always passes because
+  # it has nothing to check is worse than an absent one — it reads green.

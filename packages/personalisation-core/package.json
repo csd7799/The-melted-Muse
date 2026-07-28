@@ -1,0 +1,15 @@
+{
+  "name": "@tmm/personalisation-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Personalisation constraints (E4.2) and server-side surcharge pricing (E4.6). Pure, zero-dependency, runs identically in the browser and on the server.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test --experimental-strip-types src/*.test.ts"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

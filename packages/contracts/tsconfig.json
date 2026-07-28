@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "docs": "The API contract package (§43.4). openapi.yaml is the source of truth and the parity test fails CI on divergence; this project exists so that test is type-checked rather than merely executed. `types: [\"node\"]` covers the native test runner. NO `rootDir` here, deliberately: the parity test imports the sibling domain packages through their workspace `exports`, which resolve to TypeScript source, so a rootDir on this project reports every sibling file as outside it (TS6059). Nothing is emitted, so there is no output layout for a rootDir to protect.",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts"]
+}

@@ -1,0 +1,41 @@
+# dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# build output
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+
+# test / coverage
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+
+# environment and secrets — never committed (§30.1)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# local infrastructure
+.turbo/
+.medusa/
+docker-data/
+
+# editors and OS
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.shared.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# generated artefacts (regenerated from source of truth, never edited by hand)
+packages/contracts/generated/
+apps/storefront/public/sitemap*.xml

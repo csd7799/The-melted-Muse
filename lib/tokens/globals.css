@@ -1,0 +1,113 @@
+/*
+ * ─────────────────────────────────────────────────────────────────────────────
+ * GENERATED FILE — DO NOT EDIT
+ * ─────────────────────────────────────────────────────────────────────────────
+ *
+ * The Melted Muse — design token custom properties.
+ *
+ * Produced from lib/tokens/globals.css.ts, which reads lib/tokens/tokens.ts.
+ * To change a value here, change the token. Editing this file directly will be
+ * overwritten on the next generation and will fail the CI drift check.
+ *
+ * Section §5 of the Website Planning Document is the source of every value.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+
+:root {
+  --tmm-colour-brand-espresso: #3D2B1F;
+  --tmm-colour-brand-amber: #C97B3D;
+  --tmm-colour-brand-amber-deep: #9C5A24;
+  --tmm-colour-brand-rose: #B85C57;
+  --tmm-colour-brand-cream: #F7F1E8;
+  --tmm-colour-surface-card: #FFFFFF;
+  --tmm-colour-surface-page: var(--tmm-colour-brand-cream);
+  --tmm-colour-text-body: #3A3A3A;
+  --tmm-colour-text-muted: #7A7068;
+  --tmm-colour-text-heading: var(--tmm-colour-brand-espresso);
+  --tmm-colour-text-on-amber: var(--tmm-colour-brand-espresso);
+  --tmm-colour-border-subtle: #E4DACC;
+  --tmm-colour-state-success: #3F6F4B;
+  --tmm-colour-state-warning: #B8862B;
+  --tmm-colour-state-error: #A33B32;
+  --tmm-font-family-display: Fraunces, Georgia, "Times New Roman", serif;
+  --tmm-font-family-body: Inter, system-ui, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --tmm-font-size-display-xl: 3rem;
+  --tmm-line-height-display-xl: 1.15;
+  --tmm-font-size-display-xl-mobile: 2.25rem;
+  --tmm-font-size-display-lg: 2.25rem;
+  --tmm-line-height-display-lg: 1.2;
+  --tmm-font-size-display-lg-mobile: 1.75rem;
+  --tmm-font-size-heading-md: 1.75rem;
+  --tmm-line-height-heading-md: 1.3;
+  --tmm-font-size-heading-sm: 1.25rem;
+  --tmm-line-height-heading-sm: 1.4;
+  --tmm-font-size-body-lg: 1.0625rem;
+  --tmm-line-height-body-lg: 1.6;
+  --tmm-font-size-body-md: 0.9375rem;
+  --tmm-line-height-body-md: 1.6;
+  --tmm-font-size-body-sm: 0.8125rem;
+  --tmm-line-height-body-sm: 1.5;
+  --tmm-numerals-feature-settings: 'tnum' 1;
+  --tmm-numerals-variant: tabular-nums;
+  --tmm-space-0: 0rem;
+  --tmm-space-1: 0.25rem;
+  --tmm-space-2: 0.5rem;
+  --tmm-space-3: 0.75rem;
+  --tmm-space-4: 1rem;
+  --tmm-space-6: 1.5rem;
+  --tmm-space-8: 2rem;
+  --tmm-space-12: 3rem;
+  --tmm-space-16: 4rem;
+  --tmm-space-24: 6rem;
+  --tmm-radius-sm: 6px;
+  --tmm-radius-md: 12px;
+  --tmm-radius-lg: 20px;
+  --tmm-radius-full: 9999px;
+  --tmm-shadow-rest: 0 1px 2px rgba(61, 43, 31, 0.06), 0 2px 8px rgba(61, 43, 31, 0.04);
+  --tmm-shadow-raised: 0 4px 12px rgba(61, 43, 31, 0.10), 0 12px 28px rgba(61, 43, 31, 0.08);
+  --tmm-shadow-glow: 0 2px 4px rgba(61, 43, 31, 0.06), 0 8px 24px rgba(201, 123, 61, 0.18);
+  --tmm-aspect-product-card: 4 / 5;
+  --tmm-aspect-gallery-primary: 4 / 5;
+  --tmm-aspect-gallery-secondary: 1 / 1;
+  --tmm-aspect-collection-banner: 16 / 9;
+  --tmm-aspect-editorial-hero: 3 / 2;
+  --tmm-duration-micro: 150ms;
+  --tmm-duration-standard: 250ms;
+  --tmm-duration-panel: 400ms;
+  --tmm-duration-wick-catch: 800ms;
+  --tmm-easing-entrance: cubic-bezier(0.16, 1, 0.3, 1);
+  --tmm-easing-movement: cubic-bezier(0.4, 0, 0.2, 1);
+  --tmm-easing-settle: cubic-bezier(0.34, 1.2, 0.64, 1);
+  --tmm-target-recommended: 44px;
+  --tmm-target-minimum: 24px;
+  --tmm-target-min-gap: 8px;
+  --background: 36 48.4% 93.9%;
+  --foreground: 0 0% 22.7%;
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 22.7%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 22.7%;
+  --primary: 26.6 56.5% 51.4%;
+  --primary-foreground: 24 32.6% 18%;
+  --secondary: 35 30.8% 84.7%;
+  --secondary-foreground: 24 32.6% 18%;
+  --muted: 35 30.8% 84.7%;
+  --muted-foreground: 26.7 8% 44.3%;
+  --accent: 35 30.8% 84.7%;
+  --accent-foreground: 24 32.6% 18%;
+  --destructive: 4.8 53.1% 41.8%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 35 30.8% 84.7%;
+  --input: 35 30.8% 84.7%;
+  --ring: 27 62.5% 37.6%;
+  --radius: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --tmm-duration-micro: 0ms;
+    --tmm-duration-standard: 0ms;
+    --tmm-duration-panel: 0ms;
+    --tmm-duration-wick-catch: 0ms;
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "the-melted-muse",
+  "private": true,
+  "version": "0.0.0",
+  "description": "The Melted Muse — personalised gifting storefront. Monorepo root.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22.6.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-strip-types \"packages/**/*.test.ts\"",
+    "test:order-lifecycle": "node --test --experimental-strip-types packages/order-lifecycle/src/*.test.ts",
+    "typecheck": "tsc --build --pretty"
+  },
+  "comment:no-dependencies-yet": "Nothing is installed. The Sprint 0 domain packages are pure TypeScript with zero dependencies and run on Node's native test runner and type stripping. Adding a dependency is an explicit, approved decision — see DECISIONS.md.",
+  "devDependencies": {
+    "@types/node": "24.13.3",
+    "typescript": "7.0.2"
+  }
+}
