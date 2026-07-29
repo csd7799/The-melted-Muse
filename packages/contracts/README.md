@@ -52,8 +52,47 @@ node --test --experimental-strip-types packages/contracts/src/*.test.ts
    override that skips a state", enforced at the contract layer
 4. No request body exposes a client-settable price
 
-## Not yet wired
+## Generated types (D11)
 
-Type generation (`openapi-typescript`) and the shared Zod schemas of improvement **I3** need
-packages installed. Nothing is installed in this repository yet — see `DECISIONS.md`. Until then the
-parity test is the divergence check, and it runs with no dependencies at all.
+```bash
+npm run contracts:generate    # rewrite src/generated.ts from openapi.yaml
+npm run contracts:check       # the §43.4 gate — fails if the committed copy is stale
+```
+
+`src/generated.ts` is written by `openapi-typescript` and **committed**. Do not edit it; edit
+`openapi.yaml` and regenerate. `src/index.ts` is the curated surface consumers import — it aliases
+the schemas worth naming so no call site has to spell out `components['schemas']['Money']`, which is
+the generator's internal shape rather than a name anybody chose.
+
+```ts
+import type { Money, OrderLifecycleState, TransitionRequest } from '@tmm/contracts'
+```
+
+Every export is a `type`, so an importing file erases the import entirely. That is why this package
+has no `dist/` and no build step, unlike `@tmm/order-lifecycle` and `@tmm/catalogue`.
+
+### Two directions, two checks
+
+§43.4 asks for types on both sides and CI failing on divergence. Divergence has two directions and
+each has its own gate:
+
+| Direction | Gate | What it catches |
+|---|---|---|
+| spec → types | `contracts:check` (CI job `contract-types`) | `generated.ts` committed stale after the spec changed |
+| types → implementation | `contract-parity.test.ts` (CI job `domain-tests`) | the spec and `@tmm/order-lifecycle` disagreeing about states or events |
+
+Neither is sufficient alone. A generated type is only as true as the file it came from, and a spec
+is only as true as the code that honours it.
+
+### What generating for the first time found
+
+**`openapi.yaml` was not valid YAML.** A `description:` contained `` `valid: false` `` unquoted, and
+a colon-space inside a plain scalar ends the parse. It had survived because every reader to that
+point was the parity test, which reads the file as *text*. A contract no parser can load is not a
+contract; it is a document. That is the argument for a real generator in one sentence.
+
+## Still not wired
+
+The shared **Zod** schemas of improvement **I3** — one validator definition consumed by the browser
+and the server, so the two cannot drift on what a valid design is. It arrives with E4.2, alongside
+the constraint engine that needs it.

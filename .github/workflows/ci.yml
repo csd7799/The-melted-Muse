@@ -41,6 +41,13 @@ jobs:
       - name: Order lifecycle state machine (§43.3, §43.6)
         run: node --test --experimental-strip-types packages/order-lifecycle/src/*.test.ts
 
+      # E2: the §7.1 publish gate, §11.2 collection rules, §21.3 bundle
+      # derivation and §21.4 reservation planning. The aggregation test is the
+      # one that matters most — three cart lines each asking "is there one left?"
+      # against the same unit all answer yes unless they are merged first.
+      - name: Catalogue rules (E2 — §7.1 publish gate, §11.2, §21.3, §21.4)
+        run: node --test --experimental-strip-types packages/catalogue/src/*.test.ts
+
       - name: Personalisation constraints and pricing (E4.2, E4.6 — includes the R7 attack suite)
         run: node --test --experimental-strip-types packages/personalisation-core/src/*.test.ts
 
@@ -49,6 +56,14 @@ jobs:
 
       - name: API contract parity (§43.4 — CI fails on divergence)
         run: node --test --experimental-strip-types packages/contracts/src/*.test.ts
+
+      # Two things at once: §8's fourteen-row capability grid, and its agreement
+      # with `allowedActors` in @tmm/order-lifecycle. The second is the one worth
+      # a CI step — the two tables can be edited independently, and a transition
+      # row that hands a role a new event is a permissions change that would
+      # otherwise never be reviewed as one.
+      - name: RBAC capability matrix (E0.11 — §8, §21.5, §30.1)
+        run: node --test --experimental-strip-types packages/rbac/src/*.test.ts
 
       # §5.5 closes with "all ratios above are approximate and must be verified
       # with a contrast checker against the final hex values". This is that
@@ -68,6 +83,46 @@ jobs:
       - name: Component library — no authored colours or sizes (E1, §5.1, §5.3)
         run: node --test --experimental-strip-types packages/ui/src/*.test.ts
 
+      # apps/workers rather than packages/, but it belongs in this job and not in
+      # the guarded ones below: it has zero dependencies, needs no Redis, and its
+      # clock is injected — so the retry, backoff, dedupe and dead-letter posture
+      # of the whole system (§27.2) is checked on a runner with no services
+      # attached, before anything is installed.
+      - name: Worker tier — job policies, payload contracts, queue behaviour (E0.9)
+        run: node --test --experimental-strip-types "apps/workers/src/**/*.test.ts"
+
+      # Also apps/ rather than packages/, and here for the same reason as the
+      # worker tier: these are plain TypeScript with no DOM, no services and no
+      # build step. They cover the two storefront rules that fail SILENTLY —
+      # §9.3's URL contract (a product URL that gains a category segment still
+      # renders perfectly and breaks every inbound link the day the product is
+      # re-categorised) and §12.1's zone order (a Phase 2 zone promoted into the
+      # launch page looks like a feature, not a regression).
+      #
+      # Component .tsx is deliberately absent: it needs a DOM, and it belongs in
+      # the Playwright and axe jobs listed at the foot of this file.
+      - name: Storefront rules — §9.3 URL contract, §12.1 PDP zone order (E3)
+        run: |
+          node --test --experimental-strip-types \
+            "apps/storefront/lib/**/*.test.ts" \
+            "apps/storefront/features/**/*.test.ts"
+
+  # ── E0.11: the record of what the system needs, kept honest ──────────────────
+  # Needs no install — plain Node walking the tree — so it is deliberately not
+  # behind the lockfile guard the typecheck job uses. §30.1 keeps secret *values*
+  # out of the repository; this keeps their *names* in it, which is what stops a
+  # deploy starting successfully while missing one setting whose absence only
+  # surfaces on the checkout path.
+  env-documented:
+    name: Every environment variable is documented (E0.11, §30.1)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: npm run check:env
+
   # ── The §5.1 rule, enforced as a gate rather than as a code-review comment ────
   no-raw-hex:
     name: No raw hex outside the token source (§5.1)
@@ -79,21 +134,53 @@ jobs:
           # §5.1: "No colour appears anywhere in the codebase as a raw hex value.
           # Every colour is referenced through a token." The token source —
           # packages/design-tokens — is the only place a hex may appear.
-          # Build output is excluded deliberately. `.next` and `.medusa` contain
-          # compiled CSS in which every token has already been resolved to its
-          # hex value — that is the correct output of the token pipeline, not a
-          # violation of it. CI checks out fresh so these directories are absent
-          # here, but they exist on any machine that has run a build, and a gate
-          # that fails locally but passes in CI is a gate people learn to ignore.
+          # Build output is excluded deliberately. `.next`, `.medusa` and
+          # `storybook-static` contain compiled CSS in which every token has
+          # already been resolved to its hex value — that is the correct output
+          # of the token pipeline, not a violation of it. CI checks out fresh so
+          # these directories are absent here, but they exist on any machine that
+          # has run a build, and a gate that fails locally but passes in CI is a
+          # gate people learn to ignore.
+          #
+          # `storybook-static` joined the list when E1 gained stories: running
+          # `build-storybook` once made this gate fail locally on a repository
+          # that was, and still is, clean.
           if grep -rIn --include='*.ts' --include='*.tsx' --include='*.css' \
                  -E '#[0-9a-fA-F]{3,8}\b' . \
                  --exclude-dir=node_modules --exclude-dir=.git \
                  --exclude-dir=design-tokens \
-                 --exclude-dir=.next --exclude-dir=.medusa --exclude-dir=dist; then
+                 --exclude-dir=.next --exclude-dir=.medusa --exclude-dir=dist \
+                 --exclude-dir=storybook-static; then
             echo "::error::Raw hex colour found outside the token source. §5.1 requires a token."
             exit 1
           fi
           echo "No raw hex outside the token source."
+
+  # ── Citations must resolve (no roadmap item — this one is self-defence) ──────
+  #
+  # This codebase documents itself by citation: comments say `@see
+  # packages/order-lifecycle`, DECISIONS.md points at route files, error messages
+  # name the script to run. That density is why the code is followable, and it
+  # means a renamed file breaks documentation silently — nothing compiles a
+  # comment.
+  #
+  # It has already happened once. E0.10 failed with "seed the database first
+  # (npx medusa exec ./src/migration-scripts/initial-data-seed.ts)", naming a
+  # script that had never existed in any commit. Whoever hit that would have gone
+  # looking for a file rather than for a bug.
+  #
+  # The checker is deliberately narrow — markdown links and repo-root-anchored
+  # paths only. A wider draft found 123 things, two of which were real.
+  check-references:
+    name: Cited paths resolve
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Every cited file path exists
+        run: node --experimental-strip-types scripts/check-references.ts
 
   # ── Guarded until an install is approved ─────────────────────────────────────
   typecheck:
@@ -110,8 +197,77 @@ jobs:
         run: echo "::notice::No lockfile yet — nothing is installed. Node strips types but does not check them; this gate activates with the first approved install."
       - if: steps.deps.outputs.present == 'yes'
         run: npm ci
+      # @tmm/order-lifecycle publishes dist/ to consumers that cannot strip types
+      # (the backend compiles through SWC), and dist/ is gitignored — so a fresh
+      # checkout has none. Without this the failure arrives later and reads as a
+      # missing module rather than as a missing build.
+      - if: steps.deps.outputs.present == 'yes'
+        run: npm run build:packages
       - if: steps.deps.outputs.present == 'yes'
         run: npm run typecheck
+
+  # The domain-tests job above covers packages/, which is pure and buildless. It
+  # cannot cover apps/backend: those tests import Medusa, so they need an install
+  # and a Jest transform rather than Node's type stripping. Kept as a separate
+  # job so a Medusa-side failure is legible as one, and so the fast pure-package
+  # suite still reports in seconds without waiting on npm ci.
+  #
+  # `test:unit` only — it needs no database. The integration suites (`http`,
+  # `modules`) require Postgres and Redis services and arrive with E7.
+  backend-tests:
+    name: Backend unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - id: deps
+        run: echo "present=$([ -f package-lock.json ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+      - if: steps.deps.outputs.present == 'no'
+        run: echo "::notice::Backend tests activate with the first approved install."
+      - if: steps.deps.outputs.present == 'yes'
+        run: npm ci
+      # The transition route imports @tmm/order-lifecycle, which the backend
+      # resolves to dist/ (SWC will not transpile node_modules) — and dist/ is
+      # gitignored. Without this the suite fails as a missing module.
+      - if: steps.deps.outputs.present == 'yes'
+        run: npm run build:packages
+      - if: steps.deps.outputs.present == 'yes'
+        run: npm run test:unit --workspace @tmm/backend
+
+  # ── The §43.4 divergence gate, spec → types (E0.5, I3) ──────────────────────
+  #
+  # §43.4: "The OpenAPI file is the source, not a description written afterwards.
+  # Types generated for both sides; CI fails on divergence."
+  #
+  # There are two directions of divergence and this repository now checks both:
+  #
+  #   spec → types            this job. `packages/contracts/src/generated.ts` is
+  #                           committed; the check regenerates it and fails if
+  #                           the committed copy is stale.
+  #   types → implementation  the `API contract parity` step in domain-tests,
+  #                           which asserts the published enums are the ones
+  #                           @tmm/order-lifecycle actually implements.
+  #
+  # Neither is sufficient alone. A generated type is only as true as the file it
+  # came from, and a spec is only as true as the code that honours it.
+  contract-types:
+    name: Contract types match the spec (§43.4)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - id: deps
+        run: echo "present=$([ -f package-lock.json ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+      - if: steps.deps.outputs.present == 'no'
+        run: echo "::notice::Contract codegen activates with the first approved install."
+      - if: steps.deps.outputs.present == 'yes'
+        run: npm ci
+      - if: steps.deps.outputs.present == 'yes'
+        run: npm run contracts:check
 
   lint:
     name: Lint
@@ -148,7 +304,18 @@ jobs:
       - if: steps.deps.outputs.present == 'yes'
         run: npm ci
       - if: steps.deps.outputs.present == 'yes'
+        run: npm run build:packages
+      - if: steps.deps.outputs.present == 'yes'
         run: npm run build --workspace @tmm/storefront
+
+      # §29.4: "Bundle-size checks fail the build when a budget is exceeded."
+      # In the same job as the build rather than a separate one, because it
+      # measures `.next` — a second job would have to rebuild to have anything
+      # to look at, and would then be measuring a different build from the one
+      # that was gated.
+      - name: §29.2 page-weight budgets (E0.8, risk R8)
+        if: steps.deps.outputs.present == 'yes'
+        run: npm run check:budgets
 
   # ── Dependency scan (§30.1) ──────────────────────────────────────────────────
   #
@@ -201,9 +368,18 @@ jobs:
   # ── Arrive with the storefront, in Sprint 1 ──────────────────────────────────
   # performance-budgets:  Lighthouse CI against §29.2's budgets on all five page types
   # accessibility:        axe-core on the purchase path (§33.3) — WCAG 2.2 AA floor of 24×24 (C4)
-  # bundle-size:          §29.2 budgets; the studio must never enter the PDP bundle (E4.9, risk R8)
   # visual-regression:    Storybook + Chromatic (§32)
   # e2e:                  Playwright over checkout and the proofing loop (§32)
+  #
+  # bundle-size is no longer on this list: it runs in the `build` job above. It
+  # needed no install, which is why it could arrive first — the four remaining
+  # gates each bring a dependency and wait on an approved install.
+  #
+  # What the bundle gate still does NOT cover: §29.2's second condition on the
+  # studio's larger allowance — "its editor code must be code-split and loaded
+  # only when the customer opens the studio, never bundled into the product
+  # page" (risk R8). That is checkable the moment a studio route exists (E4.9)
+  # and not before, because there is no studio chunk to look for yet.
   #
   # Deliberately commented rather than stubbed. A job that always passes because
   # it has nothing to check is worse than an absent one — it reads green.

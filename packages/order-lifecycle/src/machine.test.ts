@@ -338,17 +338,69 @@ describe('§43.3 — cancellation', () => {
         CUSTOMER,
         ctx({ hasPersonalisedLine: true }),
       )
-      assert.equal(outcome.ok, false)
+      assert.equal(outcome.ok, false, `personalised cancellation should be refused from \`${state}\``)
       if (outcome.ok) return
-      assert.equal(outcome.code, REFUSAL_CODES.PERSONALISED_GOODS_NOT_CANCELLABLE)
+      assert.equal(
+        outcome.code,
+        REFUSAL_CODES.PERSONALISED_GOODS_NOT_CANCELLABLE,
+        `wrong refusal code from \`${state}\` — the customer is owed the §30.4 reason, not a generic one`,
+      )
       assert.equal(outcome.audit.outcome, 'refused')
       assert.equal(outcome.audit.to, null)
     }
   })
 
-  it('refuses cancellation of a non-personalised order in production pending the OQ2 ruling', () => {
+  /* ---- C7 — the OQ2 ruling ---------------------------------------------- */
+
+  it('C7: cancels a non-personalised order in production, refunding and restocking', () => {
     const outcome = fire(
       S.IN_PRODUCTION,
+      E.CANCELLATION_REQUESTED,
+      CUSTOMER,
+      ctx({ hasPersonalisedLine: false }),
+    )
+    assert.equal(outcome.ok, true)
+    if (!outcome.ok) return
+    assert.equal(outcome.to, S.CANCELLED)
+    assert.deepEqual(
+      [...outcome.effects].sort(),
+      [EFFECTS.REFUND_PAYMENT, EFFECTS.RESTOCK_UNIT].sort(),
+    )
+  })
+
+  it('C7: cancels a non-personalised order in remake without restocking the failed unit', () => {
+    const outcome = fire(
+      S.REMAKE,
+      E.CANCELLATION_REQUESTED,
+      CUSTOMER,
+      ctx({ hasPersonalisedLine: false }),
+    )
+    assert.equal(outcome.ok, true)
+    if (!outcome.ok) return
+    assert.equal(outcome.to, S.CANCELLED)
+    // Refund only. A unit that failed QC must not return to sellable stock (§36.3).
+    assert.deepEqual(outcome.effects, [EFFECTS.REFUND_PAYMENT])
+  })
+
+  it('C7: cancels a packed non-personalised order, unpacking it before it is restocked', () => {
+    const outcome = fire(
+      S.PACKED,
+      E.CANCELLATION_REQUESTED,
+      CUSTOMER,
+      ctx({ hasPersonalisedLine: false }),
+    )
+    assert.equal(outcome.ok, true)
+    if (!outcome.ok) return
+    assert.equal(outcome.to, S.CANCELLED)
+    assert.deepEqual(
+      [...outcome.effects].sort(),
+      [EFFECTS.REFUND_PAYMENT, EFFECTS.UNPACK_ORDER, EFFECTS.RESTOCK_UNIT].sort(),
+    )
+  })
+
+  it('C7: closes the window at handover — a shipped non-personalised order is refused', () => {
+    const outcome = fire(
+      S.SHIPPED,
       E.CANCELLATION_REQUESTED,
       CUSTOMER,
       ctx({ hasPersonalisedLine: false }),
@@ -356,6 +408,29 @@ describe('§43.3 — cancellation', () => {
     assert.equal(outcome.ok, false)
     if (outcome.ok) return
     assert.equal(outcome.code, REFUSAL_CODES.CANCELLATION_WINDOW_CLOSED)
+  })
+
+  it('C7: never cancels a personalised order that a non-personalised one could cancel from', () => {
+    for (const state of [S.IN_PRODUCTION, S.REMAKE, S.PACKED]) {
+      const allowed = fire(state, E.CANCELLATION_REQUESTED, CUSTOMER, ctx({ hasPersonalisedLine: false }))
+      const refused = fire(state, E.CANCELLATION_REQUESTED, CUSTOMER, ctx({ hasPersonalisedLine: true }))
+      assert.equal(allowed.ok, true, `\`${state}\` should cancel when not personalised`)
+      assert.equal(refused.ok, false, `\`${state}\` must not cancel when personalised`)
+    }
+  })
+
+  it('C7: cancelling never puts an order back into a live state', () => {
+    for (const state of ALL_ORDER_LIFECYCLE_STATES) {
+      for (const hasPersonalisedLine of [true, false]) {
+        const outcome = fire(
+          state,
+          E.CANCELLATION_REQUESTED,
+          CUSTOMER,
+          ctx({ hasPersonalisedLine }),
+        )
+        if (outcome.ok) assert.equal(outcome.to, S.CANCELLED)
+      }
+    }
   })
 })
 

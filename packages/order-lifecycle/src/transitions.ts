@@ -92,6 +92,29 @@ export const guardProofRoundsRemaining: Guard = (context) => {
 }
 
 /**
+ * DECISIONS.md C7 — the late-cancellation guard.
+ *
+ * From `in_production`, `remake` and `packed`, cancellation is allowed for a
+ * **non-personalised** order and refused for a personalised one. Both answers
+ * live on the same rows deliberately: if the personalised case were a `skip`
+ * here and a `REFUSAL_RULES` entry over there, the machine would fall through to
+ * `illegal_transition` before ever reaching the refusal rule, and §30.4's
+ * reason — the one the customer is owed — would never be the code they see.
+ *
+ * §30.4's wording is preserved verbatim, because it is also the wording that has
+ * to appear at checkout and on the proof.
+ */
+export const guardNotPersonalisedAfterProduction: Guard = (context) =>
+  context.hasPersonalisedLine
+    ? {
+        kind: 'refuse',
+        code: REFUSAL_CODES.PERSONALISED_GOODS_NOT_CANCELLABLE,
+        message:
+          'Personalised goods cannot be resold, so cancellation is refused once production has begun. §30.4 requires this to be stated at checkout and on the proof, not discovered afterwards.',
+      }
+    : PASS
+
+/**
  * §43.3 — "Chased at 24 and 72 hours, then refunded." Cancelling a paid order
  * is a money movement; it may not happen because one message went unread.
  */
@@ -166,6 +189,58 @@ const cancellationRules: readonly TransitionRule[] = STATES_BEFORE_PRODUCTION.ma
     spec: '§43.3 — Any state before in_production / Cancellation requested / cancelled / Full refund',
   }),
 )
+
+/**
+ * DECISIONS.md C7 — cancellation of a **non-personalised** order after
+ * production has begun, up to and including `packed`.
+ *
+ * §43.3 defines cancellation before production, and refuses it after production
+ * for personalised goods. It is silent on the plain candle that has been poured
+ * but not yet handed to the courier. C7 rules that the line is the handover, not
+ * the production start: while the unit is still in the building it is still
+ * ours, so the customer gets their money and the unit goes back on the shelf.
+ *
+ * Each row carries the effects that make that literally true. `remake` does not
+ * restock — the unit that reaches `remake` is the one that failed QC (§36.3) and
+ * it is not sellable stock; its cost is already recorded as the remake rate in
+ * §0.5. Restocking it would inflate inventory with an object nobody may ship.
+ */
+const lateCancellationRules: readonly TransitionRule[] = [
+  {
+    from: S.IN_PRODUCTION,
+    event: ORDER_EVENTS.CANCELLATION_REQUESTED,
+    to: S.CANCELLED,
+    allowedActors: CANCELLATION_ACTORS,
+    guard: guardNotPersonalisedAfterProduction,
+    effects: [EFFECTS.REFUND_PAYMENT, EFFECTS.RESTOCK_UNIT],
+    spec: 'No row in §43.3',
+    beyondSpec:
+      'DECISIONS.md C7 — §43.3 is silent on cancelling a NON-personalised order at or after in_production. Ruled by the owner 2026-07-29: allowed up to `packed` with a restock. See docs/OPEN_QUESTIONS.md OQ2.',
+  },
+  {
+    from: S.REMAKE,
+    event: ORDER_EVENTS.CANCELLATION_REQUESTED,
+    to: S.CANCELLED,
+    allowedActors: CANCELLATION_ACTORS,
+    guard: guardNotPersonalisedAfterProduction,
+    // No restock: the unit in `remake` failed QC and is not sellable.
+    effects: [EFFECTS.REFUND_PAYMENT],
+    spec: 'No row in §43.3',
+    beyondSpec:
+      'DECISIONS.md C7. A remake is still pre-handover, so the customer may still cancel; there is simply nothing to put back on the shelf.',
+  },
+  {
+    from: S.PACKED,
+    event: ORDER_EVENTS.CANCELLATION_REQUESTED,
+    to: S.CANCELLED,
+    allowedActors: CANCELLATION_ACTORS,
+    guard: guardNotPersonalisedAfterProduction,
+    effects: [EFFECTS.REFUND_PAYMENT, EFFECTS.UNPACK_ORDER, EFFECTS.RESTOCK_UNIT],
+    spec: 'No row in §43.3',
+    beyondSpec:
+      'DECISIONS.md C7 — the last state in which the goods are still ours. `shipped` is refused, because a cancellation after handover is a return and §43.3 defines no return states.',
+  },
+]
 
 export const TRANSITIONS: readonly TransitionRule[] = Object.freeze([
   /* ---- payment ---------------------------------------------------------- */
@@ -320,8 +395,9 @@ export const TRANSITIONS: readonly TransitionRule[] = Object.freeze([
     spec: '§43.3 — shipped / Delivery confirmed / delivered. Review request scheduled (§23.1)',
   },
 
-  /* ---- cancellation before production ----------------------------------- */
+  /* ---- cancellation ----------------------------------------------------- */
   ...cancellationRules,
+  ...lateCancellationRules,
 ])
 
 /* ========================================================================== *
@@ -345,16 +421,17 @@ export interface RefusalRule {
   readonly beyondSpec?: string
 }
 
-const PRODUCTION_AND_LATER: readonly OrderLifecycleState[] = [
-  S.IN_PRODUCTION,
-  S.REMAKE,
-  S.PACKED,
-  S.SHIPPED,
-]
+/**
+ * After handover to the courier. `in_production`, `remake` and `packed` are
+ * **not** here any more: since C7 they carry real transition rows whose guard
+ * answers both cases, and a state that appears in `TRANSITIONS` for an event can
+ * never reach `REFUSAL_RULES` for that event (see `machine.ts` step 3 vs 4).
+ */
+const AFTER_HANDOVER: readonly OrderLifecycleState[] = [S.SHIPPED]
 
 export const REFUSAL_RULES: readonly RefusalRule[] = Object.freeze([
   {
-    from: PRODUCTION_AND_LATER,
+    from: AFTER_HANDOVER,
     event: ORDER_EVENTS.CANCELLATION_REQUESTED,
     when: (context) => context.hasPersonalisedLine,
     code: REFUSAL_CODES.PERSONALISED_GOODS_NOT_CANCELLABLE,
@@ -364,15 +441,15 @@ export const REFUSAL_RULES: readonly RefusalRule[] = Object.freeze([
     spec: '§43.3 — in_production or later / Cancellation requested on a personalised item / refused',
   },
   {
-    from: PRODUCTION_AND_LATER,
+    from: AFTER_HANDOVER,
     event: ORDER_EVENTS.CANCELLATION_REQUESTED,
     when: (context) => !context.hasPersonalisedLine,
     code: REFUSAL_CODES.CANCELLATION_WINDOW_CLOSED,
     message:
-      'The order has entered production or later. Cancellation of a non-personalised order at this point is not defined by §43.3 and is refused pending an owner ruling.',
+      'The order has been handed to the courier. Cancellation closes at handover; from this point it is a return, and returns are not modelled in Phase 1 (DECISIONS.md C7).',
     effects: [],
     spec: 'No row in §43.3',
     beyondSpec:
-      '§43.3 defines cancellation before production, and refusal for personalised goods after it. It is silent on a NON-personalised order at or after in_production. Refusing is the conservative default; the alternative — allow cancellation up to `packed` with a restocking rule — is a policy decision, not a technical one. See docs/OPEN_QUESTIONS.md OQ2.',
+      'DECISIONS.md C7 ruled the cancellation cut-off at `packed`. §43.3 defines no return states, so a post-handover request is refused here and handled as a support case until returns are specified.',
   },
 ])

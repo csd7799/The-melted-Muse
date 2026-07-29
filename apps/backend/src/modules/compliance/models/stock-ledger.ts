@@ -32,6 +32,9 @@ export const StockLedger = model.define("stock_ledger", {
    * Signed. Negative consumes stock, positive returns it. Never zero — a
    * movement of nothing is not a movement, and allowing it invites rows written
    * to record an intention rather than a fact.
+   *
+   * Enforced by `CK_stock_ledger_delta_nonzero` (Migration20260729130000), not
+   * by this comment.
    */
   delta: model.number(),
 
@@ -59,6 +62,10 @@ export const StockLedger = model.define("stock_ledger", {
    * The thing that caused the movement — an order id, a QC record id, a manual
    * adjustment's audit-log id. Nullable only for `opening_balance`, which by
    * definition has no antecedent.
+   *
+   * The column stays nullable because `opening_balance` needs it to be; the
+   * "only for" half is enforced by `CK_stock_ledger_reference_required`
+   * (Migration20260729130000).
    */
   reference_id: model.text().nullable(),
 })

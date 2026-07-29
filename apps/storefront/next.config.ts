@@ -39,7 +39,7 @@ const nextConfig: NextConfig = {
    * that is what keeps the token layer buildless for the domain packages and
    * readable in review. Next has to compile it like first-party code.
    */
-  transpilePackages: ['@tmm/design-tokens'],
+  transpilePackages: ['@tmm/delivery-promise', '@tmm/design-tokens', '@tmm/ui'],
 
   /**
    * §29.1's CLS budget depends on every image slot having a fixed aspect ratio

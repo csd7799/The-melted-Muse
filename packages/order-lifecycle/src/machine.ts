@@ -42,6 +42,7 @@ import {
   type RefusalCode,
   type TransitionAudit,
   type TransitionInput,
+  type TransitionApplied,
   type TransitionOutcome,
 } from './context.ts'
 import { ORDER_EVENTS, type OrderEvent } from './events.ts'
@@ -118,8 +119,16 @@ export interface OpenOrderInput {
  * Separate from `transition()` because it is the one row with no source state.
  * Modelling it as a transition would require a fake `none` state that every
  * exhaustiveness check would then have to special-case.
+ *
+ * **Returns `TransitionApplied`, not `TransitionOutcome`.** Opening an order has
+ * no source state to be illegal from, no guard to fail and no actor to be
+ * unauthorised — the body returns `ok: true` unconditionally, and every refusal
+ * path belongs to `transition()`. Declaring the union here would have been
+ * honest only if a refusal were reachable; because it is not, it forced every
+ * caller to narrow against a branch that cannot occur, and callers that skipped
+ * the narrowing did not compile (`opened.to` on a `TransitionRefused`).
  */
-export function openOrder(input: OpenOrderInput): TransitionOutcome {
+export function openOrder(input: OpenOrderInput): TransitionApplied {
   return {
     ok: true,
     from: INITIAL_STATE,

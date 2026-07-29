@@ -14,25 +14,49 @@ document them, and reuse. Every one of them appears on at least four pages."*
 
 ## Status
 
+Numbered in §5.4's own order, so these rows and the sections below cannot drift apart.
+
 | # | Component | Status |
 |---|---|---|
-| 1 | Button | ✅ built |
-| 2 | Badge / tag | ✅ built |
-| 3 | Price display | ◐ export declared, not yet written |
-| 4 | Form field | ◐ export declared, not yet written |
-| 5 | Product card | ⬜ |
-| 6 | Quantity stepper | ✅ built |
-| 7 | Variant selector | ⬜ |
-| 8 | Accordion | ⬜ |
-| 9 | Modal / drawer | ⬜ |
-| 10 | Toast | ⬜ |
-| 11 | Rating display | ⬜ |
-| 12 | Empty state | ⬜ |
-| 13 | Skeleton loader | ⬜ |
+| 1 | Product card | ✅ built |
+| 2 | Button | ✅ built |
+| 3 | Badge / tag | ✅ built |
+| 4 | Price display | ✅ built |
+| 5 | Quantity stepper | ✅ built |
+| 6 | Variant selector | ✅ built |
+| 7 | Form field | ✅ built |
+| 8 | Accordion | ✅ built |
+| 9 | Modal / drawer | ✅ built |
+| 10 | Toast | ✅ built |
+| 11 | Rating display | ✅ built |
+| 12 | Empty state | ✅ built |
+| 13 | Skeleton loader | ✅ built |
 
-**Storybook is not yet installed.** E1 requires every state to be visible there, and §32 adds visual
-regression via Chromatic on top of it. Until then the states below are asserted only by whatever
-tests each component carries.
+**All thirteen built, each with a `.stories.tsx` covering the states below.**
+
+E1 is five bullets, not one. The thirteen components are the second:
+
+| E1 bullet | |
+|---|---|
+| Tokens → Tailwind theme; "no raw hex" enforced by a gate, not a convention (§5.1) | ✅ |
+| The thirteen components in §5.4 with every listed state, in Storybook | ✅ |
+| Motion vocabulary (§5.3a) inside the 15KB budget; `prefers-reduced-motion` global | ✅ |
+| Fixed aspect-ratio image slots with fallbacks (§5.6) | ✅ |
+| Accessibility baseline per component: focus-visible, keyboard, live regions (§33.1) | ✅ |
+
+The last three are cross-cutting rather than per-component, and are described under *Obligations*
+below. What remains open on E1 is tooling — Chromatic and axe — not code.
+
+```bash
+npm run storybook       --workspace @tmm/ui   # dev, port 6006
+npm run build-storybook --workspace @tmm/ui   # static build, verified green
+```
+
+Storybook renders against the same generated Tailwind theme the storefront uses — `preview.css` is a
+generated artefact composed from `@tmm/design-tokens`, exactly as the storefront's entry stylesheet
+is. If the two diverged, §32's visual regression would be testing a design system nobody ships.
+
+**Still open on E1:** Chromatic is not wired, so visual regression (§32) does not run yet.
 
 ---
 
@@ -115,9 +139,31 @@ button above. Both are asserted in `packages/design-tokens/src/contrast.test.ts`
 collection banner 16:9 · editorial hero 3:2. Declared in the component, enforced by the CDN. This is
 how §29.1's CLS budget is met.
 
+All five live in [`image-slot.tsx`](../packages/ui/src/image-slot.tsx) as one component taking the
+**role** — `ratio="editorialHero"` — rather than a number, so a slot cannot drift to a shape that
+looked better on the day. It reserves the box before anything loads, applies `object-cover` to the
+child so a source of the wrong shape crops instead of overflowing, and renders a toned box when
+there is no photograph at all. `product-card.tsx` keeps its own 4:5 slot, which predates this and
+works; adopting the shared one there is a refactor, not a fix.
+
 **Motion (§5.3a).** Transform and opacity only. Nothing on the LCP element. Nothing loops.
 `prefers-reduced-motion` is honoured by **removing** the animation, not shortening it. Total
 animation JavaScript ≤ **15KB gzipped**.
+
+§5.3a names three motions — *wick catch*, *wax settle*, *warm glow* — and
+[`motion.ts`](../packages/ui/src/motion.ts) holds them as named class strings alongside three neutral
+primitives, so a component reaches for a motion rather than assembling one from a duration and a
+curve. `motion.test.ts` asserts the rules the tokens declare: every duration resolves through a
+`--tmm-*` token, `transition-all` and numeric durations are refused, nothing loops, and all four
+durations are zeroed under `prefers-reduced-motion` — the design-tokens suite checks only one of the
+four, and the two it misses are the longest motions on the site.
+
+The vocabulary costs **0KB** against the 15KB budget: these are class strings and the motion is CSS.
+The budget stays whole for the studio's live preview (E4.5).
+
+⚠ **`wickCatch` goes on a layer above the hero, never on the hero image itself** — the hero is the
+likeliest LCP element and `motionBudget.allowedOnLcpElement` is `false`. No type expresses that and
+no linter catches it, so a test asserts the warning is still attached to the definition.
 
 **Accessibility baseline per component (§33.1, roadmap E1).** Visible `focus-visible`, full keyboard
 operation, and live regions where content changes without a navigation.
@@ -128,6 +174,7 @@ operation, and live regions where content changes without a navigation.
 
 | | |
 |---|---|
-| **Storybook** | Not installed. E1 is not complete without it, and §32's visual regression depends on it. |
+| **Chromatic** | Not wired. Storybook builds, but §32's visual regression needs a Chromatic project token in CI. This is the last piece of E1's tooling. |
 | **§42.1 #10** | Typefaces not finally chosen — `Fraunces` and `Inter` are defaults. Components must not assume either. |
-| **Radix** | `TECHNICAL_ARCHITECTURE.md` §3.1 specifies Radix primitives for the components where §33 is hardest — modal/drawer, accordion, variant selector. Not yet installed; the four built or in progress so far need no primitive. |
+| **Hover & focus states** | Cannot be captured as static stories without testing a lookalike, so `Button/AllVariants`, `ProductCard/HoverSwap`, `Accordion` and `Modal` are reviewed by hovering and tabbing. Chromatic can capture hover; keyboard focus traps still need a human or an e2e test. |
+| **axe** | §33.3's automated accessibility checks run on the storefront's purchase path, not yet on the component library. Running axe against the Storybook build would catch component-level regressions earlier. |

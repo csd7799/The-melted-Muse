@@ -1,0 +1,36 @@
+{
+  "name": "@tmm/rbac",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "TECHNICAL_ARCHITECTURE.md §8's capability matrix as data. Pure, zero-dependency, the single answer to what a staff role may do. Roadmap task E0.11.",
+  "//exports": "Identical shape to @tmm/order-lifecycle, and for the same reasons. `development` resolves to TypeScript source so the repository stays buildless for tests and typechecking; everything else resolves to dist, because the Medusa backend compiles through SWC and will not transpile node_modules. dist/ is gitignored — `npm run build:packages` from the repository root produces it.",
+  "//dual-format": "The Medusa backend is CommonJS and `require()` of an ESM-only package is a hard error (TS1479), so the package ships both formats. The `require` condition must come before `default`, because conditions are matched in order.",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      },
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "npm run build:esm && npm run build:cjs",
+    "build:esm": "tsc -p tsconfig.build.json",
+    "build:cjs": "tsc -p tsconfig.build.cjs.json && node -e \"require('node:fs').writeFileSync('dist/cjs/package.json', JSON.stringify({ type: 'commonjs' }, null, 2) + '\\n')\"",
+    "test": "node --test --experimental-strip-types src/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "//dependencies": "Zero, and the empty object is deliberate rather than an omission. `lifecycle-parity.test.ts` imports @tmm/order-lifecycle by relative path from source — a test-time dependency that must not become a runtime one, because a permissions check that has to load the order state machine is a permissions check the admin UI cannot use.",
+  "dependencies": {},
+  "devDependencies": {}
+}

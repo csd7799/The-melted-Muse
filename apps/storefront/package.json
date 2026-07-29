@@ -13,7 +13,9 @@
     "generate:check": "node --experimental-strip-types scripts/generate-app-css.ts --check"
   },
   "dependencies": {
+    "@tmm/delivery-promise": "0.1.0",
     "@tmm/design-tokens": "0.1.0",
+    "@tmm/ui": "0.1.0",
     "next": "15.5.22",
     "react": "19.0.8",
     "react-dom": "19.0.8"

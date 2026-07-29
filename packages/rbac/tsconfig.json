@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "docs": "The typecheck project, covering the tests as well as the source. NO `rootDir` here, deliberately, and for the same reason as packages/contracts: `lifecycle-parity.test.ts` reaches into @tmm/order-lifecycle's TypeScript source, and a rootDir on this project would report that sibling as outside it (TS6059). Nothing is emitted from this project, so there is no output layout for a rootDir to protect — `tsconfig.build.json` sets one, and excludes the tests.",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts"]
+}

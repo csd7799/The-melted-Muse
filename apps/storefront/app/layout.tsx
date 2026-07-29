@@ -2,6 +2,10 @@ import type { Metadata, Viewport } from 'next';
 
 import { brandColour, fontStack } from '@tmm/design-tokens';
 
+import { SiteFooter } from '@/components/site-footer.tsx';
+import { SiteHeader } from '@/components/site-header.tsx';
+import { siteOrigin } from '@/lib/url/site-origin.ts';
+
 /**
  * Order matters. The token custom properties must be declared before the
  * `@theme` block in `globals.css` references them with `var()`.
@@ -18,6 +22,20 @@ import './globals.css';
  */
 
 export const metadata: Metadata = {
+  /**
+   * Without this, Next resolves every relative Open Graph and Twitter image
+   * against `http://localhost:3000` and says so in a build warning. The PDP
+   * build emits exactly that today, which means a shared product link would
+   * carry a preview image nobody outside the build machine can load — and a
+   * gifting catalogue is shared by link constantly (§22).
+   *
+   * Read from the environment so a preview deployment describes itself rather
+   * than production (§17.1, G12); the fallback is the real domain rather than
+   * localhost, because a misconfigured deploy emitting the live host is a far
+   * smaller problem than one emitting an address that resolves nowhere.
+   */
+  metadataBase: new URL(siteOrigin()),
+
   /**
    * `template` appends the brand to every child page's title without each page
    * remembering to. §24's canonical-title rule is then a property of the layout
@@ -70,7 +88,16 @@ export default function RootLayout({
           Skip to content
         </a>
 
+        {/*
+          The header is what the skip link above skips. Until it existed the link
+          was honest but pointless — it jumped past nothing — and §9.1's five-item
+          menu is exactly the repeated block §33.1 wants a bypass for.
+        */}
+        <SiteHeader />
+
         <main id="main">{children}</main>
+
+        <SiteFooter />
       </body>
     </html>
   );

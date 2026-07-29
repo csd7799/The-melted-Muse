@@ -36,8 +36,34 @@
     "forceConsistentCasingInFileNames": true,
 
     "plugins": [{ "name": "next" }],
+    // `@/*` is the app's own alias. The `react` entries below are not an alias
+    // in the same sense — they are a deduplication.
+    //
+    // THE PROBLEM THEY SOLVE. This program compiles two trees: the storefront's
+    // own files and `packages/ui`'s TypeScript source, which it consumes
+    // directly (see the note on allowImportingTsExtensions above). Each tree
+    // resolves `react` relative to its own location, so each finds its own
+    // `node_modules/@types/react` — and npm cannot hoist either to the root,
+    // because the root copy is the Medusa backend's React 18 (see the `//react`
+    // note in the root package.json for why that one has to stay reachable).
+    //
+    // The two copies are the SAME VERSION, 19.2.17, which is what makes the
+    // failure so unhelpful: TypeScript reports `Type 'ReactNode' is not
+    // assignable to type 'ReactNode'` and `'X.Provider' cannot be used as a JSX
+    // component`, because type identity is per-declaration-file, not per
+    // version. Nothing is actually incompatible.
+    //
+    // WHY THIS IS SAFE, where aliasing react in next.config.ts was not. That
+    // alias applied to the bundler and captured Next's own internal imports,
+    // which must resolve to its vendored react-server build. This is a
+    // typechecking-only mapping — `noEmit` is true, Next does its own module
+    // resolution, and nothing here reaches the runtime.
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./*"],
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"],
+      "react-dom": ["./node_modules/@types/react-dom"],
+      "react-dom/*": ["./node_modules/@types/react-dom/*"]
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],

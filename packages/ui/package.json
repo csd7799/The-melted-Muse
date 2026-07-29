@@ -9,21 +9,45 @@
     "./button": "./src/button.tsx",
     "./badge": "./src/badge.tsx",
     "./price": "./src/price.tsx",
+    "./money": "./src/money.ts",
     "./field": "./src/field.tsx",
+    "./product-card": "./src/product-card.tsx",
+    "./empty-state": "./src/empty-state.tsx",
+    "./variant-selector": "./src/variant-selector.tsx",
+    "./accordion": "./src/accordion.tsx",
+    "./modal": "./src/modal.tsx",
+    "./toast": "./src/toast.tsx",
+    "./rating": "./src/rating.tsx",
+    "./skeleton": "./src/skeleton.tsx",
     "./quantity-stepper": "./src/quantity-stepper.tsx",
-    "./quantity": "./src/quantity.ts"
+    "./quantity": "./src/quantity.ts",
+    "./motion": "./src/motion.ts",
+    "./image-slot": "./src/image-slot.tsx"
   },
   "scripts": {
     "test": "node --test --experimental-strip-types src/*.test.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "generate": "node --experimental-strip-types scripts/generate-storybook-css.ts",
+    "generate:check": "node --experimental-strip-types scripts/generate-storybook-css.ts --check",
+    "storybook": "storybook dev -p 6006 --no-open",
+    "build-storybook": "storybook build"
   },
   "peerDependencies": {
     "react": "^19.0.0"
   },
   "dependencies": {
+    "@radix-ui/react-accordion": "1.2.20",
+    "@radix-ui/react-dialog": "1.1.23",
+    "@radix-ui/react-radio-group": "1.4.7",
+    "@radix-ui/react-toast": "1.2.23",
     "@tmm/design-tokens": "0.1.0"
   },
   "devDependencies": {
-    "@types/react": "^19.2.17"
+    "@storybook/react-vite": "10.5.5",
+    "@tailwindcss/vite": "4.3.3",
+    "@types/react": "^19.2.17",
+    "storybook": "10.5.5",
+    "tailwindcss": "4.3.3",
+    "vite": "8.1.5"
   }
 }

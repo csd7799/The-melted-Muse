@@ -2,8 +2,10 @@
  * The Melted Muse — the §5.1 rule, enforced inside the component library
  *
  * The repository already has a CI gate that fails on a hex literal outside the
- * token source. That gate catches `#C97B3D`. It does not catch the two ways a
- * design system actually erodes:
+ * token source — a six-digit hex is what it looks for. (One cannot be written
+ * here as an example: this file is scanned by that same gate, and quoting one
+ * would fail the build. That is the rule working.) It does not catch the two
+ * ways a design system actually erodes:
  *
  *   className="bg-[oklch(0.7_0.1_60)]"    a colour that is not a hex
  *   className="rounded-[14px]"            a size that is not on the scale

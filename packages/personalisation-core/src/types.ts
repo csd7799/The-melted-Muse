@@ -41,6 +41,25 @@ export interface Money {
 export const ZERO_INR: Money = Object.freeze({ amountMinor: 0, currency: 'INR' })
 
 /* ========================================================================== *
+ * RETENTION (§14.4 step 8, §30.3)
+ * ========================================================================== */
+
+/**
+ * 30 days. §14.4 step 8: "uploads for abandoned carts are deleted after 30
+ * days; uploads attached to orders are retained for the reorder window, then
+ * purged on schedule (§30)."
+ *
+ * Only the first clause is this constant. The reorder window is a different
+ * policy on a different clock, and collapsing the two into one number is how a
+ * customer's reorder link stops working a month after they bought.
+ *
+ * Lives here rather than in the route that sets `expires_at` because the
+ * retention sweeper needs the same figure, and two copies of a deletion deadline
+ * is one copy too many.
+ */
+export const DRAFT_DESIGN_TTL_DAYS = 30
+
+/* ========================================================================== *
  * TEMPLATE AND AREAS (§28.2)
  * ========================================================================== */
 

@@ -4,10 +4,29 @@
   "private": true,
   "type": "module",
   "description": "The order lifecycle state machine from Website Planning Document v6.0 §43.3. Pure, zero-dependency, the only legal writer of order.lifecycle_state.",
+  "//exports": "Two entry points on purpose. `development` resolves to TypeScript source so this repository stays buildless for tests, typechecking and anything running under Node's native type stripping. Everything else resolves to `dist`, because the Medusa backend compiles through SWC and will not transpile node_modules — it needs real JavaScript. dist/ is gitignored, so it must be produced after every clean checkout: run `npm run build:packages` from the repository root before `npm run dev --workspace @tmm/backend`. CI runs that same script after `npm ci` in the typecheck and build jobs.",
+  "//dual-format": "The Medusa backend is CommonJS (Medusa v2's own tooling assumes it), and `require()` of an ESM-only package is a hard error — TS1479. So the package ships both: ESM for the storefront and for Node's type stripping, CJS for the backend. The `require` condition must come before `default`, because conditions are matched in order.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "development": "./src/index.ts",
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      },
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "default": "./dist/index.js"
+    }
   },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
   "scripts": {
+    "build": "npm run build:esm && npm run build:cjs",
+    "build:esm": "tsc -p tsconfig.build.json",
+    "build:cjs": "tsc -p tsconfig.build.cjs.json && node -e \"require('node:fs').writeFileSync('dist/cjs/package.json', JSON.stringify({ type: 'commonjs' }, null, 2) + '\\n')\"",
     "test": "node --test --experimental-strip-types src/*.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },

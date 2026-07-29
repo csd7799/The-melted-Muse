@@ -18,9 +18,15 @@
     "dev": "medusa develop",
     "lint": "medusa lint",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "//seed": "Roadmap E0.9 — the seeded local environment (§31.1). Idempotent: every step reports whether it created or reused, so it is safe to re-run at any time. Needs `npm run infra:up` at the repository root; does NOT need a running backend. Run it before e2e:sandbox-order, which requires a region.",
+    "seed": "medusa exec ./src/scripts/seed.ts",
+    "//e2e:sandbox-order": "Roadmap E0.10 — pushes one order through a RUNNING server over HTTP and prints a transcript. Needs `npm run dev` in another terminal. Point it elsewhere with TMM_BASE_URL. See docs/e0-10-sandbox-order.md.",
+    "e2e:sandbox-order": "medusa exec ./src/scripts/e0-10-sandbox-order.ts",
+    "//test:unit": "Selects the suite with a jest CLI flag rather than with a `TEST_TYPE=unit` prefix. The prefix is bash syntax: on Windows npm runs scripts through cmd.exe, which reports `'TEST_TYPE' is not recognized as an internal or external command` and never reaches jest. CI is Ubuntu, so the prefix worked there and failed only on a developer machine — the worst shape for a test command, because it trains the developer to stop running tests locally and let CI find out. The `--testMatch` value is the same glob jest.config.js sets for TEST_TYPE=unit; the config's branch is left in place so an explicit TEST_TYPE still behaves as before. `NODE_OPTIONS=--experimental-vm-modules` is dropped with it: the unit suite is transformed to CommonJS by @swc/jest and does not need the ESM VM. A unit test that one day imports an ESM-only package will need it back, and cross-env with it.",
+    "test:unit": "jest --testMatch \"**/src/**/__tests__/**/*.unit.spec.[jt]s\" --silent --runInBand --forceExit",
+    "//test:integration": "Still bash-prefixed, and so still Windows-only-broken. Left alone deliberately: both suites need Postgres and Redis, neither has a test yet, and they arrive with E7 — at which point they need cross-env (a devDependency, so an approval) rather than another --testMatch, because they also depend on TEST_TYPE reaching loadEnv.",
     "test:integration:http": "TEST_TYPE=integration:http NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit",
-    "test:integration:modules": "TEST_TYPE=integration:modules NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit",
-    "test:unit": "TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit"
+    "test:integration:modules": "TEST_TYPE=integration:modules NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit"
   },
   "dependencies": {
     "@medusajs/admin-sdk": "2.18.0",
@@ -33,6 +39,10 @@
     "@medusajs/medusa": "2.18.0",
     "@medusajs/ui": "4.2.0",
     "@tanstack/react-query": "5.64.2",
+    "@tmm/catalogue": "0.1.0",
+    "@tmm/order-lifecycle": "0.1.0",
+    "@tmm/personalisation-core": "0.1.0",
+    "ioredis": "^5.11.1",
     "react-i18next": "13.5.0",
     "react-router-dom": "6.30.4",
     "zod": "4.2.0"

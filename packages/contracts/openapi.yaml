@@ -121,7 +121,17 @@ paths:
               properties:
                 content_type:
                   type: string
-                  enum: [image/jpeg, image/png, image/webp]
+                  # §14.4 step 2's allow-list in full. HEIC and HEIF were added
+                  # when OQ21 was ruled on 2026-07-29: HEIC has been the iPhone
+                  # camera default since iOS 11, so omitting it refused a
+                  # segment of customers rather than an edge case.
+                  #
+                  # Accepting them obliges the pipeline to TRANSCODE before any
+                  # derivative is generated — no browser outside Safari renders
+                  # HEIC, so the studio preview and the staff proofing queue
+                  # would otherwise both show an empty box. See
+                  # `TRANSCODE_REQUIRED_TYPES` in @tmm/personalisation-core.
+                  enum: [image/jpeg, image/png, image/webp, image/heic, image/heif]
                 byte_size:
                   type: integer
                   maximum: 15728640
@@ -160,7 +170,7 @@ paths:
             schema: { $ref: '#/components/schemas/DesignInput' }
       responses:
         '200':
-          description: Validation outcome. A 200 with `valid: false` — a constraint violation is a result, not a transport error.
+          description: "Validation outcome. A 200 with `valid: false` — a constraint violation is a result, not a transport error."
           content:
             application/json:
               schema:
@@ -412,13 +422,33 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [from, to, effects]
+                required: [from, to, effects, queued_effects]
                 properties:
                   from: { $ref: '#/components/schemas/OrderLifecycleState' }
                   to: { $ref: '#/components/schemas/OrderLifecycleState' }
                   effects:
                     type: array
                     items: { type: string }
+                    description: |
+                      Every effect the state machine named for this transition,
+                      including the ones performed inline. Informational.
+                  queued_effects:
+                    type: array
+                    items: { type: string }
+                    description: |
+                      The subset written to the transactional outbox (I4) in the
+                      same transaction as the audit row, and therefore durably
+                      owed. A dispatcher performs each one that has a handler;
+                      the rest stay pending and visible rather than being
+                      dropped. This is the field that carries a guarantee —
+                      `effects` only reports what the machine said.
+                  proof_rounds_used:
+                    type: integer
+                    description: |
+                      The counter as the database now holds it, incremented by
+                      the database rather than by a value read earlier in the
+                      request. Returned so a caller can see §37.3's three-round
+                      bound approaching without a second fetch.
         '403':
           description: This role may not cause this transition from this state.
           content:
@@ -429,6 +459,16 @@ paths:
             Refused by a guard. `code` carries the reason — e.g.
             `personalised_goods_not_cancellable`, `proof_rounds_exhausted`,
             `chase_attempts_incomplete`, `payment_signature_not_verified`.
+
+            Two further codes are concurrency, not policy, and neither writes
+            anything:
+
+            - `request_in_progress` — an identical request carrying this
+              `Idempotency-Key` is still running. Wait for it; do not retry.
+            - `state_changed_concurrently` — the order left the state this
+              decision was made under before the write landed. Re-read the order
+              and decide again. Retrying under the *same* key replays this
+              refusal, by design; a genuinely fresh attempt needs a fresh key.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }

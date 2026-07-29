@@ -196,8 +196,11 @@ themeltedmuse/
 
 Route groups mirror §9.3's URL contract exactly, so a URL change is a folder move and nothing else.
 
+The scaffold did not take Next's optional `src/` directory, so every path below
+sits one level shallower than this section originally showed.
+
 ```
-apps/storefront/src/
+apps/storefront/
 ├─ app/
 │  ├─ (marketing)/                   # home, about, journal, contact, policies
 │  ├─ (catalogue)/

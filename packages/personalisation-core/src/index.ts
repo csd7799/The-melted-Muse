@@ -15,6 +15,7 @@
 export {
   ARTEFACT_TYPES,
   CHARSETS,
+  DRAFT_DESIGN_TTL_DAYS,
   TEMPLATE_STATUSES,
   VIOLATION_CODES,
   ZERO_INR,
@@ -47,3 +48,40 @@ export {
   priceDesign,
   priceLine,
 } from './pricing.ts'
+
+/**
+ * §14.4 step 2 — the upload allow-list, the size cap and the content sniffer.
+ * Runs in the browser before the upload and again on the server against the
+ * stored bytes, because the browser's answer is a courtesy and not evidence.
+ */
+export {
+  ACCEPTED_MIME_TYPES,
+  RECOGNISED_BUT_REJECTED,
+  SNIFF_BYTES,
+  TRANSCODE_REQUIRED_TYPES,
+  UPLOAD_REFUSAL_CODES,
+  UPLOAD_URL_TTL_SECONDS,
+  decideUpload,
+  requiresTranscode,
+  sniffMimeType,
+  storageKeyFor,
+  type AcceptedMimeType,
+  type UploadDecision,
+  type UploadRefusal,
+  type UploadRefusalCode,
+} from './upload.ts'
+
+/**
+ * §14.3's print specification, as arithmetic. `minResolutionForArea` is what
+ * computes the `ImageArea.minResolutionPx` that `validateDesign` then checks —
+ * the two halves of §14.4 step 5, which previously only had the second.
+ */
+export {
+  MM_PER_INCH,
+  PrintGeometryError,
+  areaFitsTemplate,
+  dpiAtPrintSize,
+  minResolutionForArea,
+  mmToPx,
+  pxToMm,
+} from './print-geometry.ts'

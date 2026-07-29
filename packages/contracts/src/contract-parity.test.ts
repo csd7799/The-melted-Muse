@@ -121,3 +121,51 @@ describe('§43.4 — the OpenAPI contract does not diverge from the domain', () 
     }
   })
 })
+
+/* ========================================================================== *
+ * THE GENERATED TYPES (D11, E0.5)
+ *
+ * Everything above reads `openapi.yaml` as text, which is what let an
+ * unparseable spec sit in the repository until the first generator ran. These
+ * assertions instead go through `src/generated.ts`, so they only compile if the
+ * generated types exist and say what the spec says.
+ *
+ * They are deliberately **compile-time** assertions with a trivial runtime body.
+ * `assertAssignable` never runs a real check — the check already happened, in
+ * `tsc`, when the type argument was supplied. A failure here is a red typecheck,
+ * not a red test, and it names the mismatch at the line that caused it.
+ * ========================================================================== */
+
+import type { OrderEvent as ContractEvent, OrderLifecycleState as ContractState } from './index.ts'
+import type { OrderEvent as DomainEvent, OrderLifecycleState as DomainState } from '../../order-lifecycle/src/index.ts'
+
+/** Compiles only if `Actual` is assignable to `Expected`. */
+function assertAssignable<Expected, Actual extends Expected>(): void {
+  /* Nothing to do. The type parameters are the assertion. */
+}
+
+describe('D11 — the generated types are the domain types', () => {
+  it('agrees with @tmm/order-lifecycle on states, in both directions', () => {
+    // Both directions, because one alone is half a check: contract ⊆ domain
+    // permits the domain to grow a state the storefront cannot name, and
+    // domain ⊆ contract permits the contract to publish one nothing implements.
+    assertAssignable<DomainState, ContractState>()
+    assertAssignable<ContractState, DomainState>()
+  })
+
+  it('agrees with @tmm/order-lifecycle on events, less the one that is not a transition', () => {
+    // `checkout_submitted` is `POST /store/checkout`, not a transition, so the
+    // contract's event union is the domain's minus that member.
+    assertAssignable<DomainEvent, ContractEvent>()
+    assertAssignable<ContractEvent, Exclude<DomainEvent, 'checkout_submitted'>>()
+  })
+
+  it('types the transition request as an event and not a state (D4)', async () => {
+    // The structural version of the text assertion above. If `state` were ever
+    // added to the request body, `TransitionRequest` would gain the property and
+    // this would stop compiling.
+    type Request = import('./index.ts').TransitionRequest
+    assertAssignable<{ event: ContractEvent; reason?: string }, Request>()
+    assert.ok(true)
+  })
+})

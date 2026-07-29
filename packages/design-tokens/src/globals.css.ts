@@ -98,7 +98,7 @@ const TRAILING_NEWLINE = '\n';
  * drift check below meaningful.
  *
  * @example
- *   // scripts/generate-tokens-css.ts
+ *   // src/generate-globals-css.ts — run it with `npm run generate`
  *   writeFileSync('packages/design-tokens/src/globals.css', createGlobalStylesheet());
  */
 export function createGlobalStylesheet(options: GlobalStylesheetOptions = {}): string {

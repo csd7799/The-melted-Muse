@@ -1,0 +1,25 @@
+{
+  "name": "@tmm/workers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The Melted Muse worker tier (E0.9). Rendering, print artefacts, messaging, outbox dispatch, index sync, reports and retention — a separate deployable per TECHNICAL_ARCHITECTURE.md A2.",
+  "license": "UNLICENSED",
+  "//dependencies": "Empty on purpose, and not permanently. §3 specifies BullMQ on Redis; `src/queue/driver.ts` refuses that driver with a message naming what it needs (`bullmq`, `ioredis`) because installing a dependency is an approved, recorded decision here rather than something a scaffold does quietly. Everything else in this app — the policy table, payload contracts, port, in-memory driver, config validation, shutdown — is real and tested with zero dependencies today.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "dev": "node --experimental-strip-types src/main.ts",
+    "start": "node --experimental-strip-types src/main.ts",
+    "test": "node --test --experimental-strip-types \"src/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "engines": {
+    "node": ">=22.6.0"
+  },
+  "dependencies": {
+    "bullmq": "^5.81.2",
+    "ioredis": "^5.11.1"
+  }
+}

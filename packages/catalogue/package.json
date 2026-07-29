@@ -1,0 +1,35 @@
+{
+  "name": "@tmm/catalogue",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Catalogue rules from Website Planning Document v6.0 §7.1, §11.2, §21.2–21.4 — the five-shot publish gate, the tag vocabulary, automatic collection rules, bundle derivation and reservation planning. Pure, zero-dependency.",
+  "//exports": "Same two entry points as @tmm/order-lifecycle, for the same reason. `development` resolves to TypeScript source so this repository stays buildless for tests and typechecking; everything else resolves to dist, because the Medusa backend compiles through SWC and will not transpile node_modules. dist/ is gitignored — run `npm run build:packages` from the repository root after a clean checkout.",
+  "//dual-format": "The backend is CommonJS and `require()` of an ESM-only package is a hard error (TS1479), so this ships both. The `require` condition must precede `default`: conditions match in order.",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      },
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "npm run build:esm && npm run build:cjs",
+    "build:esm": "tsc -p tsconfig.build.json",
+    "build:cjs": "tsc -p tsconfig.build.cjs.json && node -e \"require('node:fs').writeFileSync('dist/cjs/package.json', JSON.stringify({ type: 'commonjs' }, null, 2) + '\\n')\"",
+    "test": "node --test --experimental-strip-types src/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

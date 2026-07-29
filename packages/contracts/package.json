@@ -4,9 +4,20 @@
   "private": true,
   "type": "module",
   "description": "The API contract (§43.4). openapi.yaml is the source of truth; types are generated from it and CI fails on divergence.",
+  "//exports": "Types only — every export in src/index.ts is a `type`, so an importing file erases the import entirely and nothing resolves this package at runtime. That is why there is no dist/ here and no build step, unlike @tmm/order-lifecycle and @tmm/catalogue: those ship values the CommonJS backend must actually require.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
-    "test": "node --test --experimental-strip-types src/*.test.ts"
+    "//generate": "Rewrites src/generated.ts from openapi.yaml. The output is COMMITTED: a consumer must be able to read the types it compiles against without running a generator first, and a committed artefact is one a diff can catch.",
+    "generate": "openapi-typescript ./openapi.yaml -o ./src/generated.ts",
+    "//check": "The §43.4 divergence gate, spec → types. Regenerates to a temp path and compares. Leaves the working tree untouched.",
+    "check": "node ./scripts/check-drift.mjs",
+    "test": "node --test --experimental-strip-types src/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {},
-  "devDependencies": {}
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0"
+  }
 }

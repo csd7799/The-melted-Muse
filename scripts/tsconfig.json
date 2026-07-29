@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.base.json",
+  "docs": "Repository-level tooling. It gets a project of its own for the reason the root tsconfig states: a directory missing from `references` is a directory nobody type-checks, and a broken-reference checker that does not itself compile would be a poor advertisement for the idea.",
+  "compilerOptions": {
+    "rootDir": ".",
+    "types": ["node"]
+  },
+  "include": ["*.ts"]
+}

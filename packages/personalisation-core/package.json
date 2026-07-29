@@ -5,11 +5,33 @@
   "type": "module",
   "description": "Personalisation constraints (E4.2) and server-side surcharge pricing (E4.6). Pure, zero-dependency, runs identically in the browser and on the server.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "development": "./src/index.ts",
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      },
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "default": "./dist/index.js"
+    }
   },
   "scripts": {
-    "test": "node --test --experimental-strip-types src/*.test.ts"
+    "build": "npm run build:esm && npm run build:cjs",
+    "build:esm": "tsc -p tsconfig.build.json",
+    "build:cjs": "tsc -p tsconfig.build.cjs.json && node -e \"require('node:fs').writeFileSync('dist/cjs/package.json', JSON.stringify({ type: 'commonjs' }, null, 2) + '\\n')\"",
+    "test": "node --test --experimental-strip-types src/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {},
-  "devDependencies": {}
+  "devDependencies": {},
+  "//exports": "Same two entry points as @tmm/order-lifecycle and @tmm/catalogue, for the same reason. `development` resolves to TypeScript source so the browser side stays buildless and the tests run under Node's type stripping; everything else resolves to dist, because the Medusa backend compiles through SWC and will not transpile node_modules. This package is the one improvement I3 is about — the SAME code validating in the browser and on the server — so both entry points must resolve to the same source, and dist is built from it rather than written separately.",
+  "//dual-format": "The backend is CommonJS and `require()` of an ESM-only package is a hard error (TS1479), so this ships both. The `require` condition must precede `default`: conditions match in order.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ]
 }

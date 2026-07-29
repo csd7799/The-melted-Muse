@@ -1,7 +1,7 @@
 # The Melted Muse — Implementation Roadmap
 
 **Derived from:** `Website_Planning_Document_v6.pdf` (v6.0, July 2026) — the single source of truth.
-**Status:** Draft for approval. No code written.
+**Status:** Approved and in delivery. **Sprint 0 complete; Sprint 1 complete** (see §7.1).
 **Author:** Technical Architect
 **Rule of precedence:** Where this roadmap and the planning document disagree, the planning document wins — except where a contradiction inside the document itself is flagged in §2, which must be resolved by the owner before Sprint 1.
 
@@ -319,6 +319,46 @@ Two-week sprints. **Track A** = storefront/commerce. **Track B** = the studio + 
 | **S4** | 9–10 | E7 checkout + Razorpay + COD rules + GST; E8 order screens; E11 shipping | E5.1–E5.4 proof generation + production artefacts | A personalised order can be paid for and lands in `awaiting_proof`, never `in_production` |
 | **S5** | 11–12 | E9 search + gift finder; E10 content/SEO/trust; E8 dashboard; E11 messaging | E5.5–E5.11 proofing queue, batch review, approval loop, capacity, sample gate | Full round trip: order → proof → customer approval → artefact → production → ship |
 | **S6** | 13–14 | E12 hardening; §32.1 checklist; owner training | E4.8–E4.10 a11y + code-split + events; pilot orders | Launch-ready: budgets green, pen test clear, restore tested, real order shipped end to end |
+
+### 7.1 Delivery status
+
+Updated as sprints close. The sprint goal is the test — an epic is "done" when the goal it serves
+demonstrably holds, not when its tasks are ticked.
+
+| Sprint | Goal | Status |
+|---|---|---|
+| **S0** | §43.6 gate passed | ✅ **Complete** |
+| **S1** | *"A product exists, renders on a real PDP, and every stock movement is ledgered"* | ✅ **Complete — verified end to end** |
+| **S2** | *"A customer can type a name and see it on a real photograph, on a phone"* | ⬜ Next |
+
+**How S1's goal was verified**, rather than asserted:
+
+- **A product exists.** Seeded in Postgres, published, with all five §7.1 shots and §21.2 tags
+  across four dimensions.
+- **It renders on a real PDP.** `GET /products/amber-oud-soy-candle` returns 200 from the live
+  catalogue via `GET /store/product-page/:handle`; an unknown slug 404s. All fifteen §12.1 Phase 1
+  zones are built, and the five with no data behind them remove themselves rather than render empty
+  frames.
+- **Every stock movement is ledgered.** `stock_ledger` is append-only by database trigger, with both
+  documented invariants enforced as `CHECK` constraints and proven against the live database.
+
+**Three defects were found by running it that no amount of review would have caught**, and each is
+worth recording because each was invisible in the code:
+
+1. `GET /store/product-page/:handle` returned **400 for every product** — Medusa's pricing module
+   refuses the whole query without a currency in the context.
+2. **Every price was one hundredth of itself.** Medusa v2 stores decimal *major* units; the route was
+   written to v1's assumption and labelled them `price_minor`, so ₹1,499 rendered as ₹14.99. A
+   plausible-looking number, not a crash.
+3. The PDP promised **"Adds ₹0 and 0 working days"** for personalisation, because "not modelled yet"
+   had been mapped to zero. §6.1 forbids manufactured urgency; a manufactured *saving* is the same
+   failure pointed the other way.
+
+**Carried into S2** — built but not yet fed by real data, because nothing models it: reviews,
+"why it costs what it costs", care and safety, and the two merchandising rails (§17.2). The desktop
+two-column layout and the §9.1 site shell landed with S1 rather than S2.
+
+---
 
 **Dependency spine — the things that cannot be reordered:**
 ```

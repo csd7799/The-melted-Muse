@@ -106,6 +106,19 @@ export const REQUIRED_CHASE_ATTEMPTS = 2
 export const EFFECTS = {
   RESERVE_STOCK_WITH_TTL: 'reserve_stock_with_ttl',
   RELEASE_STOCK_RESERVATION: 'release_stock_reservation',
+  /**
+   * Return a finished, non-personalised unit to sellable stock as a positive
+   * `stock_ledger` movement (§21.4). Distinct from releasing a reservation: a
+   * reservation is a promise that can be withdrawn, whereas this is a physical
+   * object that exists and must be counted back in. Ruled in DECISIONS.md C7.
+   */
+  RESTOCK_UNIT: 'restock_unit',
+  /**
+   * Undo the packing standard in §36.4 before restocking. Named separately
+   * because it is warehouse work with a cost, not a database write — the
+   * difference between cancelling at `in_production` and at `packed`.
+   */
+  UNPACK_ORDER: 'unpack_order',
   SEND_ORDER_CONFIRMATION: 'send_order_confirmation',
   TRIGGER_PAYMENT_RECOVERY: 'trigger_payment_recovery',
   ENQUEUE_PROOF_GENERATION: 'enqueue_proof_generation',
@@ -143,7 +156,13 @@ export const REFUSAL_CODES = {
   CHASE_ATTEMPTS_INCOMPLETE: 'chase_attempts_incomplete',
   /** §43.3 / §30.4 — personalised goods cannot be resold, so cancellation is refused once production has begun. */
   PERSONALISED_GOODS_NOT_CANCELLABLE: 'personalised_goods_not_cancellable',
-  /** Cancellation requested at or after `in_production` on a non-personalised order. See docs/OPEN_QUESTIONS.md OQ2. */
+  /**
+   * Cancellation requested on a non-personalised order that has already been
+   * handed to the courier. DECISIONS.md C7 draws the line at the handover: up to
+   * `packed` the unit is still ours and cancellation is allowed with a restock;
+   * once it is in transit it is a return, and returns are not modelled in
+   * Phase 1 (§43.3 defines no return states).
+   */
   CANCELLATION_WINDOW_CLOSED: 'cancellation_window_closed',
 } as const
 

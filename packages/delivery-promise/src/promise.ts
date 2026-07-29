@@ -146,8 +146,12 @@ export function computeDeliveryPromise(input: DeliveryPromiseInput): DeliveryPro
   /* 4. Dispatch happens on a working day, on or after the day production ends. */
   const dispatchDate = nextWorkingDay(productionEnd, input.calendar, maxSearchDays)
 
-  /* 5. Transit is in calendar days — couriers deliver on Saturdays and our
-   *    holidays are not theirs. See docs/OPEN_QUESTIONS.md OQ7. */
+  /* 5. Transit is in calendar days. This is the OQ7 default and it is still
+   *    UNVERIFIED against a live courier: Blue Dart does not work Sundays or
+   *    public holidays, so a calendar-day count over-promises on any transit
+   *    that spans one. The fix is not to switch to working days — it is to feed
+   *    `transitDays` from the courier's own `etd` date, which already carries
+   *    that courier's calendar. See docs/OPEN_QUESTIONS.md OQ7. */
   const promisedDate = addDays(dispatchDate, input.serviceability.transitDays)
 
   /* 6. Does it miss a festive date the customer may be buying for? §38.2 wants
