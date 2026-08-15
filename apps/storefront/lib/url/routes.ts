@@ -119,6 +119,69 @@ export function journalPath(slug: string): string {
 }
 
 /**
+ * `/shop` — §9.2's "Shop / All products".
+ *
+ * §9.3's table has no pattern for it because it is not a *type* of page, it is
+ * the one page of its type. A function rather than a bare constant so that every
+ * link in the site is still built by this file, which is the property that makes
+ * a URL change a single edit.
+ */
+export function shopPath(): string {
+  return '/shop'
+}
+
+/* ── The pages a URL contract does not govern ──────────────────────────────── */
+
+/**
+ * Cart, checkout, confirmation and account.
+ *
+ * ─────────────────────────────────────────────────────────────────────────────
+ * §9.3's RULES DO NOT APPLY HERE, AND SAYING SO IS THE POINT
+ *
+ * §9.3 exists because "URLs are permanent contracts with Google". None of these
+ * pages is indexable — §25.1 has robots.txt block "cart, checkout, account,
+ * search results, and admin" — so none of them is a contract with anyone, and
+ * the rule that costs the most to obey is the one that buys the least here.
+ *
+ * The order confirmation therefore *does* carry an id, which §9.3 forbids for a
+ * catalogue URL. The alternative is a slug for a thing that has no name and must
+ * not be guessable, which is worse in both directions. `TECHNICAL_ARCHITECTURE.md`
+ * §4.1 already writes it as `(commerce)/order/[id]`.
+ *
+ * They are still built by functions here for the same reason the catalogue paths
+ * are: the footer, the header, the empty states, the post-purchase emails and
+ * the middleware all name these paths, and one typo in a string literal is a
+ * dead link nobody notices until a customer reports it.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+export const CART_PATH = '/cart'
+export const CHECKOUT_PATH = '/checkout'
+export const ACCOUNT_PATH = '/account'
+
+/** §18.3's Phase 1 rows, each its own page. */
+export type AccountSection = 'orders' | 'proofs' | 'addresses' | 'designs'
+
+export function accountPath(section?: AccountSection): string {
+  return section === undefined ? ACCOUNT_PATH : `${ACCOUNT_PATH}/${section}`
+}
+
+/**
+ * `/order/{id}` — the confirmation page (§9.2, "Order confirmation").
+ *
+ * The id is percent-encoded rather than validated as a slug: it is an opaque
+ * identifier from the commerce engine, and this function's job is to place it in
+ * a URL safely, not to have an opinion about its shape. An empty id is refused,
+ * because `/order/` is a different page and would 404 in a way that reads as a
+ * missing order rather than as a missing argument.
+ */
+export function orderPath(id: string): string {
+  if (id.trim() === '') {
+    throw new RouteError('An order confirmation URL needs an order id; it was given an empty string.')
+  }
+  return `/order/${encodeURIComponent(id)}`
+}
+
+/**
  * The canonical URL for a path (§24, §25.2).
  *
  * Two rules, both from §9.3 and §24:

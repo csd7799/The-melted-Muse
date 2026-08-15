@@ -13,9 +13,14 @@ import ComplianceModuleService from "./service"
  * modular monolith a transaction does not cross a module boundary. See
  * `service.ts#recordTransition`.
  *
- * The rest of §5.5's compliance surface — `invoice_sequence`, `invoice`,
- * `consent_record`, `idempotency_key`, `retention_job_run` — lands in this same
- * module as its sprints arrive.
+ * `invoice_sequence` and `invoice` arrived with E7 (gap G7): the row-locked
+ * allocator is `service.ts#allocateDocumentNumber`, and it lives here rather than
+ * in a payments module for the same transactional reason the outbox does — the
+ * ordinal must be allocated inside the transaction that writes the document, or
+ * a rolled-back checkout leaves a consumed-but-unissued number.
+ *
+ * The rest of §5.5's compliance surface — `consent_record`, `notification_log`,
+ * `retention_job_run` — lands in this same module as its sprints arrive.
  *
  * This file is the module's ONLY public surface. Cross-module callers reach the
  * service through this export; nothing imports a model or repository directly.
@@ -29,7 +34,11 @@ export default Module(COMPLIANCE_MODULE, {
 })
 
 export { AuditLog } from "./models/audit-log"
+export { ConsentRecord } from "./models/consent-record"
 export { IdempotencyKey } from "./models/idempotency-key"
+export { NotificationLog } from "./models/notification-log"
+export { Invoice } from "./models/invoice"
+export { InvoiceSequence } from "./models/invoice-sequence"
 export { Outbox } from "./models/outbox"
 export { StockLedger } from "./models/stock-ledger"
 

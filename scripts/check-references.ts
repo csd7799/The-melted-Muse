@@ -107,7 +107,22 @@ function walk(dir: string, out: string[] = []): string[] {
 function candidatesIn(line: string): string[] {
   const found: string[] = []
 
-  for (const match of line.matchAll(/\[[^\]]*\]\(([^)\s]+)\)/gu)) {
+  /*
+   * A markdown link target, with **balanced parentheses tolerated inside it**.
+   *
+   * `[text](path)` is trivial until the path is a Next route group:
+   * `app/(marketing)/page.tsx` is a real, permanent shape in this repository, and
+   * a naive `[^)]+` stops at the first `(` and reports `app/` as broken. That is
+   * the worst failure a checker of this kind can have — it is wrong about a
+   * correct citation, which teaches people to stop linking to real files.
+   *
+   * `(?:[^()\s]|\([^()\s]*\))+` allows one level of nesting, which is all a
+   * route group ever needs, and still refuses whitespace so a sentence cannot be
+   * swallowed.
+   */
+  for (const match of line.matchAll(
+    /\[[^\]]*\]\(((?:[^()\s]|\([^()\s]*\))+)\)/gu,
+  )) {
     const target = match[1]
     if (target !== undefined) found.push(target)
   }
@@ -121,7 +136,7 @@ function candidatesIn(line: string): string[] {
   // which package the author had in mind. Including it produced five findings,
   // all wrong. `apps`, `packages`, `docs` and `infra` exist only at the root.
   for (const match of line.matchAll(
-    /(?:^|[\s`("'])((?:apps|packages|docs|infra)\/[\w./[\]-]+)/gu,
+    /(?:^|[\s`("'])((?:apps|packages|docs|infra)\/(?:[\w./[\]-]|\([\w-]+\))+)/gu,
   )) {
     const target = match[1]
     if (target !== undefined) found.push(target)

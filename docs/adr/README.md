@@ -11,6 +11,7 @@ Format: context → decision → consequences → what would reverse it.
 | [0002](0002-proof-non-response.md) | Proof non-response — cancel and refund | Accepted | 2026-07-28 |
 | [0003](0003-hosting-platform.md) | Hosting — Render + Neon, Singapore | Accepted | 2026-07-28 |
 | [0004](0004-launch-window.md) | Launch window — no fixed date | Accepted | 2026-07-28 |
+| [0005](0005-supabase-evaluated.md) | Supabase as backend platform — **deferred, with a measurement trigger** | Accepted | 2026-08-08 |
 
 ## Relationship to `DECISIONS.md`
 

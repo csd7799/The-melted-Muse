@@ -100,6 +100,15 @@ export const JOB_POLICIES: Record<JobName, JobPolicy> = {
     rationale:
       'The result is cached by design hash (§6), so a repeat render overwrites itself with the same bytes. A failed preview degrades the studio; it does not block an order, so it does not page.',
   },
+  [JOB_NAMES.PROOF_RENDER]: {
+    attempts: 4,
+    backoffMs: 5_000,
+    timeoutMs: 120_000,
+    idempotency: IDEMPOTENCY.GUARDED_BY_KEY,
+    onExhaustion: ON_EXHAUSTION.ALERT,
+    rationale:
+      'E5.2. Worth comparing against RENDER_PREVIEW above, which is the same verb and a very different policy: a failed preview degrades the studio and only logs, whereas a proof that never renders leaves an order stuck in `awaiting_proof` with the C1 response clock not yet started — nobody is chased, nothing times out, and the first signal is a customer asking where their gift is. So this one alerts. Key-guarded rather than naturally safe because the render writes a status transition and a flag set alongside the image, and a second delivery must not re-flag a proof a reviewer has already acted on.',
+  },
   [JOB_NAMES.ARTEFACT_GENERATE]: {
     attempts: 5,
     backoffMs: 5_000,

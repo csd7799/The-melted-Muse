@@ -15,6 +15,7 @@ import CatalogueModuleService from './service'
  * | `collection_rule` | §11.2 | The engine has manual collections only; automatic ones need a stored, evaluable rule |
  * | `bundle` / `bundle_component` | §21.3 | A bundle draws stock from component variants; the engine has no such relation |
  * | `stock_reservation` | §21.4 | The atomic claim, with the ledger invariant asserted inside the transaction |
+ * | `redirect` | §9.3 | Slug immutability — "renaming creates a 301, stored in the database and managed from the admin panel" |
  *
  * Everything else about a product — title, handle, description, price,
  * variants, options, categories, collections, SEO — stays in Medusa. §26.2 is
@@ -37,4 +38,5 @@ export { BundleComponent } from './models/bundle-component'
 export { CollectionRule } from './models/collection-rule'
 export { ProductShot } from './models/product-shot'
 export { ProductTag } from './models/product-tag'
+export { Redirect } from './models/redirect'
 export { StockReservation } from './models/stock-reservation'

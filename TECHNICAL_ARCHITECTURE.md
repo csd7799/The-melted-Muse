@@ -146,8 +146,8 @@ Every row: the choice, the reason grounded in the document, and the escape hatch
 |---|---|---|
 | Payments | **Razorpay** — UPI intent + QR, cards, net banking, wallets, EMI | §26.4. Hosted fields keep PCI at SAQ-A (§30.2). PayU as the Phase 2 fallback provider behind the same port |
 | Shipping | **Shiprocket** | §26.4. Rates, labels, pickup, tracking webhooks. `CourierProvider` port allows Delhivery direct later |
-| Email | **Resend** + React Email templates | Transactional only at launch. SES ap-south-1 is the scale path if volume or cost demands |
-| WhatsApp | **Meta WhatsApp Cloud API** direct, thin adapter | §23.1 proof approvals and transactional messages. Templates drafted in Sprint 0 — approval is a calendar dependency (roadmap G10) |
+| Email | **Resend** + React Email templates | Transactional only at launch, and — since **D15** — the **only** automated channel. SPF/DKIM/DMARC and domain warm-up are launch-critical, not hygiene (risk R14). SES ap-south-1 is the scale path if volume or cost demands |
+| ~~WhatsApp~~ | ~~**Meta WhatsApp Cloud API** direct, thin adapter~~ | **Deferred out of Phase 1 (D15, 2026-08-07).** Not integrated, not provisioned, no launch flow depends on it. The `NotificationChannel` port below stays as designed so it returns as an adapter; the nine templates stay drafted. **Click-to-chat (`wa.me`) is unaffected** — it needs no BSP |
 | Malware scan | **ClamAV** in a Render background worker on the upload queue, plus content-type verification | §14.4 step 3, "non-negotiable" |
 | Image moderation | **AWS Rekognition** moderation labels, pre-queue | Roadmap I5 — reduces staff exposure to illegal content given §30.3's note that uploads frequently show children. Human review still decides (§30.4) |
 | Errors/tracing | **Sentry** | §31.3, with release tagging and source maps |
@@ -283,11 +283,11 @@ apps/backend/src/
 
 | Table | Key fields | Constraints and invariants |
 |---|---|---|
-| `personalisation_template` | product_id, base_image_id, print_width_mm, print_height_mm, required_dpi, colour_profile, bleed_mm, safe_margin_mm, artefact_type, status | `status ∈ draft \| sample_pending \| published \| retired`. **Cannot reach `published` without a row in `template_sample_verification`** (roadmap I6, §32). `artefact_type ∈ print_raster \| print_vector \| embroidery_stitch` (A3) |
+| `personalisation_template` | product_id, base_image_id, print_width_mm, print_height_mm, required_dpi, colour_profile, bleed_mm, safe_margin_mm, artefact_type, status, **preview_{left,top,width,height}_pct, preview_rotation_deg** | `status ∈ draft \| sample_pending \| published \| retired`. **Cannot reach `published` without a row in `template_sample_verification`** (roadmap I6, §32). `artefact_type ∈ print_raster \| print_vector \| embroidery_stitch` (A3). The `preview_*` columns are **where the print sits on the base photograph** — §19's composite needs it and no arithmetic derives it from the millimetres, which describe a physical object rather than a picture of one. Percentages, so they survive the shot being re-exported (§7.3). All four or none, by `CHECK`: a partial placement puts the customer's name confidently in the wrong place |
 | `personalisation_area` | template_id, name, type, x, y, width, height, rotation, max_characters, allowed_charset, allowed_fonts[], allowed_colours[], min_resolution_px, price_delta_minor | `type ∈ text \| image`. `price_delta_minor` is an **integer in paise** (§43.4). Emoji excluded at the charset level (§14.6) |
 | `template_sample_verification` | template_id, verified_by, verified_at, photo_url, notes | The system representation of §32's "test that matters most" |
 | `design` | customer_id (nullable), template_id, values (jsonb), preview_url, status, expires_at | `status ∈ draft \| attached \| ordered \| expired`. `expires_at` drives the 30-day purge (§30.3). Guest designs allowed — `customer_id` nullable by §14.2 |
-| `design_asset` | design_id, original_key, processed_key, print_master_key, width_px, height_px, dpi_at_print_size, scan_status, moderation_status, exif_stripped | `scan_status ∈ pending \| clean \| infected`; an asset may not attach to a cart until `clean`. Original is **never** overwritten (§43.5: "a remake never depends on a derived asset") |
+| `design_asset` | design_id, original_key, **clean_key**, processed_key, print_master_key, width_px, height_px, dpi_at_print_size, scan_status, moderation_status, exif_stripped, **received_at, declared_mime_type, measured_at, retain_until, halt_\*, pipeline_\*** | `scan_status ∈ pending \| clean \| infected`; an asset may not attach to a cart until `clean`. Original is **never** overwritten (§43.5: "a remake never depends on a derived asset"). The added columns are §14.4's eight steps made resumable — one fact per step, because the pipeline resumes from the row across processes and deploys, and once that is true "in order" stops being guaranteed by the code's shape. `halt_*` (terminal, customer-facing, with a `CHECK` that a halt cannot exist without a remedy — §33.2) is deliberately separate from `pipeline_*` (transient, operator-facing): sharing one column is how a scanner outage tells a customer their photograph is dangerous |
 | `font_asset` | family, weight, file_key, licence_type, licence_expires_at, permits_embedding, permits_embroidery | Roadmap G4 — commercial print/embroidery rights are a purchase, tracked as data |
 
 ### 5.3 Custom schema — proofing and production
@@ -312,9 +312,13 @@ apps/backend/src/
 | `pincode_serviceability` | Courier coverage, transit days, COD availability — the delivery promise's first input |
 | `cod_risk_rule` | §20.1 — value ceiling, pincode rules, blocklist. Cold-start is a value ceiling plus a manual list |
 | `delivery_cutoff` | Daily dispatch cut-off and festive cut-off calendar (§36.1, §38.2) |
-| `redirect` | §9.3 — slug immutability; 301s stored and admin-managed |
+| `redirect` | §9.3 — slug immutability; 301s stored and admin-managed. Loop detection runs at **write** time: a loop that exists in this table has already broken a URL, and its author has left the screen |
 | `waitlist_entry` | §28.4 — back-in-stock |
-| `search_query_log` | §28.4 — "the cheapest merchandising insight available" |
+| `search_query_log` | §28.4 — "the cheapest merchandising insight available". Carries a **salted session hash and no `customer_id`**: on a personalisation store the search box receives people's names, frequently children's (§30.3). The hash exists only to tell one visitor searching forty times from forty visitors |
+| `gift_finder_shortlist` | §13.2 — which briefs return a thin shortlist and which relaxations fire, so a catalogue gap has a name. **Not** what a shared link resolves against: the code is derived from the answers, so `/gift-finder/s/{code}` renders with no row and survives a purge |
+| `content_document` | §3.4 — editorial content (journal, occasion pages, banners, the brand story) with a `published_version` that `consent_record.policy_version` cites. §9.2's five legal policies deliberately stay in the repository instead: the set is fixed, a test asserts which five, and those URLs are quoted in disputes |
+| `review` / `review_invite` | §15.2 — the words, the rating, and the consumed single-use invite that makes "verified purchase" a fact rather than a badge. The invite's token is **hashed at rest** like `proof_token` (D6). §30.3 makes the photograph a second, separate permission from the text |
+| `shipment` / `shipment_tracking_event` | §26.4, §36.1 — what Medusa's `fulfillment` has no concept of: the AWB, quoted versus billed freight, the billable weight we computed, and whether the booking **compromised the promised date** (§12.2). The whole courier feed is kept because it arrives out of order and repeats itself (§27.2), including the updates the monotonic rule declined |
 
 ### 5.5 Custom schema — compliance, integrity, messaging
 
@@ -325,8 +329,8 @@ apps/backend/src/
 | `outbox` | Roadmap I4 — a domain write and its outbound message commit in one transaction; a dispatcher drains it. This is how §27.2's "webhooks are idempotent and safe to replay" becomes true in both directions |
 | `invoice_sequence` | Roadmap G7 — **gapless, per financial year**, allocated under a row lock. `count(*)+1` breaks under concurrency and a gap is a statutory problem |
 | `invoice` | number, order_id, fy, hsn lines, place_of_supply, cgst/sgst/igst, pdf_key, credit_note_of | Place of supply derived from ship-to state |
-| `consent_record` | §30.3 — **three independent consents** (transactional, marketing email, WhatsApp marketing), each with timestamp, source, version, withdrawn_at. Consent is data, not a boolean |
-| `notification_log` | Channel, template, recipient hash, status, provider id, retries — plus the central frequency cap (§23.2) |
+| `consent_record` | §30.3 — **three independent consents** (transactional, marketing email, WhatsApp marketing), each with timestamp, source and policy version. **Append-only at the database level, and there is no `withdrawn_at`**: a withdrawal is a *new row*, which is the stronger reading of "consent is data, not a boolean" — a nullable column answers "are they opted in now" and cannot answer "were they opted in on the day we mailed them", which is the question that actually arrives. The subject is a **salted hash**, never an address; `notification_log` uses the same salt, so the two join without either holding one. All three consents are kept while **D15** has WhatsApp switched off — the column is free today and a migration later is not |
+| `notification_log` | Channel, template, recipient hash, status, provider id, retries — plus the central frequency cap (§23.2). **A suppression is a row, not an absent one**: with email the sole automated channel (D15), a message policy refused is roadmap **R14**'s silent failure, and "why did the customer not get the proof reminder" has an answer only if the refusal was written down. This table is read on **every send** — the cap is a query over these rows rather than a counter kept elsewhere |
 | `retention_job_run` | §30.3 — "enforced by an automated job, not by intention", with a dry-run mode so the first purge is observed before it deletes |
 
 ### 5.6 Cross-cutting data rules
@@ -365,13 +369,20 @@ Extends §27.3's indicative list into a surface, with access class and cache pol
 | `GET /store/collections/:slug` · `/categories/:slug` | Listing pages | Public | ISR |
 | `GET /store/delivery-estimate` | **A date**, from pincode × stock × lead time × capacity × cut-off | Public | Redis, keyed pincode + lead-time class, short TTL (§27.4) |
 | `POST /store/uploads/sign` | Short-lived signed upload URL | Public, rate-limited | Never |
+| `POST /store/uploads/:id/complete` | The browser reports the PUT finished — **a hint, not evidence**; step 1 confirms with storage | Public, rate-limited | Never |
+| `GET /store/uploads/:id/status` | Progress through §14.4's eight steps. Returns no storage key, no scanner signature and **no moderation status** — `flagged` is a note for staff (§30.4), not an accusation to show a customer | Public, rate-limited | `no-store` |
+| `GET /store/personalisation/studio/:handle` | Everything the studio needs in one request: product, published template, photograph, placement, areas. **The template object the server re-validates against** (I3) | Public, rate-limited | Never — a stale constraint is one the customer designs against and the server then refuses |
 | `POST /store/personalisation/validate` | Design vs template constraints | Public | Never |
 | `POST /store/personalisation/preview` | Enqueue/refresh preview render | Public, rate-limited | Result cached by design hash |
 | `POST /store/personalisation/designs` | Persist design; returns id for the cart | Public/customer | Never |
 | `POST /store/carts/:id/line-items` | Add item incl. `design_id`; **server recomputes price** | Public | Never |
 | `POST /store/checkout` | Create order, reserve stock, initiate payment | Public, **idempotency key required** | Never |
-| `GET /store/search` | Proxied search with DB fallback (§27.2) | Public | Edge, very short |
-| `POST /store/gift-finder` | Rule-based shortlist; returns a shareable id (§13.2) | Public | Shortlist cached |
+| `GET /store/search` | Proxied search with DB fallback (§27.2). Returns `served_by`, because a degraded answer has no facet counts and a page that cannot tell renders an empty rail as though the catalogue had none | Public | **Never** — a cached result set can show an untrue price or stock state (§27.4) |
+| `GET /store/gift-finder` | §13.2's four questions. Served rather than hard-coded in the client: the options are §21.2 tag values, and a client copy drifts into a question that can only return nothing | Public | Long — they change only with a deploy |
+| `POST /store/gift-finder` | Rule-based shortlist, or the next question if the brief is incomplete. The shareable code is **derived from the answers**, so `/gift-finder/s/{code}` needs no row and carries no identifier (§13.2) | Public | Never |
+| `GET /store/content/:slug` | Published editorial content with **resolved** SEO metadata and the layer that won (gap G9). A draft is a `404`, not a `403` | Public | ISR |
+| `GET /store/reviews` · `POST /store/reviews` | §15.2. The POST answers **`202`** — nothing auto-publishes, and a `201` with the review in the body invites a client to render it | Public, bot-protected | Never |
+| `POST /store/consent` | §30.3's three consents, appended. A transactional withdrawal is refused: it would opt a customer out of the proof approval their order cannot complete without | Public | Never |
 | `GET /store/proofs/:token` · `POST /store/proofs/:token/respond` | No-login approval or change request | Signed token | Never |
 | `POST /store/waitlist` · `POST /store/newsletter` | Capture with explicit consent record | Public, bot-protected | Never |
 
@@ -517,10 +528,12 @@ Refunds are role-restricted, amount-capped, idempotent and fully audit-logged (�
 
 One module, several channels, one policy layer. Channels implement a common `NotificationChannel` port so a BSP change is a configuration change.
 
+**This port is now load-bearing, not speculative.** D15 ships Phase 1 with a single automated channel, and the standing temptation in that situation is to inline the email send at each call site — which works perfectly until the second channel arrives and every flow has to be reopened. The rule the port exists to enforce: **channel is a row on the outbox, never a branch in a flow.** One channel is exactly when that is cheapest to hold and easiest to lose.
+
 | Channel | Use | Constraint |
 |---|---|---|
-| **WhatsApp** (Cloud API) | Proof approval, order/shipping updates, a small number of genuinely useful reminders | Pre-approved templates only; 24-hour session-window rules apply. §23.2: "a promotional WhatsApp broadcast is how a brand gets blocked" |
-| **Email** | Everything, and the guaranteed fallback if a WhatsApp template is rejected or delivery fails | — |
+| **Email** | **Everything, and at launch the only automated channel (D15).** Proof approval, order and shipping updates, both §36.2 chases, payment recovery | Authenticated sending domain is a precondition, not a nicety — a spam-foldered proof ends in a C1 cancel-and-refund the customer never saw coming (risk R14) |
+| ~~**WhatsApp** (Cloud API)~~ | ~~Proof approval, order/shipping updates, a small number of genuinely useful reminders~~ — **deferred, D15** | Kept in this table because the port is built for it: pre-approved templates only, 24-hour session-window rules apply, and §23.2's "a promotional WhatsApp broadcast is how a brand gets blocked" is why it was never going to carry marketing anyway |
 | **In-app / account** | Proofs awaiting approval (§18.3) | The account is the primary approval surface |
 | **Owner alerts** | §31.3's operational signals, to a phone somebody actually carries | Alerting, not display — §34.4: "nobody watches a dashboard at 11pm" |
 

@@ -4,6 +4,7 @@ import { Button } from '@tmm/ui/button';
 import { Field } from '@tmm/ui/field';
 import { useState } from 'react';
 
+import { DeliveryPromiseNotice } from '@/components/delivery-promise-notice.tsx';
 import { getDeliveryPromise, type PromiseResult } from '@/lib/delivery/get-promise.ts';
 
 import { ZoneSection } from './zone-section.tsx';
@@ -33,50 +34,62 @@ import { ZoneSection } from './zone-section.tsx';
  * An unserviceable pincode says so plainly (§33.2 — state the problem and the
  * remedy), rather than degrading to a vaguer version of a promise.
  *
- * WHY THE COMPUTATION IS A SERVER ACTION
+ * WHAT CHANGED WHEN E6's DATA LANDED
  *
- * `@tmm/delivery-promise` takes no clock; it is handed the shop-local date. That
- * date has to be the shop's, not the browser's — §36.1's cut-off is the
- * mechanism, and a customer in London would otherwise compute yesterday's.
- * `lib/delivery/get-promise.ts` stamps it server-side.
+ * This zone used to be handed `productionLeadDays` and `proofTurnaroundDays` and
+ * a server action computed the date from constants in the storefront. It is
+ * handed a **variant id** now, and the backend decides: the date turns on
+ * whether that variant is in stock — packed and dispatched — or made to order
+ * and scheduled against `production_capacity` (§21.4). A product-level lead time
+ * cannot tell those apart, and the version that tried showed a stocked candle
+ * the made-to-order date.
+ *
+ * The sentences moved to `components/delivery-promise-notice.tsx` so the cart
+ * and checkout say exactly what this says (§21.4, §4.1).
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
 export interface DeliveryEstimateProps {
-  /** Working days of production. 0 for a stocked item that only needs packing. */
-  readonly productionLeadDays: number;
-  /** Calendar days for proof approval. 0 when the product is not personalised. */
-  readonly proofTurnaroundDays: number;
+  /**
+   * The engine's variant id. Absent only when the payload carried no variants —
+   * in which case the zone says it cannot answer rather than asking about a
+   * variant that does not exist.
+   */
+  readonly variantId?: string;
+  /** Whether this line will carry a design — it adds the proof-turnaround allowance. */
+  readonly personalised: boolean;
 }
 
-/** Render an ISO date the way a customer reads one: "Tuesday, 4 August". */
-function readableDate(iso: string): string {
-  // `en-IN` with an explicit timezone so server and client agree — a locale
-  // difference here is a hydration mismatch on the one string that matters.
-  return new Intl.DateTimeFormat('en-IN', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'Asia/Kolkata',
-  }).format(new Date(`${iso}T00:00:00+05:30`));
-}
-
-export function DeliveryEstimate({
-  productionLeadDays,
-  proofTurnaroundDays,
-}: DeliveryEstimateProps) {
+export function DeliveryEstimate({ variantId, personalised }: DeliveryEstimateProps) {
   const [pincode, setPincode] = useState('');
   const [result, setResult] = useState<PromiseResult | undefined>(undefined);
   const [pending, setPending] = useState(false);
 
   async function check(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    if (variantId === undefined) return;
+
     setPending(true);
     try {
-      setResult(await getDeliveryPromise({ pincode, productionLeadDays, proofTurnaroundDays }));
+      setResult(await getDeliveryPromise({ pincode, variantId, personalised }));
     } finally {
       setPending(false);
     }
+  }
+
+  if (variantId === undefined) {
+    /*
+     * Rendered rather than omitted. §12.1 puts this zone in a fixed order and
+     * `zone-order.ts` asserts it; dropping the section would move every zone
+     * below it and hide the fact that something is wrong with the payload.
+     */
+    return (
+      <ZoneSection id="delivery-estimate" heading="When will it arrive?">
+        <p className="font-body text-body-md text-text-body">
+          We cannot work out a date for this item right now. Message us and we will confirm one.
+        </p>
+      </ZoneSection>
+    );
   }
 
   return (
@@ -112,33 +125,8 @@ export function DeliveryEstimate({
           {result === undefined || result.status === 'invalid_pincode' ? null : result.status ===
             'error' ? (
             <p className="text-text-body">{result.message}</p>
-          ) : result.promise.serviceable ? (
-            <p className="text-text-body">
-              Arrives{' '}
-              <strong className="text-text-heading">
-                {readableDate(result.promise.promisedDate)}
-              </strong>
-              {result.promise.basis.missesFestiveDate === undefined ? null : (
-                /* §38.2 — say plainly that it misses the date they are buying
-                   for. A promise that quietly lands after Diwali is the single
-                   worst output this engine can produce. */
-                <span className="block text-text-body">
-                  That is after {result.promise.basis.missesFestiveDate.name}. If you need it
-                  sooner, message us and we will tell you what is possible.
-                </span>
-              )}
-              {result.promise.codAvailable ? null : (
-                <span className="block text-body-sm text-text-muted">
-                  Cash on delivery is not available for this pincode.
-                </span>
-              )}
-            </p>
           ) : (
-            <p className="text-text-body">
-              {result.promise.reason === 'pincode_not_serviceable'
-                ? 'Our courier does not reach this pincode yet. Message us and we will find a way to get it to you.'
-                : 'We are fully booked beyond our scheduling window for this item. Message us and we will work something out.'}
-            </p>
+            <DeliveryPromiseNotice promise={result.promise} />
           )}
         </div>
       </form>

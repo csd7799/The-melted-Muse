@@ -1,0 +1,33 @@
+{
+  "name": "@tmm/messaging",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The notification policy layer from Website Planning Document v6.0 §23.1, §23.2 and §30.3, implemented as roadmap epic E11 — the three independent consents, the central frequency cap, the channel registry (D15: email only at launch), the template catalogue and the dispatch decision. Pure, zero-dependency.",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      },
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "npm run build:esm && npm run build:cjs",
+    "build:esm": "tsc -p tsconfig.build.json",
+    "build:cjs": "tsc -p tsconfig.build.cjs.json && node -e \"require('node:fs').writeFileSync('dist/cjs/package.json', JSON.stringify({ type: 'commonjs' }, null, 2) + '\\n')\"",
+    "test": "node --test --experimental-strip-types src/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

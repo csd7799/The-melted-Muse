@@ -66,7 +66,45 @@ export const DesignAsset = model.define('design_asset', {
    */
   original_url: model.text(),
 
-  /** EXIF-stripped web derivative (WebP/AVIF). Null until step 6 has run. */
+  /**
+   * §14.4 step 1 — **the object exists**, as opposed to a URL having been
+   * signed for it.
+   *
+   * `original_url` is written when the signature is issued, because the storage
+   * key is built from this row's id and must exist before the URL can be signed.
+   * So a non-empty key means "we handed out a URL", which is not the same claim
+   * as "a file arrived" — an abandoned upload has one and not the other, and the
+   * pipeline must not start on it.
+   *
+   * Set from a HEAD against the store, never from the client saying it finished.
+   */
+  received_at: model.dateTime().nullable(),
+
+  /**
+   * The `Content-Type` the client declared when it asked for a signature.
+   *
+   * Kept **so that it can be contradicted.** §14.4 step 2 verifies content "by
+   * inspecting the file, not by trusting the extension", and the interesting
+   * half of that check is the disagreement: a file declared `image/png` whose
+   * bytes are HTML is the classic stored-XSS upload, and the proofing queue
+   * opens customer uploads in a staff browser. Discarding the claim would leave
+   * only "is this on the allow-list", which misses it.
+   */
+  declared_mime_type: model.text().nullable(),
+
+  /**
+   * §14.4 step 4 — the EXIF-stripped original, promoted out of quarantine into
+   * `uploads-clean`.
+   *
+   * A separate column from `original_url` rather than an overwrite of it,
+   * because §43.5 requires that "a remake never depends on a derived asset" and
+   * §10 gives the two objects different buckets with different access postures:
+   * the quarantined original is readable by nobody, this one by staff behind a
+   * short-lived signed read.
+   */
+  clean_url: model.text().nullable(),
+
+  /** EXIF-stripped web derivative (WebP/AVIF). Null until step 7 has run. */
   processed_url: model.text().nullable(),
 
   /** Full resolution in the template's colour profile. Null until step 6 has run. */
@@ -75,6 +113,19 @@ export const DesignAsset = model.define('design_asset', {
   /** As uploaded, read from the file itself rather than from what the client claimed. */
   width_px: model.number(),
   height_px: model.number(),
+
+  /**
+   * §14.4 step 5 — **when the dimensions above stopped being placeholders.**
+   *
+   * The columns are non-nullable and refuse non-positive values, which is the
+   * right constraint and which forces `/store/uploads/sign` to insert `1 × 1`
+   * before any file exists. A dimension therefore cannot say whether anything
+   * ever read the bytes, and `1 × 1` is a legitimate — if useless — image.
+   *
+   * This column is what makes "measured" distinguishable from "assumed". The
+   * pipeline reads it, not the numbers.
+   */
+  measured_at: model.dateTime().nullable(),
 
   /**
    * Bytes. §14.4 step 2 caps this at 15 MB — decision **C2**, which settled a
@@ -120,9 +171,74 @@ export const DesignAsset = model.define('design_asset', {
    * replacement of it: `processed_url` keeps the un-removed version.
    */
   background_removed: model.boolean().default(false),
+
+  /**
+   * §14.4 step 8 — when this upload may be deleted.
+   *
+   * The date, not the policy. The purge job reads a column rather than
+   * re-deriving thirty days from `created_at`, for the same reason `design`
+   * carries `expires_at`: a customer who comes back and edits should get a
+   * fresh window, and that is an update to this column instead of a special case
+   * inside the sweeper. One column, one meaning — the row says when it dies.
+   *
+   * Doubling as the pipeline's completion marker is deliberate: step 8 is the
+   * last step, so a null here on a non-halted asset means the pipeline has work
+   * left, which is exactly what the drainer's index below selects on.
+   */
+  retain_until: model.dateTime().nullable(),
+
+  /* ── The pipeline's own bookkeeping ─────────────────────────────────────
+   *
+   * Four columns for a halt and three for retries, and the split is the same one
+   * `run.ts` makes: **a halt is an answer, a failure is a question asked too
+   * early.** An infected file and a ClamAV timeout must not share a column, or
+   * the retry loop will re-scan the malware every minute and the customer whose
+   * scanner timed out will be told their photograph is dangerous.
+   */
+
+  /** Set once, terminally. Mirrors `PIPELINE_HALT_CODES`; null means still running or done. */
+  halt_code: model.text().nullable(),
+
+  /** Which of the eight steps stopped it. Answers "how far did this get" without a job log. */
+  halt_at_step: model.text().nullable(),
+
+  /**
+   * §33.2's pair, stored rather than re-derived.
+   *
+   * So the sentence the studio showed the customer is the same sentence a
+   * support agent reads six weeks later. Re-deriving it from the code would mean
+   * the message silently changes under them when the copy is edited — and the
+   * customer's complaint quotes the old one.
+   */
+  halt_problem: model.text().nullable(),
+  halt_remedy: model.text().nullable(),
+
+  /** Transient failures so far. Drives backoff; reset by nothing, because a halt ends the run. */
+  pipeline_attempts: model.number().default(0),
+
+  /** The last transient failure, for the operator. Never shown to a customer. */
+  pipeline_error: model.text().nullable(),
+
+  /** Backoff. The drainer will not touch this row before it. */
+  pipeline_next_attempt_at: model.dateTime().nullable(),
 })
   .indexes([
     { on: ['design_id'] },
+    /*
+     * The drainer's work queue, and it is a partial index for a reason worth
+     * stating: the overwhelming majority of assets are finished, and a finished
+     * asset must cost nothing to skip. The predicate is exactly the drainer's
+     * WHERE clause — not halted, not yet retained — so the scan is over the rows
+     * that have work rather than over every upload the business has ever taken.
+     *
+     * `received_at` is deliberately **not** in the predicate. It is written by
+     * step 1, so filtering on it would mean an asset is only picked up after it
+     * has been picked up. See the note in `jobs/asset-pipeline.ts`.
+     */
+    {
+      on: ['pipeline_next_attempt_at'],
+      where: 'halt_code IS NULL AND retain_until IS NULL',
+    },
     // The scanner's and moderator's work queues, and the §30 audit question
     // "is anything unscanned still reachable?". Partial: a clean, passed asset
     // never appears in either queue, and they are the overwhelming majority.

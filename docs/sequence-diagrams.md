@@ -55,7 +55,7 @@ sequenceDiagram
         else No personalised line
             API->>DB: lifecycle_state = ready_to_pack
         end
-        API->>DB: outbox → order confirmation (email + WhatsApp)
+        API->>DB: outbox → order confirmation (email — D15)
     else Payment fails or times out
         RP->>API: Failure webhook, or the TTL sweeper fires
         API->>API: transition(pending_payment, payment_failed)
@@ -135,7 +135,7 @@ sequenceDiagram
     participant Q as Proofing queue (admin)
     actor S as Staff
     actor C as Customer
-    participant MSG as Email + WhatsApp
+    participant MSG as Email (D15 — WhatsApp deferred)
     participant SCH as Scheduler
 
     API->>Q: Order enters awaiting_proof
@@ -228,7 +228,7 @@ sequenceDiagram
     actor S as Staff
     participant API as Backend
     participant SR as Shiprocket
-    participant MSG as Email + WhatsApp
+    participant MSG as Email (D15 — WhatsApp deferred)
     actor C as Customer
 
     S->>API: transition(ready_to_pack, packed)

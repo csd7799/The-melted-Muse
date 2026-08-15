@@ -125,6 +125,10 @@ export async function POST(req: MedusaRequest<SignBody>, res: MedusaResponse): P
       width_px: 1,
       height_px: 1,
       byte_size: byteSize,
+      // Kept so §14.4 step 2 can *contradict* it against the stored bytes. The
+      // declaration and the file disagreeing is the interesting half of that
+      // step — it is the renamed-file case, and it is the stored-XSS one.
+      declared_mime_type: decision.mimeType,
       detected_mime_type: null,
       scan_status: 'pending' as const,
       moderation_status: 'pending' as const,
@@ -147,6 +151,22 @@ export async function POST(req: MedusaRequest<SignBody>, res: MedusaResponse): P
     mimeType: decision.mimeType as AcceptedMimeType,
     prefix: 'quarantine',
   })
+
+  /*
+   * The key is written back, and it has to be.
+   *
+   * It was previously computed here, handed to the signer, and dropped — the
+   * row kept `original_url: ''`. That reads as a cosmetic omission and is not:
+   * the storage key is built from this row's id, so it cannot be known before
+   * the insert, and if it is not written after the insert then **nothing in the
+   * system can find the object the URL was signed for.** §14.4's remaining seven
+   * steps all operate on that key. So does the retention sweep, and so does the
+   * question "we handed out a signature — did anything arrive?"
+   *
+   * `received_at` stays null. A key means a URL was issued; step 1 is the
+   * arrival, confirmed by a HEAD against the store rather than by the client.
+   */
+  await personalisation.updateDesignAssets({ id: asset.id, original_url: key })
 
   const signed = await signer.sign({
     key,

@@ -46,6 +46,18 @@ This package is pure and holds no cache. `deliveryCacheKey()` builds §27.4's ke
 lead-time class**, never pincode + product. Keying by product gives one entry per product per
 pincode and a hit rate near zero on the day it matters most.
 
+## Where the inputs come from
+
+Every input above is a row in the backend's **delivery module** (`apps/backend/src/modules/delivery`):
+`pincode_serviceability`, `courier_transit`, `production_capacity`, `delivery_cutoff` and
+`delivery_setting`. `GET /store/delivery-estimate` assembles them and calls `computeDeliveryPromise`;
+the storefront's PDP zone and cart both go through that one endpoint.
+
+They are rows rather than constants because §38.3's warning is that these are exactly the numbers
+somebody changes in a hurry during a festive week — and until E6's data landed they lived as
+`PROVISIONAL` constants in a storefront file, where changing one meant a deploy and nobody could see
+what it had been.
+
 ## Usage
 
 ```ts
@@ -70,6 +82,40 @@ if (promise.serviceable) {
 
 `basis` exists so staff can answer *"why that date?"* without reading code, and so a customer dispute
 has an audit trail rather than a shrug.
+
+### A basket, not a line
+
+§18.1's cart and §18.2's checkout do not show a line's date; they show the **order's**. A cart is a
+candle that ships tomorrow beside an embroidered cushion that needs a proof approved and four
+working days of stitching, and it arrives on the slowest of them.
+
+```ts
+const order = computeOrderPromise([
+  { lineId: 'l1', label: 'Amber & Oud Candle',  promise: candlePromise },
+  { lineId: 'l2', label: 'Embroidered Cushion', promise: cushionPromise },
+])
+
+if (order.serviceable) {
+  show(order.promisedDate)          // the latest of the two
+  blame(order.slowestLine.label)    // "the cushion is what makes it Friday"
+}
+```
+
+**Every fold is pessimistic, and that asymmetry is the point.** Date: the latest. COD: only if every
+line allows it (§20.1). Capacity-constrained: if any line was. Missed festive date: the *earliest*
+festival any line misses, because that is the deadline the customer is closest to losing. A date one
+day later than necessary costs a conversation; one day earlier than possible costs the occasion.
+
+**One unserviceable line blocks the order**, and `blockingLines` names which — §33.2 wants a remedy,
+and "remove the cushion" is one. This is aggregation, not a second engine: nothing here recomputes a
+date, consults a calendar or knows what a cut-off is.
+
+### The lead-time class
+
+`leadTimeClass({ productionLeadDays, proofTurnaroundDays })` builds the §27.4 cache key's other half,
+so no caller invents its own spelling of the class and halves the hit rate by accident. It is also
+what makes an order-level promise affordable: a ten-line cart usually holds two or three distinct
+classes, so it is two or three lookups rather than ten.
 
 ## Running
 

@@ -3,7 +3,7 @@
 **Status:** Accepted
 **Ruled:** 2026-07-28
 **Supersedes:** assumption A7 in `TECHNICAL_ARCHITECTURE.md` §0; changes §3.3 and §17.2
-**Related:** [0001](0001-commerce-engine.md)
+**Related:** [0001](0001-commerce-engine.md), [0005](0005-supabase-evaluated.md) — Supabase evaluated against this ADR's latency and residency costs, and deferred pending the measurement below
 
 ## Context
 
@@ -58,3 +58,15 @@ sprint, not a rewrite.
 
 **Revisit at:** the first festive peak load test (§31.4), or the first DPDP question
 from a customer or partner — whichever comes first.
+
+**Candidate on revisit:** Supabase Postgres in **Mumbai (ap-south-1)**, which addresses
+both costs given up above. Evaluated 2026-08-08 and deferred — see
+[ADR 0005](0005-supabase-evaluated.md) for why, and for what it would cost (Neon
+branching, and with it risk R9).
+
+**Confirmed 2026-08-08: Neon has no India region** and has not announced one — its
+nearest is the Singapore region chosen above. So the two costs recorded under *Given
+up* are **structural, not temporary**. They cannot be resolved by a region change on
+the current provider; resolving them means leaving Neon. Plan on that basis — in
+particular, the privacy policy's statement of where data is processed (§9.2, E10)
+should be written for **Singapore**, not drafted in anticipation of Mumbai.

@@ -46,6 +46,20 @@ export type RenderPreviewPayload = Traced & {
   readonly designHash: string
 }
 
+export type ProofRenderPayload = Traced & {
+  readonly proofId: string
+  /**
+   * `contentHash(snapshot)`, passed rather than recomputed — for the reason
+   * `RenderPreviewPayload.designHash` gives, and one more. The processor reads the
+   * snapshot from the row and hashes it: if the two disagree, the row changed
+   * under the job, and rendering it would produce an image of artwork this job was
+   * never asked about. The comparison is the guard, so the value has to travel.
+   */
+  readonly snapshotHash: string
+  /** 1, 2 or 3. In the payload because the render stamps "Proof 2 of 3" onto the image. */
+  readonly round: number
+}
+
 export type ArtefactGeneratePayload = Traced & {
   readonly orderId: string
   readonly orderLineId: string
@@ -113,6 +127,7 @@ export type JobPayloads = {
   [JOB_NAMES.UPLOAD_SCAN]: UploadScanPayload
   [JOB_NAMES.UPLOAD_MODERATE]: UploadModeratePayload
   [JOB_NAMES.RENDER_PREVIEW]: RenderPreviewPayload
+  [JOB_NAMES.PROOF_RENDER]: ProofRenderPayload
   [JOB_NAMES.ARTEFACT_GENERATE]: ArtefactGeneratePayload
   [JOB_NAMES.OUTBOX_DISPATCH]: OutboxDispatchPayload
   [JOB_NAMES.MESSAGING_SEND]: MessagingSendPayload

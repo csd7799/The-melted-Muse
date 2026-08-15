@@ -1,0 +1,94 @@
+{
+  "//": "GENERATED from scripts/page-budgets.mjs — do not edit by hand; `npm run lighthouse:check` fails on drift. Measured: homepage, product. Built but NOT measured, because the route needs a seeded backend a CI runner does not have: category (/candles). No route yet: studio — E4.9 — the personalisation studio, Sprint 2; checkout — E7 — checkout, Sprint 4 (cart landed in Sprint 3). 2 of §29.2's 5 page types are gated. The rest are tracked in docs/launch-checklist.md.",
+  "ci": {
+    "collect": {
+      "startServerCommand": "npm run start --workspace @tmm/storefront",
+      "startServerReadyPattern": "Ready in",
+      "url": [
+        "http://localhost:3000/",
+        "http://localhost:3000/products/amber-oud-soy-candle"
+      ],
+      "numberOfRuns": 3,
+      "settings": {
+        "budgets": [
+          {
+            "path": "/$",
+            "resourceSizes": [
+              {
+                "resourceType": "script",
+                "budget": 170
+              },
+              {
+                "resourceType": "total",
+                "budget": 800
+              }
+            ]
+          },
+          {
+            "path": "/products/*",
+            "resourceSizes": [
+              {
+                "resourceType": "script",
+                "budget": 190
+              },
+              {
+                "resourceType": "total",
+                "budget": 900
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "assert": {
+      "assertions": {
+        "performance-budget": [
+          "error",
+          {
+            "maxLength": 0
+          }
+        ],
+        "largest-contentful-paint": [
+          "error",
+          {
+            "maxNumericValue": 2500
+          }
+        ],
+        "cumulative-layout-shift": [
+          "error",
+          {
+            "maxNumericValue": 0.1
+          }
+        ],
+        "total-blocking-time": [
+          "error",
+          {
+            "maxNumericValue": 200
+          }
+        ],
+        "categories:accessibility": [
+          "error",
+          {
+            "minScore": 1
+          }
+        ],
+        "categories:performance": [
+          "warn",
+          {
+            "minScore": 0.9
+          }
+        ],
+        "categories:seo": [
+          "warn",
+          {
+            "minScore": 1
+          }
+        ]
+      }
+    },
+    "upload": {
+      "target": "filesystem",
+      "outputDir": "./.lighthouseci"
+    }
+  }
+}

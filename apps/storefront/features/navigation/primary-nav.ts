@@ -114,7 +114,14 @@ export const PRIMARY_NAV: readonly NavItem[] = Object.freeze([
     href: '/about',
     children: [
       { label: 'About', href: '/about' },
-      { label: 'Craft and process', href: '/craft' },
+      /*
+       * `/about#craft`, not `/craft`. §9.2's inventory has no separate craft
+       * page — "About / Our story" carries "founder story, craft and process
+       * photography, values, workshop" as one Phase 1 page. A second URL for a
+       * section of it would be two pages competing for one search term (§25.3)
+       * and, until one of them was built, a 404 in the primary navigation.
+       */
+      { label: 'Craft and process', href: '/about#craft' },
       { label: 'Journal', href: '/journal' },
       { label: 'Contact', href: '/contact' },
     ],
@@ -145,7 +152,13 @@ export const FOOTER_SECTIONS: readonly { label: string; links: readonly NavLink[
         { label: 'Contact', href: '/contact' },
         { label: 'FAQ', href: '/faq' },
         { label: 'Shipping and delivery', href: '/shipping' },
-        { label: 'Returns', href: '/returns' },
+        /*
+         * The returns terms live inside the cancellation-and-refund policy —
+         * §9.2 lists one "policy pages" row and a customer asking "can I send
+         * this back" is the same customer as one asking "can I cancel". The
+         * anchor is stable; `policies.test.ts` asserts it.
+         */
+        { label: 'Returns', href: '/refunds#returns' },
         { label: 'Track your order', href: '/account/orders' },
       ],
     },
@@ -153,7 +166,7 @@ export const FOOTER_SECTIONS: readonly { label: string; links: readonly NavLink[
       label: 'The Melted Muse',
       links: [
         { label: 'About', href: '/about' },
-        { label: 'Craft and process', href: '/craft' },
+        { label: 'Craft and process', href: '/about#craft' },
         { label: 'Journal', href: '/journal' },
         { label: 'Corporate gifting', href: '/corporate' },
       ],

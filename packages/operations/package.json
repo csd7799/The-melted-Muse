@@ -1,0 +1,36 @@
+{
+  "name": "@tmm/operations",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The rules behind the admin screens (roadmap E8): the §36.1 exception queue, the §38.3 proofing queue, the §34.3 reports, the §34.4 founder dashboard and the §36.4 packing slip. Pure, zero-dependency, no clock.",
+  "//exports": "Identical shape to @tmm/order-lifecycle and @tmm/rbac, and for the same reasons. `development` resolves to TypeScript source so the repository stays buildless for tests and typechecking; everything else resolves to dist, because the Medusa backend compiles through SWC and will not transpile node_modules. dist/ is gitignored — `npm run build:packages` from the repository root produces it.",
+  "//dual-format": "The Medusa backend is CommonJS and `require()` of an ESM-only package is a hard error (TS1479), so the package ships both formats. The `require` condition must come before `default`, because conditions are matched in order.",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      },
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "npm run build:esm && npm run build:cjs",
+    "build:esm": "tsc -p tsconfig.build.json",
+    "build:cjs": "tsc -p tsconfig.build.cjs.json && node -e \"require('node:fs').writeFileSync('dist/cjs/package.json', JSON.stringify({ type: 'commonjs' }, null, 2) + '\\n')\"",
+    "test": "node --test --experimental-strip-types src/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "//dependencies": "Zero, and the empty object is deliberate rather than an omission — the same posture @tmm/rbac takes and for the same reason. This package names lifecycle states, so the obvious move is to depend on @tmm/order-lifecycle; it does not. `lifecycle-parity.test.ts` imports that package from source by relative path and asserts every state string named here exists there, so the dependency is a test-time one. An admin dashboard that has to load the order state machine to count a queue is a dashboard that cannot be rendered anywhere the machine is not installed.",
+  "dependencies": {},
+  "devDependencies": {}
+}

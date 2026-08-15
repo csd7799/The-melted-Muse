@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.build.json",
+  "docs": "A second emit, in CommonJS, for the Medusa backend. Medusa v2 projects are CommonJS — `require()` of an ESM-only package is a hard error under Node16 resolution, reported as TS1479.",
+  "compilerOptions": {
+    "module": "CommonJS",
+    "moduleResolution": "Node10",
+    "verbatimModuleSyntax": false,
+    "outDir": "dist/cjs"
+  }
+}

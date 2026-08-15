@@ -32,7 +32,25 @@ import {
 import { MAX_UPLOAD_BYTES, VIOLATION_CODES } from '../../personalisation-core/src/index.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const spec = readFileSync(join(here, '..', 'openapi.yaml'), 'utf8')
+
+/**
+ * The spec as text, with line endings normalised to `\n`.
+ *
+ * ─────────────────────────────────────────────────────────────────────────────
+ * WHY THE `.replace` IS LOAD-BEARING AND NOT TIDINESS
+ *
+ * Every anchor below is a `\n`-delimited string — `\n    OrderLifecycleState:\n`
+ * and the like. Git's `core.autocrlf` checks this file out with CRLF endings on
+ * Windows, so those anchors match nothing there and `enumValuesOf` fails with
+ * "schema not found" on a file that is perfectly correct.
+ *
+ * That is the same shape of failure the backend's `test:unit` script comment
+ * describes: CI is Ubuntu, so it passes there and fails only on a developer's
+ * machine — which is the worst possible shape for a test, because it trains
+ * whoever hits it to stop believing the suite.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+const spec = readFileSync(join(here, '..', 'openapi.yaml'), 'utf8').replace(/\r\n/g, '\n')
 
 /**
  * Reads the `enum:` list that follows a named schema. Intentionally strict: if
@@ -97,7 +115,14 @@ describe('§43.4 — the OpenAPI contract does not diverge from the domain', () 
     // The transition endpoint takes an `event`. If a `state` or `status` property
     // ever appears in an admin request body, §43.3's "no administrative override
     // that skips a state" has been quietly abandoned.
-    const adminSection = spec.slice(spec.indexOf('/admin/orders/{orderId}/transition'))
+    // Anchored on the PATH ITEM — two spaces and a trailing colon — rather than
+    // on the first textual occurrence of the path. E8 added a tag description
+    // that names this endpoint in prose ("the only way an order moves is POST
+    // /admin/orders/{orderId}/transition"), which appears earlier in the file;
+    // slicing from there silently moved the whole assertion onto an unrelated
+    // request body. A test that can be pointed at the wrong block by a comment
+    // is a test that passes for the wrong reason.
+    const adminSection = spec.slice(spec.indexOf('\n  /admin/orders/{orderId}/transition:'))
     const requestBody = adminSection.slice(
       adminSection.indexOf('requestBody:'),
       adminSection.indexOf('responses:'),

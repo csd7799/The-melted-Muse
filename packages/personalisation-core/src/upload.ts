@@ -309,10 +309,73 @@ export function storageKeyFor(input: {
   /** `quarantine` until the scan passes (§14.4 step 3); `originals` afterwards. */
   readonly prefix: 'quarantine' | 'originals'
 }): string {
-  const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[
-    input.mimeType
-  ]
-  return `${input.prefix}/${input.assetId}.${extension}`
+  return `${input.prefix}/${input.assetId}.${EXTENSIONS[input.mimeType]}`
+}
+
+/**
+ * Accepted type → the extension its key carries.
+ *
+ * ─────────────────────────────────────────────────────────────────────────────
+ * EVERY ACCEPTED TYPE APPEARS HERE, AND THE `Record` IS WHY
+ *
+ * This was a partial object literal covering JPEG, PNG and WEBP. When OQ21 was
+ * ruled and HEIC joined `ACCEPTED_MIME_TYPES`, the lookup for a HEIC upload
+ * returned `undefined` and `storageKeyFor` produced `quarantine/<id>.undefined`
+ * — a real key, silently wrong, for the format the iPhone camera defaults to.
+ *
+ * Typing it as `Record<AcceptedMimeType, string>` makes the next addition to the
+ * allow-list a compile error instead. That is the only reason this constant is
+ * declared separately rather than inlined at the one call site: an inline
+ * literal cannot be given a type that fails the build.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+const EXTENSIONS: Record<AcceptedMimeType, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/heic': 'heic',
+  'image/heif': 'heif',
+}
+
+/**
+ * The two derivatives §14.4 step 7 produces, and where each one lives.
+ *
+ * **Not interchangeable, which is why they get different prefixes rather than a
+ * suffix on one.** §10 gives them different buckets and different security
+ * postures: the preview is a web-sized derivative the studio and the proof
+ * render from, and the print master is the full-resolution colour-converted file
+ * that production consumes and **every read of which is audit-logged**.
+ *
+ * Folding them into one prefix is how a web-sized preview ends up on a t-shirt,
+ * and how a print master ends up served without an audit row.
+ */
+export const DERIVATIVE_KINDS = {
+  /** WebP. Web-sized, EXIF-free, safe to hand to a browser behind a signed read. */
+  PREVIEW: 'preview',
+  /** Full resolution in the template's colour profile. Production only. */
+  PRINT_MASTER: 'print_master',
+} as const
+
+export type DerivativeKind = (typeof DERIVATIVE_KINDS)[keyof typeof DERIVATIVE_KINDS]
+
+/**
+ * The storage key for a derivative.
+ *
+ * Same rule as `storageKeyFor`: nothing the customer supplied appears in it.
+ *
+ * The print master's extension is TIFF rather than PNG because it is the
+ * colour-converted file — PNG has no CMYK, so a print master written as PNG is
+ * one that silently lost the colour conversion §14.4 step 7 performed. The
+ * profile itself travels embedded in the file; it is not encoded in the key,
+ * because a template's profile can change and a key must not.
+ */
+export function derivativeKeyFor(input: {
+  readonly assetId: string
+  readonly kind: DerivativeKind
+}): string {
+  return input.kind === DERIVATIVE_KINDS.PREVIEW
+    ? `previews/${input.assetId}.webp`
+    : `artefacts/print-masters/${input.assetId}.tif`
 }
 
 /**

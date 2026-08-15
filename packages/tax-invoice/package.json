@@ -1,0 +1,36 @@
+{
+  "name": "@tmm/tax-invoice",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "§30.4's GST invoice and gap G7's gapless per-financial-year serial: place of supply, tax extracted from inclusive prices, HSN summary, credit notes. Pure, no clock.",
+  "//exports": "Same dual-format shape as @tmm/catalogue, for the same reason: the Medusa backend compiles through SWC, which will not transpile node_modules, so a consumer that cannot strip types resolves to dist/. dist/ is gitignored — run `npm run build:packages` from the repository root after a clean checkout.",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      },
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "npm run build:esm && npm run build:cjs",
+    "build:esm": "tsc -p tsconfig.build.json",
+    "build:cjs": "tsc -p tsconfig.build.cjs.json && node -e \"require('node:fs').writeFileSync('dist/cjs/package.json', JSON.stringify({ type: 'commonjs' }, null, 2) + '\\n')\"",
+    "test": "node --test --experimental-strip-types src/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

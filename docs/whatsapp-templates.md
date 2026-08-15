@@ -1,10 +1,27 @@
 # WhatsApp message templates — draft for BSP submission
 
 **Task:** roadmap `E0.12` · **Gap:** `G10` · **Risk:** `R4` · **Improvement:** `I12`
-**Status:** Drafted, not submitted. Owner review then submit to the BSP.
-**Why this is first:** approval takes days to weeks and is outside our control. The proof loop —
-the mechanism the entire personalisation pipeline depends on — cannot run without it. Roadmap §7
-puts this in Sprint 0 for exactly this reason, regardless of where the code has got to.
+
+> ## ⏸️ DEFERRED — do not submit
+>
+> **WhatsApp is out of Phase 1** by owner ruling **D15** (2026-08-07): *"skip whatsapp for now."*
+> Email is the sole automated channel at launch. **Nothing below is submitted to a BSP, and no
+> launch flow may depend on a WhatsApp send.**
+>
+> **These drafts are kept, not deleted.** They are finished, they follow Meta's mechanical rules,
+> and the day WhatsApp is wanted the only remaining work is owner review and submission — which is
+> exactly the position improvement **I12** existed to reach. Deleting them would throw away the one
+> thing that shortens a lead time nothing else can shorten.
+>
+> **Reversing takes calendar, not code.** Approval runs days to weeks at the BSP. If WhatsApp is
+> wanted for launch, submission must start before **S5**, not when the build is finished.
+>
+> **Click-to-chat is unaffected.** A published `wa.me` link and the number in §15.2's trust set need
+> no BSP, no template and no API. What is deferred is the automated Cloud API send.
+
+**Why this was drafted in Sprint 0 anyway:** approval takes days to weeks and is outside our
+control. Roadmap §7 put it in Sprint 0 for that reason, regardless of where the code had got to —
+and that sequencing is what makes deferral a cheap decision now rather than an expensive one later.
 
 ---
 
@@ -250,6 +267,9 @@ Your design and everything in your basket are saved. You can finish the payment 
 
 ## Submission checklist
 
+**Frozen by D15 — none of this runs in Phase 1.** Kept as the reversal procedure: this is the list
+to work through if WhatsApp is reinstated, and it is why reinstating it is measured in weeks.
+
 - [ ] Owner reviews wording — **tone must match §6.6's microcopy**, not this draft's default voice
 - [ ] Meta Business Manager verified; WhatsApp Business Account created (E0.13)
 - [ ] Display name and brand approved — note this is gated on **E0.2 brand-name clearance**
@@ -270,3 +290,4 @@ independently withdrawable record and none of the templates here may use it.
 | Date | Change |
 |---|---|
 | 2026-07-28 | Drafted. Nine UTILITY templates covering order, proof and payment flows. Not yet submitted. |
+| 2026-08-07 | **Deferred out of Phase 1** by owner ruling **D15**. Not submitted, and no launch flow depends on a send. Drafts retained unchanged as the reversal path; email carries every §23.1 message at launch. |

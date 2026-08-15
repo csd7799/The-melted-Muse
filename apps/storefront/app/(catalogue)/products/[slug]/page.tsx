@@ -232,10 +232,18 @@ export default async function ProductPage({ params }: PageProps) {
       ),
     'delivery-estimate': (
       <DeliveryEstimate
-        // A personalised line is always made to order (§21.3), so its lead time
-        // is the one that decides the date.
-        productionLeadDays={product.personalisation?.leadTimeDays ?? 0}
-        proofTurnaroundDays={product.personalisation === undefined ? 0 : 2}
+        // E6: the backend decides the date from this variant's stock state, its
+        // product's lead time and capability, and the capacity calendar (§21.4).
+        // The page passes what it is being asked about, not a lead time it
+        // computed — a product-level number cannot tell a stocked candle from a
+        // made-to-order one.
+        {...(product.headlineVariantId === undefined
+          ? {}
+          : { variantId: product.headlineVariantId })}
+        // A personalised line waits for a proof to be approved before the
+        // workshop can start (§14.5), and §37.1's clock for that does not pause
+        // at the weekend. The allowance itself is a setting the backend owns.
+        personalised={product.personalisation !== undefined}
       />
     ),
     'trust-row': <TrustRow />,

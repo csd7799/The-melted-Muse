@@ -54,6 +54,46 @@ jobs:
       - name: Delivery Promise engine (E6, G3 — §21.4 capacity gating, §36.1 cut-offs)
         run: node --test --experimental-strip-types packages/delivery-promise/src/*.test.ts
 
+      # E5's rules, and the drift argument again — this package borrows five things
+      # from three siblings (D3's artefact types, §37.3's round bound, §43.3's chase
+      # count, §21.4's capabilities, and the shape of a design) and depends on none
+      # of them, because this job runs with nothing installed. `parity.test.ts` is
+      # the step that turns each of those borrowings into a red build when it
+      # drifts: a fourth artefact type nobody gave a capacity pool is a product line
+      # with no production path, and a changed chase count is every non-responding
+      # order wedged in `proof_sent` with nothing retrying it (C1).
+      - name: Proofing and production rules (E5 — snapshots, flags, D3 artefacts, C1 non-response)
+        run: node --test --experimental-strip-types packages/proofing/src/*.test.ts
+
+      # E7's three money packages, and the reason they are three steps rather than
+      # one: each fails for a different business reason, and a single red "E7
+      # tests" step tells the reader nothing about which.
+      #
+      # `checkout` carries the R7 posture on the cart — no function in it takes a
+      # price as an argument — plus §11.2's rule that a personalised line refuses
+      # COD, which is the one whose accidental removal costs real money (an RTO on
+      # a mug with somebody else's child's name on it is a total loss, not a
+      # restock).
+      - name: Cart, COD, reservation TTL and recovery (E7 — §18.1, §18.2, §20.1, §27.2)
+        run: node --test --experimental-strip-types packages/checkout/src/*.test.ts
+
+      # The one gate on this list whose failure is *statutory* rather than
+      # commercial. Two invariants fight on roughly half of all amounts —
+      # taxable + tax must equal what was charged, and CGST must equal SGST — and
+      # both failures are invisible until a return is filed. Asserted across a
+      # range, not at hand-picked points, which is what makes this step slower
+      # than its neighbours and worth the seconds.
+      - name: GST invoice and the gapless sequence (E7, G7, R11 — §30.4)
+        run: node --test --experimental-strip-types packages/tax-invoice/src/*.test.ts
+
+      # `POST /hooks/razorpay` is a public endpoint that grants goods. The HMAC is
+      # the only thing between an unsigned POST and the warehouse, and §43.4's
+      # "a payment event without a verified signature is not a payment event" has
+      # been in `@tmm/order-lifecycle` since Sprint 0 with nothing producing the
+      # boolean. This step is that producer, under test.
+      - name: Razorpay signature and webhook classification (E7 — §30.2, §43.4)
+        run: node --test --experimental-strip-types packages/payments/src/*.test.ts
+
       - name: API contract parity (§43.4 — CI fails on divergence)
         run: node --test --experimental-strip-types packages/contracts/src/*.test.ts
 
@@ -64,6 +104,16 @@ jobs:
       # otherwise never be reviewed as one.
       - name: RBAC capability matrix (E0.11 — §8, §21.5, §30.1)
         run: node --test --experimental-strip-types packages/rbac/src/*.test.ts
+
+      # E8's operations rules, and the same drift argument as the step above. The
+      # exception queue, the proofing queue and the packing slip all fail
+      # SILENTLY: a renamed lifecycle state empties a queue rather than breaking
+      # it, and an empty queue says "nothing needs you". `lifecycle-parity.test.ts`
+      # is the step that turns that into a red build, and `packing-slip.test.ts`
+      # walks the whole printed document asserting that §8.1's hide-invoice flag
+      # left no money in it.
+      - name: Operations rules — exception queue, proofing queue, reports, packing slip (E8 — §34.3, §36.1, §38.3)
+        run: node --test --experimental-strip-types packages/operations/src/*.test.ts
 
       # §5.5 closes with "all ratios above are approximate and must be verified
       # with a contrast checker against the final hex values". This is that
@@ -236,6 +286,95 @@ jobs:
       - if: steps.deps.outputs.present == 'yes'
         run: npm run test:unit --workspace @tmm/backend
 
+  # ── E7: the integration suite the unit job could never cover ────────────────
+  #
+  # `backend-tests` above runs `test:unit` only, and its comment has said why
+  # since Sprint 0: "The integration suites (`http`, `modules`) require Postgres
+  # and Redis services and arrive with E7." This is E7, and this is that job.
+  #
+  # WHY IT EXISTS AT ALL, GIVEN EVERYTHING ELSE IS UNIT-TESTED
+  #
+  # Risk R11's mitigation reads "gapless allocator; reconciliation job; **tested
+  # under load**". The first two are pure code and are covered in
+  # `packages/tax-invoice`. The third cannot be, and the reason is the whole
+  # argument for spending a CI job on a database:
+  #
+  #   `count(*) + 1` passes every single-threaded test ever written. A
+  #   `SELECT … FOR UPDATE` whose lock clause was dropped in a refactor reads
+  #   identically and behaves identically until there is contention. Both issue
+  #   duplicate invoice numbers under load, and a duplicate is the same Rule 46
+  #   violation as a gap, with the burden of explanation on the business.
+  #
+  # `invoice-sequence.integration.spec.ts` fires fifty concurrent allocations at
+  # one counter row and asserts the result is exactly 1..50 with no duplicate and
+  # no gap. There is no way to write that against a fixture: the guarantee under
+  # test *is* a Postgres row lock, and a fake that implemented locking correctly
+  # would be testing the fake.
+  #
+  # Redis is a service here even though this suite does not use it, because
+  # `medusa-config.ts` reads `REDIS_URL` at load and the module registry is
+  # constructed before any test runs.
+  backend-integration:
+    name: Backend integration (Postgres + Redis)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: medusa
+          POSTGRES_PASSWORD: medusa
+          POSTGRES_DB: medusa
+        ports: ['5432:5432']
+        # Without the health check the job races the container: Postgres accepts
+        # a TCP connection before it will accept a query, so the first migration
+        # fails with a connection reset roughly one run in three — the shape of
+        # flake that gets a suite marked `continue-on-error` and then ignored.
+        options: >-
+          --health-cmd "pg_isready -U medusa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://medusa:medusa@localhost:5432/medusa
+      REDIS_URL: redis://localhost:6379
+      # Required by medusa-config.ts at load. Values are irrelevant to this suite
+      # and are deliberately obvious non-secrets (§30.1 — never a real one here).
+      JWT_SECRET: ci-not-a-secret
+      COOKIE_SECRET: ci-not-a-secret
+      STORE_CORS: http://localhost:8000
+      ADMIN_CORS: http://localhost:9000
+      AUTH_CORS: http://localhost:9000
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - id: deps
+        run: echo "present=$([ -f package-lock.json ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+      - if: steps.deps.outputs.present == 'no'
+        run: echo "::notice::Backend integration tests activate with the first approved install."
+      - if: steps.deps.outputs.present == 'yes'
+        run: npm ci
+      - if: steps.deps.outputs.present == 'yes'
+        run: npm run build:packages
+      # `test:integration:modules` is still bash-prefixed (`TEST_TYPE=…`), which is
+      # broken on Windows and fine here — this runner is Ubuntu. The cross-env fix
+      # the package.json comment describes is a devDependency and therefore an
+      # approval; it is owed for local runs, not for this job.
+      - if: steps.deps.outputs.present == 'yes'
+        run: npm run test:integration:modules --workspace @tmm/backend
+
   # ── The §43.4 divergence gate, spec → types (E0.5, I3) ──────────────────────
   #
   # §43.4: "The OpenAPI file is the source, not a description written afterwards.
@@ -365,15 +504,120 @@ jobs:
         continue-on-error: true
         run: npm audit --audit-level=high
 
-  # ── Arrive with the storefront, in Sprint 1 ──────────────────────────────────
-  # performance-budgets:  Lighthouse CI against §29.2's budgets on all five page types
-  # accessibility:        axe-core on the purchase path (§33.3) — WCAG 2.2 AA floor of 24×24 (C4)
+  # ── E12: §29.2 budgets and §33.3 accessibility ───────────────────────────────
+  #
+  # Both tools are fetched with `npx --yes` at the point of use rather than added
+  # to package.json, and that is deliberate rather than lazy. Neither is imported
+  # by any code in this repository — they are CI executables — and adding them as
+  # dependencies would mean regenerating the lockfile and shipping two large
+  # dependency trees into every developer's `npm ci` for a gate that runs on a
+  # runner. The version is pinned in both places so a run is reproducible.
+  #
+  # WHAT THESE CAN AND CANNOT COVER TODAY: the storefront has two of §29.2's five
+  # page types. category, studio and checkout are not measured because nothing
+  # serves them — scripts/page-budgets.mjs records that as data, and the
+  # `lighthouserc.json` header says which epic each waits on. §32.1's checklist
+  # is where the gap is tracked to launch.
+  performance-budgets:
+    name: §29.2 budgets and §29.1 vitals (Lighthouse CI)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - id: deps
+        run: echo "present=$([ -f package-lock.json ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+      - if: steps.deps.outputs.present == 'no'
+        run: echo "::notice::Lighthouse CI activates with the first approved install — it needs a real build to measure."
+
+      # Needs no install and is the reason the two gates cannot disagree about
+      # what §29.2 says: lighthouserc.json is generated from the same file
+      # check-bundle-budgets.mjs reads. Deliberately outside the lockfile guard
+      # so a stale config is caught even before the install lands.
+      - name: lighthouserc.json is not stale (§29.2 single source)
+        run: npm run lighthouse:check
+
+      - if: steps.deps.outputs.present == 'yes'
+        run: npm ci
+      - if: steps.deps.outputs.present == 'yes'
+        run: npm run build:packages
+      - if: steps.deps.outputs.present == 'yes'
+        run: npm run build --workspace @tmm/storefront
+
+      # `next start` is started by LHCI itself, per `startServerCommand` in the
+      # config. Measuring the dev server instead would report unminified bundles
+      # against a production budget.
+      - if: steps.deps.outputs.present == 'yes'
+        name: §29.2 page weight, §29.1 Core Web Vitals
+        # `TMM_PDP_FIXTURE=1` is what lets the product page render on a runner
+        # with no Postgres, Redis or Medusa. It changes the product's *data*, not
+        # its bundle or its render path, so the measurement stays honest — and
+        # the category page has no equivalent, which is why page-budgets.mjs
+        # marks it `requiresBackend` and this job does not measure it.
+        env:
+          TMM_PDP_FIXTURE: '1'
+        run: npx --yes @lhci/cli@0.14.0 autorun
+
+      - if: always() && steps.deps.outputs.present == 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci
+          if-no-files-found: ignore
+
+  # §33.3: "automated axe checks in CI plus manual keyboard and screen-reader
+  # passes". This is the first third. docs/accessibility-pass.md is the other two
+  # and states plainly which WCAG 2.2 criteria axe cannot see — four of the eight
+  # on §33.1's list are precisely the ones 2.2 added.
+  #
+  # A perfect score here is necessary and nowhere near sufficient, and the doc
+  # exists so that is written down rather than assumed.
+  accessibility:
+    name: WCAG 2.2 AA — automated axe (§33.3)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - id: deps
+        run: echo "present=$([ -f package-lock.json ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+      - if: steps.deps.outputs.present == 'no'
+        run: echo "::notice::axe activates with the first approved install — it needs a served page."
+      - if: steps.deps.outputs.present == 'yes'
+        run: npm ci
+      - if: steps.deps.outputs.present == 'yes'
+        run: npm run build:packages
+      - if: steps.deps.outputs.present == 'yes'
+        run: npm run build --workspace @tmm/storefront
+
+      - if: steps.deps.outputs.present == 'yes'
+        name: Serve the production build
+        env:
+          TMM_PDP_FIXTURE: '1'
+        run: |
+          npm run start --workspace @tmm/storefront &
+          npx --yes wait-on@7.2.0 http://localhost:3000 --timeout 60000
+
+      # Every WCAG 2.2 AA tag, not just wcag2aa. Omitting wcag22aa would skip
+      # focus-not-obscured and target-size — the two criteria this site is most
+      # likely to fail, given a sticky header and a sticky add-to-cart bar (C4).
+      - if: steps.deps.outputs.present == 'yes'
+        name: axe-core on every route that exists
+        run: |
+          npx --yes @axe-core/cli@4.10.1 \
+            http://localhost:3000/ \
+            http://localhost:3000/products/amber-oud-soy-candle \
+            --tags wcag2a,wcag2aa,wcag21a,wcag21aa,wcag22aa \
+            --exit
+
+  # ── Still to arrive ──────────────────────────────────────────────────────────
   # visual-regression:    Storybook + Chromatic (§32)
   # e2e:                  Playwright over checkout and the proofing loop (§32)
   #
-  # bundle-size is no longer on this list: it runs in the `build` job above. It
-  # needed no install, which is why it could arrive first — the four remaining
-  # gates each bring a dependency and wait on an approved install.
+  # bundle-size is not on this list: it runs in the `build` job above. It needed
+  # no install, which is why it could arrive first.
   #
   # What the bundle gate still does NOT cover: §29.2's second condition on the
   # studio's larger allowance — "its editor code must be code-split and loaded

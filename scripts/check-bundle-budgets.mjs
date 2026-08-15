@@ -48,30 +48,20 @@ import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
+import { JS_BUDGET_KB } from './page-budgets.mjs'
+
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const buildDir = join(repoRoot, 'apps', 'storefront', '.next')
 
 /**
- * §29.2 "Page-weight budgets", the JavaScript (gzipped) column, in kilobytes.
+ * §29.2's JavaScript column now lives in `page-budgets.mjs`, because Lighthouse
+ * CI reads the same table for the two columns this script cannot measure. Two
+ * copies of a budget drift silently, and the drift always runs in the direction
+ * of the number someone raised to make a build green.
  *
- * These are the planning document's numbers, not tuned ones. If a budget is
- * wrong, the document is what changes — raising a number here to make a build
- * pass is the single most common way a performance budget stops meaning
- * anything.
- *
- * The studio's larger allowance comes with a condition §29.2 states directly:
- * *"Its editor code must be code-split and loaded only when the customer opens
- * the studio — never bundled into the product page."* That is risk R8, and it is
- * checkable only once the studio route exists (E4.9); see the note at the foot
- * of this file.
+ * The numbers are still the planning document's, and the rule is unchanged: if a
+ * budget is genuinely wrong, §29 is what changes.
  */
-const BUDGET_KB = {
-  homepage: 170,
-  category: 150,
-  product: 190,
-  studio: 300,
-  checkout: 160,
-}
 
 /**
  * Which budget each built route is measured against.
@@ -83,8 +73,85 @@ const BUDGET_KB = {
  * archaeology exercise six months later.
  */
 const ROUTE_BUDGETS = [
-  { route: '/page', budget: 'homepage' },
+  { route: '/(marketing)/page', budget: 'homepage' },
   { route: '/(catalogue)/products/[slug]/page', budget: 'product' },
+
+  /*
+   * §29.2's "category" budget covers every grid of products. The five routes
+   * below render the same shell (`features/catalogue/listing-page.tsx`) and
+   * differ only in what decides membership, so one budget is the right number of
+   * budgets — and a regression in the shared facet panel shows up on all five at
+   * once rather than on whichever one someone remembered to list.
+   */
+  { route: '/(catalogue)/shop/page', budget: 'category' },
+  { route: '/(catalogue)/[category]/page', budget: 'category' },
+  { route: '/(catalogue)/[category]/[subcategory]/page', budget: 'category' },
+  { route: '/(catalogue)/collections/[slug]/page', budget: 'category' },
+  { route: '/(catalogue)/gifts/[occasion]/page', budget: 'category' },
+  { route: '/(catalogue)/gifts/for/[recipient]/page', budget: 'category' },
+
+  /*
+   * The two gift hubs are link grids with no facet panel and no product data.
+   * They are measured against the category budget rather than given one of their
+   * own: §29.2 has five page types and inventing a sixth for a page that is
+   * comfortably inside an existing one is how a budget table stops being
+   * §29.2's.
+   */
+  { route: '/(catalogue)/gifts/page', budget: 'category' },
+  { route: '/(catalogue)/gifts/for/page', budget: 'category' },
+
+  /*
+   * §29.2's checkout budget is the tightest on the list, and it covers the whole
+   * commerce path rather than the payment step alone — the cart is where a
+   * customer decides, and a heavy cart is a heavy decision.
+   */
+  { route: '/(commerce)/cart/page', budget: 'checkout' },
+  { route: '/(commerce)/checkout/page', budget: 'checkout' },
+  { route: '/(commerce)/order/[id]/page', budget: 'checkout' },
+
+  /*
+   * Marketing and account pages are server-rendered prose with no client
+   * component of their own, so they inherit only the root layout's chunks. They
+   * are measured against the homepage budget — the loosest — because giving a
+   * static policy page its own tighter number would fail the build for a reason
+   * that has nothing to do with the page.
+   */
+  { route: '/(marketing)/about/page', budget: 'homepage' },
+  { route: '/(marketing)/contact/page', budget: 'homepage' },
+  { route: '/(marketing)/faq/page', budget: 'homepage' },
+  { route: '/(marketing)/personalisation/page', budget: 'homepage' },
+  { route: '/(marketing)/shipping/page', budget: 'homepage' },
+  { route: '/(marketing)/refunds/page', budget: 'homepage' },
+  { route: '/(marketing)/privacy/page', budget: 'homepage' },
+  { route: '/(marketing)/terms/page', budget: 'homepage' },
+  { route: '/(marketing)/personalisation-policy/page', budget: 'homepage' },
+  { route: '/(account)/account/page', budget: 'homepage' },
+  { route: '/(account)/account/orders/page', budget: 'homepage' },
+  { route: '/(account)/account/proofs/page', budget: 'homepage' },
+  { route: '/(account)/account/addresses/page', budget: 'homepage' },
+  { route: '/(account)/account/designs/page', budget: 'homepage' },
+
+  /*
+   * The studio (E4.9). §29.2 gives it the loosest budget on the table — 300 KB —
+   * with a condition stated in the same breath: *"its editor code must be
+   * code-split and loaded only when the customer opens the studio — never
+   * bundled into the product page."* That is risk R8, and this pair of rows is
+   * where it becomes checkable: the studio may spend 300 KB, and the product
+   * route beside it may not. A regression that leaked the editor into the PDP
+   * fails the `product` row, not this one.
+   */
+  { route: '/personalise/[slug]/page', budget: 'studio' },
+
+  /*
+   * Search and the gift finder (E9). §29.2 has no page type for either, and
+   * `category` is the honest fit: both are a grid of products with a control
+   * above it, and both are reached from the same navigation. Giving discovery a
+   * sixth budget would be inventing a §29.2 row, which is how a budget table
+   * stops being the document's and starts being ours.
+   */
+  { route: '/(discovery)/search/page', budget: 'category' },
+  { route: '/(discovery)/gift-finder/page', budget: 'category' },
+  { route: '/(discovery)/gift-finder/s/[code]/page', budget: 'category' },
 
   /*
    * Next's built-in 404. It is not one of §29.2's five page types and has no
@@ -183,7 +250,7 @@ for (const route of built) {
     continue
   }
 
-  const budget = BUDGET_KB[entry.budget]
+  const budget = JS_BUDGET_KB[entry.budget]
   rows.push({ route, size, budget, headroom: budget - size, type: entry.budget })
 
   if (size > budget) {

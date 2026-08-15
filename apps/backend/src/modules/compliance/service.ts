@@ -9,7 +9,11 @@ import {
 } from "@medusajs/framework/utils"
 
 import { AuditLog } from "./models/audit-log"
+import { ConsentRecord } from "./models/consent-record"
 import { IdempotencyKey } from "./models/idempotency-key"
+import { Invoice } from "./models/invoice"
+import { InvoiceSequence } from "./models/invoice-sequence"
+import { NotificationLog } from "./models/notification-log"
 import { Outbox } from "./models/outbox"
 import { StockLedger } from "./models/stock-ledger"
 
@@ -78,9 +82,12 @@ export type ClaimedOutboxRow = {
  * nothing outside this folder imports a model or a repository directly).
  *
  * `MedusaService` generates create/list/retrieve/update/delete for every model
- * it is given. For these two tables, update and delete must not exist — so they
- * are overridden below to throw rather than left available and merely
- * discouraged.
+ * it is given. On the three append-only tables — `audit_log`, `stock_ledger` and
+ * `invoice` — update and delete must not exist, so they are overridden below to
+ * throw rather than left available and merely discouraged. (`outbox` and
+ * `invoice_sequence` are deliberately not on that list: a dispatcher must move a
+ * row from `pending` to `dispatched`, and the sequence's whole mechanism is an
+ * incrementing `UPDATE` under a row lock.)
  *
  * That is deliberately redundant with the database triggers in ../migrations.
  * The trigger is the guarantee; this is the error message. A developer who
@@ -90,7 +97,11 @@ export type ClaimedOutboxRow = {
  */
 class ComplianceModuleService extends MedusaService({
   AuditLog,
+  ConsentRecord,
   IdempotencyKey,
+  Invoice,
+  InvoiceSequence,
+  NotificationLog,
   Outbox,
   StockLedger,
 }) {
@@ -371,6 +382,284 @@ class ComplianceModuleService extends MedusaService({
   }
 
   /* ====================================================================== *
+   * THE GAPLESS DOCUMENT SEQUENCE — gap G7, risk R11, §30.4
+   * ====================================================================== */
+
+  /**
+   * Allocate the next ordinal in a (series, financial year), under a row lock.
+   *
+   * ─────────────────────────────────────────────────────────────────────────
+   * THIS METHOD IS THE WHOLE OF G7. THE PURE PACKAGE CANNOT DO IT.
+   *
+   * `@tmm/tax-invoice` owns the format, the financial-year boundary and the
+   * reconciliation check. It cannot own *gaplessness*, because gaplessness is
+   * not a property of a function — it is a property of a lock. This is the lock.
+   *
+   * Two statements, in this order, and the order is load-bearing:
+   *
+   *   1. `INSERT … ON CONFLICT DO NOTHING` opens the financial year. It exists
+   *      because you cannot `FOR UPDATE` a row that is not there — the first
+   *      allocation of a new year would otherwise have nothing to lock, and two
+   *      concurrent first allocations would both insert `last_ordinal = 1`. The
+   *      `ON CONFLICT` makes the loser of that race a no-op rather than an error.
+   *
+   *   2. `UPDATE … RETURNING` increments and reads in one statement. Postgres
+   *      takes a row lock for the duration of an `UPDATE`, so a second
+   *      transaction touching the same row **blocks** here rather than reading a
+   *      stale value. It resumes when the first commits, sees 47, and returns 48.
+   *
+   * Written as an UPDATE rather than the textbook `SELECT … FOR UPDATE` then
+   * `UPDATE` because the two-statement form is where this gets subtly wrong: a
+   * reader who drops the `FOR UPDATE` — or an ORM that helpfully doesn't emit it
+   * — produces code that looks identical, passes every test that is not
+   * concurrent, and issues duplicate invoice numbers under load. One statement
+   * has nowhere to put that mistake.
+   *
+   * WHY THE CALLER'S TRANSACTION MATTERS MORE THAN THIS METHOD
+   *
+   * `@InjectTransactionManager` means this joins whatever transaction the caller
+   * opened. **That is the point, and it is what a Postgres `SEQUENCE` could not
+   * give us:** if the caller's transaction rolls back — the payment did not
+   * capture, an exception downstream — the increment rolls back with it and the
+   * ordinal is reissued to the next document. `nextval` does not roll back, so a
+   * sequence would leave a consumed-but-unissued number, which is a gap produced
+   * by the mechanism chosen to prevent gaps.
+   *
+   * The corollary is a rule for callers: **allocate inside the same transaction
+   * that writes the `invoice` row.** Allocating first and inserting later is how
+   * the guarantee is lost.
+   * ─────────────────────────────────────────────────────────────────────────
+   *
+   * @see packages/tax-invoice/src/sequence.ts — `nextOrdinal`, and the note on
+   *      why it is a named function rather than `+ 1` at a call site
+   */
+  @InjectTransactionManager()
+  async allocateDocumentNumber(
+    input: { series: string; financialYear: string },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<number> {
+    const manager = sharedContext.transactionManager as unknown as {
+      execute: (sql: string, params?: unknown[]) => Promise<Record<string, unknown>[]>
+    }
+
+    // Step 1. Open the year if nobody has. A random id for the same reason
+    // `beginIdempotent` uses one: the generated unique index is partial
+    // (`WHERE deleted_at IS NULL`), so a derived primary key would collide with a
+    // soft-deleted row and wedge the series permanently.
+    await manager.execute(
+      `
+      INSERT INTO "invoice_sequence"
+        ("id", "series", "financial_year", "last_ordinal", "created_at", "updated_at")
+      VALUES (?, ?, ?, 0, now(), now())
+      ON CONFLICT DO NOTHING;
+      `,
+      [`invseq_${randomUUID()}`, input.series, input.financialYear]
+    )
+
+    // Step 2. Increment under the lock the UPDATE itself takes.
+    const rows = await manager.execute(
+      `
+      UPDATE "invoice_sequence"
+      SET "last_ordinal" = "last_ordinal" + 1, "updated_at" = now()
+      WHERE "series" = ? AND "financial_year" = ? AND "deleted_at" IS NULL
+      RETURNING "last_ordinal";
+      `,
+      [input.series, input.financialYear]
+    )
+
+    const ordinal = rows[0]?.["last_ordinal"]
+
+    if (ordinal === undefined) {
+      // The row was inserted a statement ago, so its absence means it was
+      // soft-deleted between the two — by a retention job, or by hand. Refusing
+      // is the only safe answer: continuing would mean issuing a number from a
+      // counter nobody is holding, which is exactly the duplicate this method
+      // exists to prevent.
+      throw new MedusaError(
+        MedusaError.Types.UNEXPECTED_STATE,
+        `Could not allocate a ${input.series} number for ${input.financialYear}: the sequence row ` +
+          `was inserted and then not found. Something soft-deleted \`invoice_sequence\`. Do not ` +
+          `retry blindly — an invoice series with two live counters issues duplicate numbers, ` +
+          `which is the same statutory violation as a gap (G7).`
+      )
+    }
+
+    return Number(ordinal)
+  }
+
+  /**
+   * Every ordinal issued in one series and financial year, ascending.
+   *
+   * The read half of §11.3's daily reconciliation. The lock above is correct
+   * every time and still has to be *demonstrated* to have been — risk **R11**
+   * asks for "gapless allocator; reconciliation job", and this feeds
+   * `findSequenceBreaks`, which is the part a database cannot assert about
+   * itself.
+   *
+   * Deliberately returns the whole year rather than a page. A gap is found by
+   * looking at neighbours, and a paginated scan finds a false gap at every page
+   * boundary. One financial year of a business doing tens of orders a day is a
+   * few thousand integers.
+   */
+  @InjectTransactionManager()
+  async listIssuedOrdinals(
+    input: { series: string; financialYear: string },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<number[]> {
+    const manager = sharedContext.transactionManager as unknown as {
+      execute: (sql: string, params?: unknown[]) => Promise<Record<string, unknown>[]>
+    }
+
+    const rows = await manager.execute(
+      `SELECT "ordinal" FROM "invoice"
+       WHERE "series" = ? AND "financial_year" = ? AND "deleted_at" IS NULL
+       ORDER BY "ordinal" ASC;`,
+      [input.series, input.financialYear]
+    )
+
+    return rows.map((row) => Number(row["ordinal"]))
+  }
+
+  /**
+   * Issue the tax invoice for a paid order — allocation and document in **one
+   * transaction**.
+   *
+   * ───────────────────────────────────────────────────────────────────────────
+   * THIS METHOD IS WHY `allocateDocumentNumber` IS NOT PUBLIC-FACING
+   *
+   * The allocator's own comment states the rule it cannot enforce: *"allocate
+   * inside the same transaction that writes the `invoice` row."* Allocating in one
+   * request and inserting in another leaves an ordinal consumed by a document that
+   * was never issued — a gap, in the one series where a gap is a statutory problem.
+   *
+   * `@InjectTransactionManager` is what makes the rule hold. Both statements join
+   * one transaction, so either the number is allocated **and** the document exists,
+   * or neither happened and the next order takes that number cleanly.
+   * ───────────────────────────────────────────────────────────────────────────
+   *
+   * IDEMPOTENT BY THE UNIQUE INDEX, NOT BY A CHECK
+   *
+   * A re-delivered `payment.captured` must not issue a second invoice for one
+   * order. The obvious guard — "select, and return early if one exists" — is a
+   * check-then-act with exactly the race it was written to close: two deliveries
+   * both see none and both insert.
+   *
+   * So the existing document is looked up first as a **fast path**, and the
+   * guarantee underneath it is `IDX_invoice_series_fy_ordinal_unique` plus the
+   * transaction: a genuine race has one winner and the loser's transaction aborts
+   * on the constraint. The caller sees a thrown error, retries, and takes the fast
+   * path. That is the correct shape — the database decides, and the application
+   * merely avoids the common case.
+   */
+  @InjectTransactionManager()
+  async issueInvoice(
+    input: {
+      orderId: string
+      series: string
+      financialYear: string
+      issuedOn: Date
+      placeOfSupply: string
+      supplyType: "intra_state" | "inter_state"
+      lines: unknown
+      hsnSummary: unknown
+      taxableMinor: number
+      cgstMinor: number
+      sgstMinor: number
+      igstMinor: number
+      taxMinor: number
+      totalMinor: number
+      hideInvoice: boolean
+      creditNoteOf: string | null
+    },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<{ id: string; number: string; ordinal: number; replayed: boolean }> {
+    // Fast path. Not the guarantee — see the header.
+    const existing = await this.listInvoices(
+      { order_id: input.orderId, series: input.series },
+      {},
+      sharedContext
+    )
+
+    const already = existing[0]
+    if (already !== undefined) {
+      return {
+        id: already.id,
+        number: String(already.number),
+        ordinal: Number(already.ordinal),
+        replayed: true,
+      }
+    }
+
+    const ordinal = await this.allocateDocumentNumber(
+      { series: input.series, financialYear: input.financialYear },
+      sharedContext
+    )
+
+    /**
+     * The number is composed here rather than by the caller, because the ordinal is
+     * only known **inside this transaction** — a caller could not have supplied it.
+     *
+     * `formatDocumentNumber` from `@tmm/tax-invoice` is the canonical renderer and
+     * this is the one other place the format appears, which is a duplication worth
+     * naming. Two guards stop them drifting: that package's own test pins
+     * `INV/2627/000047`, and `CK_invoice_number_length` in the migration enforces
+     * Rule 46's sixteen-character cap on whatever either of them produces.
+     */
+    const shortYear = `${input.financialYear.slice(2, 4)}${input.financialYear.slice(5, 7)}`
+    const number = `${input.series}/${shortYear}/${String(ordinal).padStart(6, "0")}`
+
+    const [created] = await this.createInvoices(
+      [
+        {
+          number,
+          series: input.series,
+          financial_year: input.financialYear,
+          ordinal,
+          order_id: input.orderId,
+          place_of_supply: input.placeOfSupply,
+          supply_type: input.supplyType,
+          issued_on: input.issuedOn,
+          /**
+           * The jsonb boundary. `model.json()` is typed as an object, and what is
+           * stored here is an **array** of lines and an array of HSN rows — which
+           * Postgres `jsonb` holds perfectly well and the generated type does not
+           * describe.
+           *
+           * Cast rather than reshaped: wrapping them in `{ items: [...] }` to satisfy
+           * a type would change what a filed document looks like on disk, and the
+           * stored shape is the thing a reader and a GSTR export depend on.
+           */
+          lines: input.lines as Record<string, unknown>,
+          hsn_summary: input.hsnSummary as Record<string, unknown>,
+          taxable_minor: input.taxableMinor,
+          cgst_minor: input.cgstMinor,
+          sgst_minor: input.sgstMinor,
+          igst_minor: input.igstMinor,
+          tax_minor: input.taxMinor,
+          total_minor: input.totalMinor,
+          hide_invoice: input.hideInvoice,
+          credit_note_of: input.creditNoteOf,
+          // Null until a worker renders it. The row is what carries the statutory
+          // deadline; the PDF is a rendering of a row that already exists, so a
+          // renderer being down must never stop an invoice being *numbered*.
+          pdf_key: null,
+        },
+      ],
+      sharedContext
+    )
+
+    if (created === undefined) {
+      throw new MedusaError(
+        MedusaError.Types.UNEXPECTED_STATE,
+        `Allocated ${number} but no invoice row was created. The transaction will roll back, so ` +
+          `the ordinal is released rather than consumed — retry is safe.`
+      )
+    }
+
+    return { id: created.id, number, ordinal, replayed: false }
+  }
+
+  /* ====================================================================== *
    * APPEND-ONLY REFUSALS
    * ====================================================================== */
 
@@ -414,6 +703,49 @@ class ComplianceModuleService extends MedusaService({
     return ComplianceModuleService.refuse(
       "stock_ledger",
       "Deleting a movement silently changes every balance computed after it."
+    )
+  }
+
+  // @ts-expect-error — deliberately narrowing a generated method to `never`.
+  async updateConsentRecords(): Promise<never> {
+    return ComplianceModuleService.refuse(
+      "consent_record",
+      "§30.3 needs an audit trail rather than a boolean, and an editable trail is not one. " +
+        "A withdrawal is a NEW row with `granted: false` — `recordConsentChange` in " +
+        "@tmm/messaging builds it. Overwriting the grant would destroy the only answer to " +
+        "“was this customer opted in on the day we mailed them”."
+    )
+  }
+
+  // @ts-expect-error — deliberately narrowing a generated method to `never`.
+  async deleteConsentRecords(): Promise<never> {
+    return ComplianceModuleService.refuse(
+      "consent_record",
+      "Deleting a consent removes the evidence that it was given or withdrawn. The §30.3 " +
+        "retention job erases a customer's history as one deliberate act with a recorded run; " +
+        "it is not the same operation as a stray delete from application code."
+    )
+  }
+
+  // @ts-expect-error — deliberately narrowing a generated method to `never`.
+  async updateInvoices(): Promise<never> {
+    return ComplianceModuleService.refuse(
+      "invoice",
+      "An issued tax document may not be edited (§30.4). Correct it by issuing a credit " +
+        "note against it and a fresh invoice — that is what the statute expects and it is " +
+        "what leaves the paper trail an assessment needs. `pdf_key` is the only column " +
+        "that arrives late, and the renderer writes the row after the PDF exists rather " +
+        "than editing one that already does."
+    )
+  }
+
+  // @ts-expect-error — deliberately narrowing a generated method to `never`.
+  async deleteInvoices(): Promise<never> {
+    return ComplianceModuleService.refuse(
+      "invoice",
+      "Deleting an invoice puts a gap in a statutory series, which to an assessing officer " +
+        "is an invoice issued and then suppressed — with the burden of proving otherwise on " +
+        "us (G7). Cancel a supply with a credit note instead."
     )
   }
 }

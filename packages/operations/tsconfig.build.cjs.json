@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.build.json",
+  "docs": "A second emit, in CommonJS, for the Medusa backend. Medusa v2 projects are CommonJS — `require()` of an ESM-only package is a hard error under Node16 resolution, reported as TS1479. The package ships both formats and lets the consumer's resolver pick. `verbatimModuleSyntax` is off here because it forbids emitting ESM syntax as CJS, which is precisely what this build does.",
+  "compilerOptions": {
+    "module": "CommonJS",
+    "moduleResolution": "Node10",
+    "verbatimModuleSyntax": false,
+    "outDir": "dist/cjs"
+  }
+}

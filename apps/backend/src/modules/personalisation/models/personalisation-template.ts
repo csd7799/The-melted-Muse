@@ -45,6 +45,48 @@ export const PersonalisationTemplate = model.define('personalisation_template', 
    */
   base_image_id: model.text().nullable(),
 
+  /* ── Where the print appears ON that photograph (§19, E4.5) ──────────────
+   *
+   * ─────────────────────────────────────────────────────────────────────────
+   * TWO COORDINATE SYSTEMS, AND THE SCHEMA ONLY HAD ONE
+   *
+   * The print specification below is a physical object measured in millimetres.
+   * `base_image_id` is a picture of that object, taken at some angle from some
+   * distance. Nothing derives one from the other — a candle's 60 × 40 mm label
+   * occupies the middle third of one photograph and the left quarter of the
+   * next, and that is a fact about the shoot rather than about the print.
+   *
+   * §19 requires the live preview to be composited over a **real product
+   * photograph**, so the missing fact has to be recorded. These four columns are
+   * it: the printable rectangle's box on the base image.
+   *
+   * PERCENTAGES, NOT PIXELS. The same values then hold at every rendered size
+   * and survive the photograph being re-exported at a different resolution —
+   * which §7.3 makes likely, since the masters are archived separately from the
+   * site and re-derived. A pixel offset silently becomes wrong the first time
+   * somebody re-crops the shot.
+   *
+   * NULLABLE, LIKE `base_image_id` AND FOR THE SAME REASON. The shoot and the
+   * template are prepared by different people at different times. A template
+   * without a placement simply has no preview; I6's physical-sample gate is what
+   * stops one reaching `published` unverified.
+   * ─────────────────────────────────────────────────────────────────────────
+   */
+  preview_left_pct: model.number().nullable(),
+  preview_top_pct: model.number().nullable(),
+  preview_width_pct: model.number().nullable(),
+  preview_height_pct: model.number().nullable(),
+
+  /**
+   * The printable rectangle's rotation on the photograph, degrees clockwise.
+   *
+   * A fact about the camera, not about the artwork — a label photographed a
+   * couple of degrees off square. It composes with each area's own
+   * `rotation_deg`, which is a design decision; `previewBoxFor` in
+   * `@tmm/personalisation-core` adds the two.
+   */
+  preview_rotation_deg: model.number().default(0),
+
   /**
    * D3 / G5 — the production artefact this template ultimately yields. Mirrors
    * `ARTEFACT_TYPES` in `@tmm/personalisation-core`.

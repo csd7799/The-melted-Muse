@@ -20,6 +20,13 @@ export {
 export { computeDeliveryPromise, deliveryCacheKey } from './promise.ts'
 
 export {
+  computeOrderPromise,
+  leadTimeClass,
+  type OrderLinePromise,
+  type OrderPromise,
+} from './order.ts'
+
+export {
   CAPABILITIES,
   DeliveryDataError,
   type Capability,

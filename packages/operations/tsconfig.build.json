@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "docs": "Emit configuration, separate from the typecheck configuration. The source imports siblings with an explicit `.ts` extension because that is what Node's native type stripping requires; `rewriteRelativeImportExtensions` turns those specifiers into `.js` on emit for consumers that cannot strip types — the Medusa backend compiles through SWC and will not transpile node_modules. The tests are excluded, which is also what keeps `lifecycle-parity.test.ts`'s reach into a sibling package out of the emitted build.",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "rewriteRelativeImportExtensions": true,
+    "outDir": "dist",
+    "rootDir": "src"
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.test.ts"]
+}

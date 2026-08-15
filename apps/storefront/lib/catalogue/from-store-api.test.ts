@@ -174,6 +174,45 @@ describe('headline price', () => {
   });
 });
 
+describe('the variant the delivery estimate asks about (E6)', () => {
+  it('carries the headline variant’s engine id, not the product id', () => {
+    /*
+     * `GET /store/delivery-estimate` takes a `variant_id` because the date turns
+     * on that variant's stock state — packed and dispatched, or made to order
+     * and scheduled against `production_capacity` (§21.4). A product id cannot
+     * answer that question.
+     */
+    const view = toProductView(
+      payload({ variants: [variant({ id: 'variant_abc', available: true })] }),
+    );
+    assert.equal(view.headlineVariantId, 'variant_abc');
+  });
+
+  it('follows the headline variant rather than the first one listed', () => {
+    // The price and the date must describe the SAME variant. Two different
+    // choices here is a page quoting one variant's price beside another's date.
+    const view = toProductView({
+      ...payload(),
+      variants: [
+        variant({ id: 'v_sold_out', available: false }),
+        variant({ id: 'v_buyable', available: true }),
+      ],
+    });
+    assert.equal(view.headlineVariantId, 'v_buyable');
+  });
+
+  it('is absent rather than empty when the payload carries no variants', () => {
+    /*
+     * Absent, so the zone declines to render rather than asking the backend
+     * about a variant that does not exist — which would 404 and read to the
+     * customer as an unserviceable pincode.
+     */
+    const view = toProductView(payload({ variants: [] }));
+    assert.equal(view.headlineVariantId, undefined);
+    assert.equal('headlineVariantId' in view, false);
+  });
+});
+
 describe('availability', () => {
   it('reports a personalisable product as made to order, whatever its stock says', () => {
     /*

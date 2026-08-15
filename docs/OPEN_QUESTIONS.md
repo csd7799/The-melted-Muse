@@ -440,7 +440,31 @@ most expensive failures" actually live. The table is scoped (`order_transition`,
 
 ---
 
-## OQ12 — Admin users have no role claim, so everyone is `staff` 🟡
+## OQ12 — Admin users have no role claim, so everyone is `staff` ✅ RESOLVED 2026-08-08
+
+**Resolved by E8** — [`e8-order-management-admin.md`](e8-order-management-admin.md). There is now a
+way to set the claim and a single place that reads it.
+
+- `apps/backend/src/lib/admin-roles.ts` is the **only** writer. Both doors — `POST
+  /admin/users/:id/role` (owner only) and `npm run role:grant --workspace @tmm/backend` — go through
+  it, so the `admin_role_granted` audit row §30.1 requires cannot be the thing the second copy forgot.
+- `apps/backend/src/lib/admin-guard.ts` is the only reader, and it draws a line the original default
+  did not: **absent is a downgrade, malformed is a refusal.** A claim that is missing (or an explicit
+  `null`, which is the same thing after one JSON round-trip) still resolves to `staff`, exactly as
+  below. A claim that is *present* and is not one of the four — `'superuser'`, `['owner']`, `42` — is
+  denied and the value recorded as presented, because a malformed claim must not inherit whatever
+  `staff` happens to hold.
+- The command-line path exists because `MANAGE_USERS_AND_ROLES` is owner-only, so the **first** owner
+  cannot be granted over HTTP. The alternative — an environment variable naming a bootstrap superuser
+  — is a permanent backdoor in the request path for a one-time need.
+
+**What the resolution did not cover, and is now OQ27:** a token already issued keeps its old claim
+until it expires, so §7's "sessions are revoked immediately on role removal" is not yet true.
+
+The original entry follows, because the default it describes is still the behaviour for an
+unclaimed account and the reasoning is still the reason.
+
+---
 
 **Where it bit:** `apps/backend/src/api/admin/orders/[id]/transition/route.ts` (`actorRoleOf`)
 
@@ -833,6 +857,366 @@ is blocked meanwhile — the zone renders the four dimensions that exist.
 
 ---
 
+## OQ25 — §14.4's upload pipeline runs in the backend, and §2 puts it in the worker tier 🟡
+
+**Where it bit:** `apps/backend/src/jobs/asset-pipeline.ts`, and the two stubs it displaces in
+`apps/workers/src/processors/registry.ts`
+
+§2 gives the worker tier "rendering, print artefact, messaging, index sync, reports, retention
+purge, outbox dispatch", and `apps/workers/src/jobs/names.ts` already declares `upload.scan` and
+`upload.moderate` as job names. E4.3 built §14.4's eight-step pipeline and drives it from a Medusa
+scheduled job in the backend instead.
+
+**The reason is concrete rather than a preference: `apps/workers` has no database access.** It is a
+queue, a policy table, payload contracts and a shutdown path — all real and all tested — and nothing
+that can read a `design_asset` row. Giving it one means:
+
+1. an ORM connection and a second consumer of the migration history;
+2. a decision about whether the worker owns Medusa modules directly or talks to the backend over
+   HTTP — which is the actual architectural question, and it applies to every other job in that
+   registry too.
+
+That is a design decision, not a side effect of shipping a pipeline.
+
+**This is the same trade as OQ15**, which deferred outbox dispatch for the same reason, and it has
+the same exit. `advanceAsset` takes narrow structural types — an object with `updateDesignAssets`,
+an object with `recordTransition`, and the four ports — rather than a `MedusaContainer`. When the
+worker tier gains persistence it moves unchanged, and its unit spec moves with it.
+
+**Contained meanwhile:** exactly one process drives the pipeline. The worker entries stay registered
+as stubs that name where the work actually happens, so nobody wires a second driver and has two
+processes claim the same assets — which would matter, because step 6 costs money per image.
+
+**Needed by:** whenever the worker tier gains persistence — likely alongside OQ15. **Cost:** nothing
+today; a move, not a rewrite.
+
+---
+
+## OQ26 — §36.1 asks for an exception queue and names none of its thresholds 🟡
+
+**Raised by:** [`e8-order-management-admin.md`](e8-order-management-admin.md)
+
+**Where it bit:** `packages/operations/src/exceptions.ts` (`DEFAULT_EXCEPTION_THRESHOLDS`),
+`packages/operations/src/proof-queue.ts` (`DEFAULT_PROOF_QUEUE_CONFIG`),
+`packages/operations/src/reports.ts` (`DEFAULT_CART_IDLE_HOURS`),
+`packages/operations/src/dashboard.ts` (`PENDING_EFFECTS_URGENT_AT`)
+
+E8's exception queue has to answer "how long is too long", and §36.1 does not say. Two of the numbers
+it needs *are* in the planning document — §37.3's three proof rounds and §43.3's chases at 24 and 72
+hours — and `lifecycle-parity.test.ts` asserts those against `@tmm/order-lifecycle` rather than
+restating them. Every other number is ours:
+
+| Number | Default | Why that one |
+|---|---|---|
+| Proof owed before it is late | 24h | One working day; the shortest window in which "we are behind" is still recoverable inside the promised date rather than after it |
+| Silence before the cut-off is due | 96h | A day past §43.3's second chase — the first moment silence is a decision rather than a delay |
+| `proof_approved` idle | 12h | The most expensive idle state in the system: the customer has done their part and the promise clock is running |
+| `in_production` idle | 72h | Longer than a run; a run that has not finished in three days has a problem or a missing QC record |
+| `ready_to_pack` idle | 12h | Half a working day |
+| `packed` idle | 24h | Packed and not handed over means it missed a dispatch cut-off (§36.1) |
+| `shipped` idle | 168h | A week with no delivery confirmation is a courier exception, not a slow parcel |
+| `paid` idle | 6h | The router runs on the transition, so any dwell at all is a symptom |
+| Unpaid reservation | 2h | Longer than the TTL sweeper's own window, so a row here means the sweeper did not run |
+| Cart idle before abandoned | 6h | A cart built in the morning and paid for at lunchtime is not abandoned; one built last night and never returned to is |
+| Queued effects before urgent | 20 | Above what a dispatcher tick leaves behind, below what a festive day produces |
+| Low stock | ≤ 5 units | A placeholder. §21.4's **per-variant reorder point is not modelled at all**, and one number across the catalogue is wrong for a candle that sells thirty a week and a hamper that sells two |
+
+**Why this is not merely "pick a number".** These are the thresholds that decide what the owner sees
+when they open the admin, and every one of them is wrong in a specific direction: too tight and the
+queue is permanently amber, which is a queue nobody sorts by; too loose and the first time it fires
+is after a customer has already complained.
+
+**Contained meanwhile:** every one is a named export with its reasoning at its definition, and every
+consumer takes them as an argument rather than reaching for a constant — so replacing them is
+configuration, not a code change. None of them is duplicated in a route handler or in the admin UI;
+`src/admin/lib/present.ts` states that rule and says why.
+
+**Needed by:** the first month of real trading, when the owner has an actual working rhythm to
+measure them against. **Cost to change:** one object.
+
+---
+
+## OQ27 — A role change does not revoke a session 🟠
+
+**Raised by:** [`e8-order-management-admin.md`](e8-order-management-admin.md)
+
+**Where it bit:** `apps/backend/src/lib/admin-roles.ts`, `apps/backend/src/api/admin/users/[id]/role/route.ts`
+
+`TECHNICAL_ARCHITECTURE.md` §7 says, of every one of the four identities, that "sessions are revoked
+immediately on password change or role removal". E8 delivers the role change; it does not deliver the
+revocation.
+
+Changing the claim changes what the **next** token carries. A JWT already in a browser keeps the old
+role until it expires — so demoting an account, or removing one, leaves a window in which the old
+privileges still work. For `owner` → anything, that window contains every capability in §8.
+
+**Why it was not closed here.** Both fixes are infrastructure decisions rather than code:
+
+1. a **denylist** — a store of revoked token ids checked on every admin request, which adds a
+   dependency on that store to the authentication path (and therefore a decision about what happens
+   when it is unavailable, which is the same fail-open/fail-closed argument OQ22 had to settle for
+   the rate limiter);
+2. **short-lived access tokens with a refresh check**, which is a change to how the engine's auth
+   module issues tokens rather than to anything in this repository.
+
+Picking one without the owner is picking an operational posture.
+
+**Contained meanwhile:** the grant response and the CLI output both **say so out loud** rather than
+implying immediacy, so nobody demotes an account and walks away believing it took effect. §30.1's
+second gate — Cloudflare Access in front of `/admin` — is the other half of the answer for a departing
+staff member, because removing them there ends the session regardless of the token.
+
+**Needed by:** before the first non-owner account exists in a deployed environment, which is the same
+gate `docs/secrets.md` puts on 2FA enforcement. **Cost:** the store, or the token policy.
+
+---
+
+## OQ28 — §43.3 reserves stock "with a TTL" and never says how long 🟠
+
+**Raised:** 2026-08-08, while building E7's checkout path.
+**Owner input needed.** Thirty minutes is this codebase's judgement, not the document's.
+
+§43.3's first row reserves stock at checkout "with a TTL that releases itself if payment never
+confirms", and §27.2 explains why: *"overselling during a festive rush is a customer-service
+disaster and a brand risk."* Neither states a duration.
+
+**Both ends of the trade are expensive, which is why this is 🟠 rather than 🟡:**
+
+| Too short | Too long |
+|---|---|
+| A customer switching to their banking app to approve a UPI mandate comes back to a released reservation and — if somebody else took the unit — an order that cannot be fulfilled **after they have paid**. That is a refund and an apology. | The last unit of a bestseller is unsellable for the length of the window because somebody opened the checkout page and closed the tab. During a festive evening, dozens are. |
+
+**The default, and the reasoning behind it** — `DEFAULT_TTL_POLICY` in
+[`packages/checkout/src/ttl.ts`](../packages/checkout/src/ttl.ts):
+
+- **30 minutes.** Chosen against the slowest legitimate path we can name: UPI intent on a phone,
+  where the customer leaves the browser for their banking app, fails a PIN, and retries.
+- **90 seconds of grace** before the sweeper acts. This is *not* slack in the TTL — it is a defence
+  against one specific race. A payment at T+29:58 produces a webhook that may land at T+30:03, after
+  expiry, and releasing on the stroke of the TTL releases the stock of a **paid** order. The webhook
+  still wins on its own merits (the sweeper only touches orders still in `pending_payment`), so the
+  grace is a second line of defence on the one race that sells a unit twice.
+
+**Nothing is hard-coded.** Both figures are one exported object, taken as an argument by
+`reservationExpiry`, `isReleasable` and `ordersDueForRelease`, and read by
+[`apps/backend/src/jobs/reservation-ttl-sweeper.ts`](../apps/backend/src/jobs/reservation-ttl-sweeper.ts).
+Changing them is an edit to one constant, and the sweep window moves with the reservation window
+automatically.
+
+**What would change the answer:** real UPI completion times from the first hundred orders. If the p95
+time from session open to `payment.captured` is under ten minutes, the window is generously long and
+could come down; if there is a long tail past thirty minutes, it costs paid orders and must go up.
+Worth measuring before the first festive week rather than after it.
+
+**Not a question:** COD gets **no** TTL at all, and that is settled rather than defaulted. A COD order
+is confirmed the moment it is placed, so there is no payment to wait for and nothing to time out;
+`reservationExpiry` returns `null` and a test asserts it.
+
+---
+
+## OQ40 — E5.2's auto-flag thresholds are four numbers §14.5 does not give 🟡
+
+**Raised:** 2026-08-08, while building E5.2. **Owner input needed.**
+
+§14.5 asks for "auto-flagging of borderline resolution / character count / contrast" and names not one
+threshold. Four numbers are therefore this codebase's judgement, each a named export in
+`packages/proofing/src/flags.ts` with its reasoning attached:
+
+| Constant | Default | Why that value |
+|---|---|---|
+| `RESOLUTION_BORDERLINE_FACTOR` | `1.15` | A file at exactly the required DPI has no margin for the 3–5% layout loses to rotation and scaling |
+| `CHARACTER_COUNT_BORDERLINE_RATIO` | `0.9` | The limit is set so the longest permitted string still sets legibly; at 90% of it §14.6's own reasoning starts to fail |
+| `CONTRAST_BORDERLINE_RATIO` / `CONTRAST_REFUSAL_RATIO` | `4.5` / `2.0` | **WCAG 2.2 ratios, borrowed deliberately.** WCAG is a *screen* standard: print has dot gain and no sub-pixel antialiasing, so borrowing it errs toward flagging things that would have printed acceptably — the correct direction for a check whose output is "a person should look" |
+| `MIN_EMBROIDERY_CAP_HEIGHT_MM` | `5` | The figure digitising suppliers state for satin stitch on a plush surface; below it the counters merge. Catching it here is what stops us **paying** to digitise artwork that cannot be stitched (D3) |
+
+**Why it is safe to default:** a flag is advisory unless it makes the file unprintable, and a wrong
+threshold costs a reviewer a glance. The one that is not merely advisory is the embroidery height,
+and it is blocking because the alternative is a supplier invoice for unusable work.
+
+**Needed by:** the first festive week, when the flag list is what decides where attention goes.
+**Cost to change:** four constants. Nothing persists a threshold — `proof.flags` stores the flags as
+taken, so re-tuning does not rewrite what a reviewer was warned about.
+
+---
+
+## OQ41 — How big is a review grid, and how long does an escalation have? 🟡
+
+**Raised:** 2026-08-08, while building E5.5 and E5.7. **Owner input needed.**
+
+§38.3 forces batch review into Phase 1 — *"one-at-a-time does not survive Diwali"* — and does not say
+how many proofs a person can usefully review at once. §37.3 says a fourth change request "escalates to
+a call" and does not say within what time.
+
+**Defaults in code:** `MAX_GRID_SIZE = 12` and `ESCALATION_SLA_HOURS = 24`.
+
+Twelve because a grid is only faster than a list while the eye compares neighbours, and past a dozen a
+reviewer is *scanning* — which is the failure batch was adopted to avoid. Twenty-four hours because an
+escalated order has already spent three rounds of the delivery promise, so every further hour comes out
+of production time rather than out of slack.
+
+**Both are owner-facing rather than technical.** The right way to settle the grid size is to watch one
+festive week and ask how many the owner actually compares before losing the thread.
+
+**Needed by:** S5. **Cost to change:** one constant each; both are parameters at every call site.
+
+---
+
+## OQ42 — §5.3 has no table for §37.3's "escalates to a call" 🟡
+
+**Raised:** 2026-08-08, while building E5.7.
+
+§37.3: *"Bounded: after three rounds it escalates **to a call** rather than a fourth proof."* §5.3 lists
+seven proofing tables and none of them can hold that. `@tmm/order-lifecycle`'s
+`guardProofRoundsRemaining` implements the *bound* correctly and, on its own, produces the outcome
+§43.3 was trying to avoid: the order stalls in `proof_sent` with a refusal code in the audit log,
+nobody picks it up, and **C1's cut-off cancels and refunds it** four days later.
+
+**Default in code:** a `proof_escalation` table — proof, order, rounds used, the customer's own words,
+`raised_at`, `due_at`, an owner and an outcome. Marked beyond-spec in the model's own header.
+
+**The distinction being drawn:** a refusal is a log line; a row with a deadline is *work*. That is the
+whole reason the table exists, and it is why `due_at` is not nullable.
+
+**Owner input needed on two things:** who owns the call, and whether the outcome may be a
+hand-produced fourth proof (which the machine would refuse) or only a cancellation by agreement.
+
+**Needed by:** S5. **Cost to change:** the table is additive; a ruling changes the `status` vocabulary.
+
+---
+
+## OQ43 — I6's publish gate is enforced twice, and the two copies are compared by nothing 🟠
+
+**Raised:** 2026-08-08, while building E5.11.
+
+§5.2 states the invariant as an absolute: a template *"**cannot** reach `published` without a row in
+`template_sample_verification`"*. An invariant stated only in application code is a promise, so
+`Migration20260808130000` enforces it with a trigger as well — and the interesting half is that a
+verification is bound to the **print specification it was taken against**, so editing the geometry
+voids it. Requiring *a* sample is trivially satisfiable and worth almost nothing.
+
+That binding is a fingerprint, and it is now computed in **two places**:
+
+- `printSpecFingerprint` in `packages/proofing/src/sample-gate.ts` — canonical JSON, sorted keys;
+- `tmm_template_spec_fingerprint(text)` in SQL — the same object, built by hand with
+  `jsonb_build_object` in the same sorted order.
+
+**They must produce byte-identical strings and nothing currently asserts that.** If they drift, the
+trigger and the application disagree about whether a sample is still valid — and the failure is silent
+in the dangerous direction: the route says "publish refused, take a new sample" while the trigger says
+nothing, or worse, the reverse.
+
+**What is needed:** an integration test in `apps/backend/integration-tests` that inserts a template
+with areas, computes the fingerprint both ways and asserts equality — including a one-decimal
+millimetre and a rotated area, which are the two places number formatting could differ.
+
+**Why it is 🟠 rather than 🟡:** every other gate in this system has one enforcement point or two that
+are compared by a test. This is the only one with two that are not.
+**Cost to fix:** one integration test. **Cost of not fixing:** a gate that looks doubly-enforced and is
+conditionally enforced.
+
+---
+
+## OQ44 — E5's CPU-bound jobs cannot run in the tier that owns them 🟠
+
+**Raised:** 2026-08-08, while building E5.2 and E5.3. Same trade as **OQ15** and **OQ34**, third
+occurrence.
+
+`JOB_NAMES.PROOF_RENDER` and `JOB_NAMES.ARTEFACT_GENERATE` are registered in `apps/workers` with real
+policies, real payload contracts and stub processors. They cannot be implemented there:
+
+- **The tier has no database.** `apps/workers/package.json` declares `bullmq` and `ioredis` and
+  nothing else. Both jobs must read a `proof` row, hash its frozen snapshot and write back a status, a
+  render key and a flag set.
+- **E5.2 also needs a rasteriser and an ICC engine** — `sharp`, or a headless renderer — which is a
+  second dependency decision and the one that actually gates the work.
+
+**What runs instead:** `E5.8`'s chase schedule, as `apps/backend/src/jobs/proof-chase.ts`, on the
+precedent OQ15 set for the outbox and OQ34 set for the asset pipeline. It decides and records; the
+*send* stays registered in the worker tier for when `MESSAGING_SEND` exists.
+
+**Why this is now worth deciding rather than deferring again:** three separate pieces of work have hit
+the same wall. The question is no longer "should this job move" but "does the worker tier get a data
+layer at all, or does it become a pure queue consumer that calls the backend over HTTP". That is a
+design decision, and doing it once is much cheaper than the fourth occurrence.
+
+**Cost to change:** `advanceAsset` and the E5 decision functions all take narrow structural types
+rather than a Medusa container, so the processors relocate unchanged once the tier can read a row.
+
+---
+
+## OQ45 — The batch review endpoint cannot rank by the rule that governs the queue 🟡
+
+**Raised:** 2026-08-08, while building E5.5.
+
+§38.3's ordering rule is *work the order whose promise is closest to breaking*, and it lives in
+`@tmm/operations` because ranking needs the **order** rows — the promised dispatch date above all.
+`GET /admin/proofs/batch` has `proof` rows: it can group them for comparability (`buildGrids` keys on
+template and round) and it cannot rank them by a date it cannot see.
+
+**Default in code:** the endpoint returns grids in render-time order and **says so in the response**
+(`ordering: 'render_time_ascending'`, plus a note pointing at `/admin/proofs/queue`). Ranking on
+`generated_at` and calling it done was the alternative, and it was rejected for a specific reason: it
+would *look* like §38.3 being applied while doing something else, which is worse than not applying it.
+
+**The fix is a screen concern, not a rule concern:** the review UI calls both endpoints and intersects
+— the ranked order from one, the grid grouping from the other. Worth settling before the UI is built,
+because the alternative shape is a cross-module read on the hot path of a festive-week screen.
+
+**Needed by:** the E5.5 admin screen. **Cost to change:** one join, or one extra fetch in the UI.
+
+---
+
+## OQ46 — The artefact download route logs the access and cannot yet sign the URL 🟡
+
+**Raised:** 2026-08-08, while building E5.9.
+
+`POST /admin/artefacts/:id/download` does the part §27.3 actually requires — it checks
+`DOWNLOAD_PRODUCTION_ARTEFACT`, refuses a superseded version unless asked for deliberately, refuses an
+unaccepted digitised file, and **writes the `artefact_download` row before returning anything**. Two
+things are stubbed and both are stated in the route rather than left to be found:
+
+1. **It returns the storage key, not a signed URL.** Signing needs the storage client that
+   `upload-signer.ts` holds for writes. One call away; not written blind.
+2. **`orderClosed` is always passed `false`.** The pure function has the guard — artwork for a
+   cancelled order is not ours to hand out — and this call site never triggers it, because the order
+   read it needs crosses a module boundary this route does not yet make. **A guard present in the
+   decision function and always passed the passing value is a guard that looks enforced and is not**,
+   which is why this is recorded rather than quietly omitted.
+
+**Needed by:** the first real production run. **Cost to fix:** the signer call, and one order read.
+
+---
+
+## OQ47 — §11.2's mood collections are Phase 2, so the homepage links at a page that disclaims itself 🟡
+
+**Raised:** 2026-08-08, while building E3's homepage.
+
+§10.1's section 5 is *"shop by mood or scent. Calming, cosy, fresh, romantic. Serves the self-buyer,
+who browses by feeling rather than by need."* Every other entry grid on the site points at a real
+page with its own copy. This one cannot.
+
+§11.2's three mood rows — **Self-care edit**, **Cosy & warm**, **Fresh & light** — are all Phase 2,
+and none maps one-to-one onto a §21.2 value: "Cosy & warm" is `mood ∈ {warm, gourmand, woody}`. So
+there is no `/collections/warm` to link to, and inventing one would be creating a merchandising
+decision from a homepage tile — §21.2 is explicit that adding a value "creates a facet, a potential
+landing page and an email segment".
+
+**Default in code:** the tiles link to `/shop?mood=warm`. It works, and §25.1 canonicalises a
+filtered view to its base page, so the homepage is spending eleven internal links on pages that
+declare themselves duplicates of `/shop`. That is a real SEO cost on the site's highest-authority
+page, paid to avoid inventing collections nobody decided to create.
+
+**The question is a merchandising one, not an engineering one:** publish §11.2's three mood
+collections in Phase 1 — each is "a curated selection of products that already exist, plus a
+photograph and a paragraph" (§11) — or accept the canonical loss until Phase 2. If the answer is
+publish, the tiles become three rather than seven, which is also the more honest grid: §11.2 grouped
+those values deliberately, and seven single-value tiles is our schema showing through.
+
+**Needed by:** launch, because it is the homepage. **Cost to change:** one constant in
+`app/(marketing)/page.tsx`, plus three collection rows.
+
+---
+
 ## Change log
 
 | Date | Change |
@@ -859,3 +1243,18 @@ is blocked meanwhile — the zone renders the four dimensions that exist.
 | 2026-07-29 | **OQ18 resolved** — keep `sale`; no migration, so no permanent split in the ledger's history. The cost of reopening rises with every order. |
 | 2026-07-29 | **OQ20 deferred to E7** — the refusal-by-default stands, so nothing can leak while no cap is configured. |
 | 2026-07-29 | **OQ24 raised** while wiring the PDP to the real catalogue (E3) — §12.1's tag zone asks for rooms and seasons; §21.2's closed vocabulary has neither, so the first draft shipped two groups no product could carry. |
+| 2026-08-07 | **OQ25 raised** while building §14.4's eight-step upload pipeline (E4.3, E4.4/I5) — the pipeline runs as a backend scheduled job because `apps/workers` has no database access; §2 puts it in the worker tier. Same trade as OQ15, same exit. **OQ23 is now load-bearing rather than theoretical**: HEIC uploads reach step 7 and halt there with a customer-facing remedy, so the codec and the licensing answer are what stand between an iPhone photograph and a printable file. |
+| 2026-08-08 | **E4.5 found a gap in §28.2 rather than an open question** — `personalisation_template` had a `base_image_id` and a print specification in millimetres, and nothing saying *where on that photograph the print appears*. Two coordinate systems, no arithmetic between them: it is a fact about the shoot. Closed by five placement columns and a CHECK that refuses a partial measurement. Recorded here because the next template someone builds needs the measurement taken, and nothing in the schema previously asked for it. See [`e4-personalisation-studio.md`](e4-personalisation-studio.md) §3. |
+| 2026-08-08 | **OQ12 resolved** by E8 — `admin-roles.ts` is the single writer of the role claim, reachable from an owner-only route and from a CLI script for the bootstrap; `admin-guard.ts` is the single reader and now distinguishes an absent claim (downgrade to `staff`) from a malformed one (refuse, and record what was presented). |
+| 2026-08-08 | **OQ26 raised** while building E8's exception and proofing queues — §36.1 asks for the queue and names none of its thresholds, so twelve numbers are this codebase's judgement rather than the document's. Every one is a named export with its reasoning, and every consumer takes it as an argument. |
+| 2026-08-08 | **OQ27 raised** by OQ12's resolution — granting a role now works, but §7's "sessions are revoked immediately on role removal" does not: a token already issued keeps its old claim until it expires. Both fixes are infrastructure decisions, so the grant response says so out loud rather than implying immediacy. |
+| 2026-08-08 | **OQ28 raised** while building E7's checkout path — §43.3 reserves stock "with a TTL" and states no duration, so 30 minutes plus 90 seconds of release grace is this codebase's judgement. Both figures live in one exported policy object that every consumer takes as an argument, and the answer that would settle it is measured rather than argued: p95 time from session open to `payment.captured` over the first hundred orders. |
+| 2026-08-08 | **OQ40–OQ46 raised by E5** (proofing and production). Two are worth reading before the others: **OQ43** — I6's publish gate is now enforced in application code *and* in a Postgres trigger, and the fingerprint the two compare is computed twice with nothing asserting they agree; and **OQ44** — E5.2 and E5.3 join the outbox (OQ15) and the asset pipeline (OQ34) as work that cannot run in the tier that owns it, which makes "does `apps/workers` get a data layer" a decision worth taking once rather than a fourth time. The rest are numbers the planning document does not give: four auto-flag thresholds (OQ40), the grid size and escalation SLA (OQ41), a table §5.3 has no row for (OQ42), and two stubs stated out loud in the download route (OQ46). |
+| 2026-08-08 | **OQ20 still not closed**, and now visibly blocking: E7's refund path is built as far as `buildCreditNote` (pure, tested) and stops there, because §8's manager refund cap has no figure and `@tmm/rbac` refuses rather than treating an unset cap as unlimited. Nothing can leak, and nothing can be refunded. The three sub-questions — per refund or per order; whether owner approval may exceed it; fixed amount or share of order value — are owed before the first refund is issuable, which is now a launch dependency rather than a tidy-up. |
+| 2026-08-08 | **E3 landed the storefront's remaining pages, and found a duplicated rule rather than an open question.** E3 and E9 built a redirect resolver each — one in the storefront, one in `packages/seo/src/redirects.ts` — sitting on opposite sides of one table: the admin validates a rule at write time with `assertStorable`, the middleware serves it at read time, and different loop detection means the admin can store a rule the middleware refuses to follow. Consolidated onto the package (better rules: it takes the *weakest* status in a chain, so collapsing `301 → 302` never makes a reversible decision irreversible), with `withQuery` and case-insensitive matching folded in and the migration's `to_path` CHECK narrowed to agree with `assertStorable`. **OQ47 raised** by the same epic: §11.2's mood collections are Phase 2, so the homepage's mood tiles point at a filtered `/shop` that canonicalises away from itself. See [`e3-storefront-pages.md`](e3-storefront-pages.md) §4 and §9. |
+| 2026-08-08 | **E9-E11 landed and raised no new numbered question, which is worth stating rather than assuming.** Three things it did do: **(1)** `search-index-sync` and `search-index-reconcile` join the outbox (**OQ15**), the asset pipeline (**OQ34**) and E5.2/E5.3 (**OQ44**) as the *fifth* subsystem running in the backend because `apps/workers` has no data layer - the worker registry now names its owner instead of carrying a stub, and "does the worker tier get persistence" is a decision deferred five times rather than four. **(2)** Section 23.2's frequency cap gives an example and no ceiling, so **two messages per seven days** is this codebase's judgement, stated beside the constant: it is the smallest value honouring *"three triggers in a week send one message, not three"* without inventing a stricter rule than the document states, and it wants a real week of traffic behind it. **(3)** E10 and E3 both built policy pages - a CMS-backed `/policies/{slug}` and the in-repo five - and the CMS route was **deleted** rather than kept, because `lib/content/policies.ts` argues the in-repo case better: the set is fixed, a test asserts which five, and those URLs are quoted in disputes and in Razorpay's onboarding. `content_document` now serves editorial content only, with no storefront consumer until the journal in Phase 2. See [`e9-e11-discovery-content-messaging.md`](e9-e11-discovery-content-messaging.md). |
+| 2026-08-08 | **D15 deferred WhatsApp out of Phase 1**, and it closed no open question while changing the weight of one. **OQ3 — the chase cut-off hour — now matters more than when it was raised:** with a single automated channel, the 96h scheduler default is the entire margin between a proof email that went unread and a C1 cancel-and-refund, and nothing measures whether the first attempt arrived. The deferral was cheap only because §23.1, R4's mitigation and ADR 0002 had each already refused to let WhatsApp be load-bearing, and because **D6** put the proof link outside auth — the same signed token works in an email. **Risk R14 opened** in its place: email deliverability moved from E12 hygiene to E11 launch-critical. See [`d15-whatsapp-deferred.md`](d15-whatsapp-deferred.md). |
+| 2026-08-08 | **Supabase evaluated as a backend platform and deferred** ([ADR 0005](adr/0005-supabase-evaluated.md)) — raised by the owner, and the framing needed correcting before the question could be answered: Supabase is not a commerce engine, Medusa already is, so the real question was Postgres and storage beneath it. **The check it turned on was run: Neon has no India region and has announced none.** That makes ADR 0003's two accepted costs — ~40–60ms of latency and Singapore residency — **structural rather than temporary**, because no region change on the current provider resolves them. One consequence is owed now rather than at the revisit trigger: §9.2's privacy policy must be written for **Singapore**, and §30.3's upload class — photographs frequently of children — is the part of it a reader will actually scrutinise. |
+| 2026-08-15 | **The five procurement blockers were collected onto one page** ([`procurement.md`](procurement.md)) and **no question was closed by it** — G11, I5, **OQ23** and R14 gained an owner, a lead time and a *done looks like* each, which is not the same as an answer. Three things were learned in the collecting, and every one was a correction to something the repository already said. **(1) E4's "four unbound adapters" over-counted the decisions.** Only three wait on an approval; `tmm_object_store` does not, because minio has stood in for S3 locally since E0.9 *with the real signing path intact*, and Cloudflare R2 is already the named production provider — so storage is an adapter to write rather than a meeting to hold. The ports are still four and still unbound; what changed is who is blocked. **(2) [`launch-checklist.md`](launch-checklist.md)'s third calendar dependency — email warm-up — claimed to be tracked in [`owner-track.md`](owner-track.md) and never was.** That page carries what the owner books, shoots, writes or buys, and a DNS record is none of those; it is **P2.5** now. **(3) OQ23 has two exits and only one of them is a purchase** — settle the HEVC licence and install the codec, *or* accept the step-7 halt and write the customer-facing remedy. The engineering is small either way, which means what has been outstanding since 2026-07-29 is the ruling and not the work. Four of the five items have no owner recorded anywhere in this repository; the register proposes one for each and marks every proposal unruled, because an unmarked name in an owner column is indistinguishable from a decision somebody took. |
+| 2026-08-15 | **The evidence layer for §32.1 landed, and it found a defect in a runbook rather than in code** ([`e12-evidence-layer.md`](e12-evidence-layer.md)). Three procedures named a ledger reconciliation as a pass condition — including a **go/no-go on a destructive restore** — and delegated it to each other until the chain terminated in prose. **The prose was wrong.** `database-restore.md` §3.3 asked whether the ledger sum "matches on-hand", which reads as `ledger == stocked_quantity`; **OQ18** ledgers a reservation immediately as `sale`, so the ledger tracks *available* and the correct identity is `ledger == stocked − reserved`. Under the old wording a healthy database fails its restore gate the moment one cart is open. **No question was closed and none was raised.** What changed is that OQ18 now has a second consumer with a test suite pinning its consequence, so reversing it — a distinct `reservation_created` reason — costs the module and its 24 tests on top of the migration and the permanent split in ledger history already recorded there. |
+| 2026-08-15 | **S3 was run end to end, and the sprint goal holds** ([`e6-delivery-promise.md`](e6-delivery-promise.md) §7). It was chosen because it was the cheapest goal in the plan — a database and nothing else, no vendor and no procurement — and it turned out to be the most informative. **Seven defects surfaced in the first hour of a real environment, four of them fatal, and not one was a delivery-promise bug.** The one worth reading first: Medusa keys **one** `mikro_orm_migrations` table on the migration class name with no module column, five module migrations shared two timestamps, and **ten tables across catalogue, proofing and logistics were never created while `db:migrate` printed `Migrations completed` and exited 0**. Most of E5 and half of E11, absent from a database that reported success. Two more were claims this repository already made: E3 described its duplicated redirect resolver as sitting *"on opposite sides of one table"* and there were **two** tables; and E7's R7 gate — *"a request-body price is refused, not ignored"*, marked ✅ — had **never executed**, because every custom cart route was shadowed by a core Medusa route over one parameter name, silently, with Medusa's own validator producing a similar-looking rejection. **OQ48–OQ50 raised**: where a redirect's usage counter lives now that the duplicate table is gone; whether `manage_inventory: false` is this catalogue's model for made-to-order (the delivery route says yes, the seed says no, and both ship); and how a custom store route is stopped from being shadowed by a core one, which wants a test rather than a note. |

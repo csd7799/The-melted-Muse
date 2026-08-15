@@ -60,6 +60,8 @@ argument.
 | `JWT_SECRET` | backend | **Secret** | Must differ from `COOKIE_SECRET` — a shared value means a leaked cookie key also forges tokens |
 | `COOKIE_SECRET` | backend | **Secret** | " |
 | `AUTH_MFA_ENCRYPTION_KEY` | backend | **Secret** | Encrypts stored TOTP seeds. See *2FA* below |
+| `PROOF_TOKEN_SECRET` | backend | **Secret** | **E5.6.** HMAC key behind every proof approval link. Read in exactly one place — `ProofingModuleService.digestFor` — which refuses rather than falling back to an unkeyed hash if it is absent or under 32 characters. This is the only credential in the system that stands between a guessed URL and an approved order: the proof endpoints are deliberately unauthenticated (D6), so there is no session behind it. Rotating it invalidates every link already in a customer's inbox, which under D15 means every outstanding proof — so rotate by re-sending, not by editing |
+| `PROOF_CUT_OFF_HOURS` | backend | Config | **C1's cut-off, and an owner input (OQ3).** Defaults to 96h. Not a secret and still worth listing: it decides when an unanswered order is cancelled and refunded. `buildChaseSchedule` refuses a value at or below the last chase, so a typo cannot wedge orders in `proof_sent` — but it can shorten a customer's window, which is a business decision made by editing an environment variable |
 | `STORE_CORS`, `ADMIN_CORS`, `AUTH_CORS` | backend | Config | Not secret, but a mistake here is a permission grant |
 | `MEDUSA_ADMIN_ONBOARDING_TYPE` | backend | Config | Local convenience only |
 | `TMM_BASE_URL`, `E0_10_EMAIL`, `E0_10_PASSWORD` | backend | Config | E0.10 harness; defaults work locally |
@@ -82,9 +84,10 @@ to be documented the moment anything reads it.
 
 | Vendor | Sprint | What is held | Note |
 |---|---|---|---|
-| Razorpay | S4 (E7) | Key id, key secret, **webhook signing secret** | The signing secret is the one that matters: §43.4 makes an unverified webhook not a payment event, and `guardPaymentSignatureVerified` already refuses without it |
+| Razorpay | S4 (E7) | Key id, key secret, **webhook signing secret** | **Account exists (owner, 2026-08-07)** — KYC lead time is off the critical path. The signing secret is still the one that matters: §43.4 makes an unverified webhook not a payment event, and `guardPaymentSignatureVerified` already refuses without it. An account without that secret is not an integration |
 | Shiprocket | S5 (E9) | API credentials | Sandbox in every non-production environment (§17.1) |
-| WhatsApp BSP | S3 (E5) | API token, template ids | E0.12 templates are already drafted and awaiting approval |
+| ~~WhatsApp BSP~~ | ~~S3 (E5)~~ | ~~API token, template ids~~ | **Not provisioned — deferred out of Phase 1 by D15.** No WhatsApp secret exists in any environment, and nothing reads one. Reinstating means an account, submission and BSP approval before a token exists at all |
+| Resend (email) | S4 (E11) | API key, **sending-domain DNS: SPF, DKIM, DMARC** | **Promoted to launch-critical by D15** — with WhatsApp deferred this is the only automated channel, and the proof loop rides on it (risk R14). The DNS records are not secrets but they gate delivery, so they are tracked here with the key |
 | Cloudflare R2 | S2 (E4) | Access key, secret, bucket names | Separate private buckets; uploads served from a storage domain, never the application origin (§30.1) |
 | Sanity | S2 (E3) | Project id, dataset, read token | |
 | Meilisearch | S3 | Host, admin key, **search key** | The search key is public by design; the admin key never reaches a browser |
@@ -129,10 +132,66 @@ somewhere the same incident cannot destroy.
 §30.1 also puts **Cloudflare Access in front of `/admin`** as a second, network-layer gate, so a
 credential leak alone is insufficient.
 
-**Status: not enforced.** No admin account exists in a deployed environment yet, because no deployed
-environment exists yet (E0.9). Enforcement has to be switched on *before* the first non-owner account
-is created — retrofitting 2FA onto accounts already in use means a coordinated enrolment across
-everyone at once, which is how it gets postponed indefinitely.
+### The enforcement point exists — E8
+
+`apps/backend/src/lib/admin-guard.ts` refuses any custom admin route whose identity does not carry a
+verified second factor. Three properties are worth stating, because each is a decision:
+
+- **It is checked before the capability.** A single-factor session is told it is single-factor
+  whatever it was asking for. Telling it "you may not do that" instead sends an admin looking for a
+  permissions problem they do not have.
+- **The absence of the claim is a refusal, not a pass.** That is the whole value of enforcing it here
+  rather than trusting the login screen: a token minted by a path that skipped the second factor is
+  exactly the token this check exists to stop, and treating "no marker" as "probably fine" lets it
+  through. Only a literal `true` satisfies it — a provider writing the string `"false"` would
+  otherwise pass, because every non-empty string is truthy.
+- **`ADMIN_2FA_ENFORCED` defaults to on in production and off elsewhere.** Unset is not "off". The
+  asymmetry is the one `src/api/middlewares.ts` already applies to the rate limiter, and for the same
+  reason: a developer with no identity provider issuing MFA claims should get a working admin, and a
+  deployed instance silently accepting single-factor sessions because one variable was never set is
+  the failure this section exists to prevent.
+
+### Still owner-owned: making the claim true
+
+The guard reads `app_metadata.mfa_verified`. **Wiring the auth provider to set it once TOTP has been
+verified is configuration, not code**, and it belongs with the same provisioning work as the secret
+manager itself. Until it is done, setting `ADMIN_2FA_ENFORCED=true` locks the custom admin routes for
+everybody — which is the correct direction to fail, and is why the flag exists rather than a hard-coded
+constant.
+
+**Status: enforced in code, not yet satisfiable in any environment.** No admin account exists in a
+deployed environment yet, because no deployed environment exists yet (E0.9). Enforcement has to be
+switched on *before* the first non-owner account is created — retrofitting 2FA onto accounts already in
+use means a coordinated enrolment across everyone at once, which is how it gets postponed indefinitely.
+
+---
+
+## Roles
+
+§30.1's four roles — `owner`, `manager`, `staff`, `production` — live on the identity as a claim
+(`DECISIONS.md` D6), and E8 gives them a writer:
+
+```bash
+npm run role:grant --workspace @tmm/backend -- --list
+npm run role:grant --workspace @tmm/backend -- --email owner@themeltedmuse.com --role owner
+```
+
+`POST /admin/users/:id/role` does the same thing from the admin, owner only. Both go through
+`apps/backend/src/lib/admin-roles.ts`, so the `admin_role_granted` audit row §30.1 requires cannot be
+the thing a second copy forgot.
+
+**The script exists because of the bootstrap.** `MANAGE_USERS_AND_ROLES` is granted to `owner` alone —
+that is the row holding §8's whole table up — which means the *first* owner cannot be granted over
+HTTP. The alternative was an environment variable naming a bootstrap superuser: a permanent backdoor
+in the request path, for a one-time need, still there in year three. Deploy credentials are a better
+proxy for "is allowed to do this", and they leave the same audit row.
+
+**A user must have signed in at least once** before a role can be granted: the claim lives on the auth
+identity, and the identity is created by the first sign-in.
+
+**What a grant does not yet do is end an existing session** — see `docs/OPEN_QUESTIONS.md` **OQ27**.
+Cloudflare Access is the other half of that answer for a departing staff member, because removing them
+there ends the session regardless of the token.
 
 ---
 
@@ -140,5 +199,13 @@ everyone at once, which is how it gets postponed indefinitely.
 
 - [`packages/rbac/`](../packages/rbac/) — what each role may do once authenticated (§8, D12)
 - [`DECISIONS.md`](../DECISIONS.md) D12 — the RBAC ruling
-- [`docs/OPEN_QUESTIONS.md`](OPEN_QUESTIONS.md) OQ12 — admin users carry no role claim yet, so
-  everyone resolves to `staff`
+- [`apps/backend/src/lib/admin-guard.ts`](../apps/backend/src/lib/admin-guard.ts) — where the claim
+  and the second factor are read, and every denial audited (§8, §30.1)
+- [`apps/backend/src/lib/admin-roles.ts`](../apps/backend/src/lib/admin-roles.ts) — the single writer
+  of the role claim
+- [`docs/OPEN_QUESTIONS.md`](OPEN_QUESTIONS.md) OQ12 — resolved by E8; an account with no claim still
+  resolves to `staff`, and a malformed one is now refused rather than downgraded
+- [`docs/OPEN_QUESTIONS.md`](OPEN_QUESTIONS.md) OQ27 — a role change does not yet revoke an open
+  session
+- [`docs/e8-order-management-admin.md`](e8-order-management-admin.md) — the record of the work that
+  built both, including what has never been run

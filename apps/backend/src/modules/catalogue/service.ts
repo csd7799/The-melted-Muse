@@ -12,6 +12,7 @@ import { BundleComponent } from './models/bundle-component'
 import { CollectionRule } from './models/collection-rule'
 import { ProductShot } from './models/product-shot'
 import { ProductTag } from './models/product-tag'
+import { Redirect } from './models/redirect'
 import { StockReservation } from './models/stock-reservation'
 
 /**
@@ -72,6 +73,7 @@ class CatalogueModuleService extends MedusaService({
   Bundle,
   BundleComponent,
   StockReservation,
+  Redirect,
 }) {
   /**
    * ───────────────────────────────────────────────────────────────────────────
@@ -280,6 +282,64 @@ class CatalogueModuleService extends MedusaService({
       variant_id: reservation.variant_id,
       quantity: reservation.quantity,
     }))
+  }
+
+  /**
+   * Move a set of holds from a checkout id onto the order id they became.
+   *
+   * ───────────────────────────────────────────────────────────────────────────
+   * WHY THIS EXISTS AT ALL
+   *
+   * §11.1 reserves stock **before** the order is created, and the ordering is
+   * deliberate: the reverse creates an order for a cart whose stock has already
+   * gone, which then has to be cancelled and refunded if the customer pays in the
+   * meantime. Reserving first turns an oversell into a clean 409 with nothing
+   * written.
+   *
+   * The cost is that the hold needs an owner id before the order has one, so
+   * `POST /store/checkout` mints a `chk_…` id and reserves against that. This
+   * method is the second half: once `createOrderWorkflow` has returned a real
+   * order id, the holds are re-pointed onto it, so every later reader — the TTL
+   * sweeper, the cancellation path, §18's nightly reconciliation — finds them by
+   * the only id it has.
+   *
+   * The alternative would be for all of those readers to know about checkout ids
+   * and join through order metadata. One update here is cheaper than that
+   * knowledge spread across four call sites.
+   * ───────────────────────────────────────────────────────────────────────────
+   *
+   * Only `held` rows move. A row already `released` (the TTL fired mid-checkout)
+   * or `consumed` (impossible this early, but the filter costs nothing) belongs to
+   * a history that has closed, and rewriting its owner would make that history say
+   * something that did not happen.
+   *
+   * **The ledger rows are deliberately NOT rewritten.** `stock_ledger` is
+   * append-only at the database level, and its `reference_id` for these movements
+   * is the checkout id — which is correct: that *is* what the movement referred to
+   * when it happened. Reconciliation joins through this table, and the pair of ids
+   * is recoverable from the order's own metadata.
+   */
+  @InjectTransactionManager()
+  async reassignReservations(
+    input: { readonly from: string; readonly to: string },
+    @MedusaContext() sharedContext: Context = {},
+  ): Promise<number> {
+    if (input.from === input.to) return 0
+
+    const held = await this.listStockReservations(
+      { order_id: input.from, state: 'held' },
+      {},
+      sharedContext,
+    )
+
+    if (held.length === 0) return 0
+
+    await this.updateStockReservations(
+      held.map((reservation) => ({ id: reservation.id, order_id: input.to })),
+      sharedContext,
+    )
+
+    return held.length
   }
 
   /**

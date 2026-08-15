@@ -26,7 +26,8 @@ produces a personalised item the customer has not confirmed.
 ## Consequences
 
 - `order-state`: `awaiting_proof` gains a timed edge to `cancelled_no_response`. It is a guarded transition like any other — no screen writes the column.
-- The chase sequence before the cut-off must be real, because the outcome is now destructive: proof sent → reminder → final notice → cancel. Email is the guaranteed channel; WhatsApp is additive and must never be the only attempt (risk R4).
+- The chase sequence before the cut-off must be real, because the outcome is now destructive: proof sent → reminder → final notice → cancel. Email is the guaranteed channel; WhatsApp was additive and was never permitted to be the only attempt (risk R4).
+  - **Amended 2026-08-07 by D15:** WhatsApp is deferred out of Phase 1, so **email is the only automated attempt**. This ADR's logic is unchanged — the additive channel was never load-bearing — but its margin for error is gone. Both chases remain mandatory (`REQUIRED_CHASE_ATTEMPTS = 2`), and an authenticated, warmed sending domain becomes a precondition of this decision rather than a detail of it: a proof that lands in spam now produces a cancellation and a refund with the customer never having seen it. Tracked as risk **R14**.
 - A refund path is required on this edge, which means the compliance module's credit-note mechanism is needed in Phase 1, not Phase 2.
 - A policy page must state this in the customer's words before launch. §6.6's microcopy tone applies.
 - Carries no liability for a misspelled gift on a product that cannot be resold.

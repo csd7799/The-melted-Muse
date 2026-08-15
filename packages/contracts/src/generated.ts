@@ -51,6 +51,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/store/uploads/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report that a direct-to-storage upload has finished
+         * @description Starts steps 2–8 of §14.4's pipeline. The browser PUTs straight to object storage, so
+         *     the API never observes the upload completing — this is the signal.
+         *
+         *     **It is a hint, not evidence.** Step 1 confirms the object with the store itself, and a
+         *     scheduled drainer picks up any asset whose `/complete` never arrived. A call for a file
+         *     that never landed costs a HEAD and a retry.
+         *
+         *     `202`, not `200`: the work is accepted, not done. Poll `/store/uploads/{id}/status`.
+         */
+        post: operations["completeUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store/uploads/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Progress through §14.4's eight-step pipeline
+         * @description Polled by the studio while the customer waits. `steps_completed` / `steps_total` drive a
+         *     determinate progress bar — uploads on a slow mobile connection take long enough that
+         *     "is this stuck?" is a real question.
+         *
+         *     Deliberately narrow. It never returns storage keys, the scanner's signature name, or the
+         *     moderation status: `flagged` is a note for the staff member in the proofing queue
+         *     (§30.4), it is often wrong, and showing it to the customer would accuse them of
+         *     something on a classifier's guess with no reason given and no appeal.
+         *
+         *     `Cache-Control: no-store` — a cached `processing` is a studio that never notices the
+         *     upload finished.
+         */
+        get: operations["getUploadStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store/personalisation/studio/{handle}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything the personalisation studio needs, in one request
+         * @description The studio is reached from the PDP by a plain link — it must never enter the PDP bundle
+         *     (E4.9, risk R8) — so it is always a cold navigation. Three sequential round trips for the
+         *     product, the template and the photograph is three chances to show an empty frame during
+         *     the interaction §19 calls the one that sells the product.
+         *
+         *     **The template returned here is the object the server re-validates against** (improvement
+         *     I3). `toDomain` is the only row→domain mapping in the system, and this serialises that
+         *     object — so the constraints the browser enforces as the customer types are the same ones
+         *     `/validate` applies afterwards and `/designs` applies again before it writes (§27.2).
+         *
+         *     A product with no **published** template is a `404`, not an empty studio: a template must
+         *     pass its physical-sample gate first (I6, §14.3), and a studio rendered against a draft is
+         *     ten minutes of a customer's effort that will be refused on save.
+         *
+         *     **No total price.** Each area carries its own `price_delta_minor`, which §12.1 requires be
+         *     visible before the customer commits. The sum is computed server-side on add-to-cart and
+         *     again at checkout (§27.2, risk R7) — a total here is a number a client could cache and
+         *     then submit.
+         */
+        get: operations["getStudio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/store/personalisation/validate": {
         parameters: {
             query?: never;
@@ -97,7 +191,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/store/carts/{cartId}/line-items": {
+    "/store/carts/{id}/line-items": {
         parameters: {
             query?: never;
             header?: never;
@@ -150,6 +244,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/store/checkout/recover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recover the cart behind a failed payment
+         * @description §18.2's promise, kept: **the cart and the personalisation are never lost.** A UPI mandate
+         *     that timed out or a bank page that failed leaves a cart in which nothing is wrong, and
+         *     making the customer rebuild a personalised design is how a recoverable failure becomes a
+         *     lost sale.
+         *
+         *     Returns the **cart**, not the order. The order stays in `payment_failed` — it is the record
+         *     of what happened, and §43.3 defines no path back out of that state. The cart still holds
+         *     every line and every `design_id`, so checking out again produces a new order.
+         *
+         *     Outside authentication (D6), for the same reason the proof link is: it arrives by email on a
+         *     phone the customer may never have logged in on. The token is the credential — 256 bits,
+         *     single-purpose, expiring, stored only as a SHA-256 hash.
+         *
+         *     **POST rather than GET, deliberately.** It consumes the token. A GET would be spent by an
+         *     email client's link prefetcher or a corporate scanner before the customer ever clicked it,
+         *     and the failure would be silent and unreproducible.
+         */
+        post: operations["recoverCheckout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/hooks/razorpay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Razorpay payment events — the only thing that pays for an order
+         * @description §11.1 step 3: *"Fulfilment is triggered by the verified server-side webhook or a
+         *     server-to-server status check — **never** by a browser redirect. The redirect only navigates
+         *     the user."*
+         *
+         *     Four things happen, in this order:
+         *
+         *     1. **The HMAC over the RAW body is verified** (`X-Razorpay-Signature`), before parsing.
+         *        §43.4: a payment event without a verified signature is not a payment event. This is a
+         *        public endpoint that grants goods, and the HMAC is the only thing between an unsigned
+         *        POST and the warehouse.
+         *     2. **The event is deduplicated.** Razorpay retries on any non-2xx and sends both
+         *        `payment.captured` and `order.paid` for one payment; §43.3 names a double charge one of
+         *        the two most expensive failures in this business.
+         *     3. **The amount is reconciled** against the figure frozen when the session was created. A
+         *        verified signature proves Razorpay sent the message; it says nothing about whether the
+         *        customer paid what the order says they owe.
+         *     4. **The order is transitioned, audited and its effects queued in one transaction** (I4).
+         *
+         *     **It answers 200 for almost everything, and that is deliberate.** A non-2xx makes Razorpay
+         *     retry, which is right for a transient fault on our side and wrong for everything else — an
+         *     unknown order will still be unknown in ten minutes. An amount mismatch answers 200 too: a
+         *     retry cannot fix it, so it is audited and escalated to a human instead.
+         *
+         *     Not rate-limited, unlike every other public route here. A per-IP limit would throttle *all*
+         *     payment confirmations during the traffic peak they matter most in, and a throttled webhook
+         *     is a paid order that does not fulfil. The HMAC and the idempotency key are the protection.
+         */
+        post: operations["razorpayWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/store/proofs/{token}": {
         parameters: {
             query?: never;
@@ -160,9 +334,16 @@ export interface paths {
         /**
          * View a proof without logging in
          * @description Signed, single-purpose, expiring token (§43.4, DECISIONS.md D6). Deliberately outside
-         *     authentication: this link arrives by WhatsApp on a phone the customer has never logged in
-         *     on, and putting it behind a login would cost the approval rate the whole pipeline depends
-         *     on. The token **hash** is stored; the token itself never is.
+         *     authentication: this link arrives by **email** (D15 defers WhatsApp out of Phase 1) and is
+         *     opened on a phone the customer has never logged in on. Putting it behind a login would cost
+         *     the approval rate the whole pipeline depends on — and C1 cancels and refunds an unanswered
+         *     proof, so a password reset in the way is a refund. The token **hash** is stored; the token
+         *     itself never is.
+         *
+         *     The `p` query parameter carries the proof id. It is not a second credential: the stored
+         *     digest is taken over material that binds the proof id, which is what stops a digest lifted
+         *     from one row verifying against another, so both halves are needed to verify. Presenting the
+         *     id with a wrong token yields exactly `token_invalid`.
          */
         get: operations["getProofByToken"];
         put?: never;
@@ -198,6 +379,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/proofs/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Proofs awaiting review, grouped into comparable grids
+         * @description §38.3 forces **batch review into Phase 1** — one-at-a-time does not survive Diwali. This is the
+         *     acting half of that; `GET /admin/proofs/queue` is the ranking half.
+         *
+         *     The split is deliberate and the response says so. Ranking is §38.3's rule — *work the order
+         *     whose promise is closest to breaking* — and it needs the **order** rows, which live in
+         *     `@tmm/operations`. This endpoint has `proof` rows: it groups them by `(template_id, round)` so
+         *     the eye can compare neighbours, and it cannot rank by a promised date it cannot see. Ranking on
+         *     render time and calling it done would *look* like §38.3 being applied while doing something
+         *     else. See OQ45.
+         */
+        get: operations["getProofReviewGrids"];
+        put?: never;
+        /**
+         * Send a reviewed batch of proofs to customers
+         * @description **Partitions, never filters.** A bulk approval must never send something a person would have
+         *     stopped had they seen it alone, so every proof excluded comes back in `held` with a code and a
+         *     sentence. `held` being non-empty is normal and the status stays `200` — a response that said
+         *     only "38 sent" would hide the two that quietly vanished, and they are noticed a week later by a
+         *     customer.
+         *
+         *     Four reasons a proof is held: a **blocking flag** (an unscanned image, a lapsed font licence,
+         *     ink that will not read), **template drift** since the snapshot was taken, a status that is **no
+         *     longer actionable** (very likely decided in the seconds since the grid was rendered), and the
+         *     **final round** — which is perfectly sendable but is the last proof this customer gets before
+         *     §37.3 escalates to a call, and that is a judgement about one person rather than a row in a grid.
+         *
+         *     Every proof is re-read at action time. A batch built from a list rendered ninety seconds ago is
+         *     a batch approval of whatever those proofs looked like ninety seconds ago.
+         */
+        post: operations["sendProofBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/artefacts/{orderLineItemId}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a copy of a print-ready artefact, and log that it was taken
+         * @description §27.3 requires print-file download to be audit-logged and §30.1 names it explicitly. **A POST
+         *     for a download, because it writes**: a GET that writes is one a browser prefetches, a proxy
+         *     caches and a link-checker triggers, each of which puts a row in the access log for a copy
+         *     nobody took — and every one of those makes the log less usable as evidence.
+         *
+         *     `purpose` is required and has **no default**. A defaulted `production` would make §34's remake
+         *     rate uncountable, which is the one thing this data exists for.
+         *
+         *     An older version is refused unless `historical` says the caller means it. The common cause of an
+         *     old-version request is a stale link, and serving version 1 to somebody about to load a machine
+         *     is how a correction gets ignored.
+         *
+         *     Two stubs, both stated rather than hidden — see OQ46: the response carries the **storage key**
+         *     rather than a signed URL, and the order-closed guard is not yet wired.
+         */
+        post: operations["downloadProductionArtefact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/templates/{templateId}/sample-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Can this template be published yet, and why not
+         * @description I6 / G13. §5.2 states the invariant absolutely — a template **cannot** reach `published`
+         *     without a row in `template_sample_verification` — and §32 calls the physical sample "the test
+         *     that matters most". Every number on a template can be individually right and the object still
+         *     wrong: the safe margin that looked generous is where the mug curves.
+         *
+         *     Each verification carries `still_valid`, which is the half of I6 that actually bites. A
+         *     verification is bound to the print specification it was produced against, so editing the
+         *     geometry, DPI, bleed, safe margin or colour profile voids it. Requiring *a* sample is trivially
+         *     satisfiable and worth almost nothing.
+         */
+        get: operations["getTemplateSampleGate"];
+        put?: never;
+        /**
+         * Record that a physical sample was produced and inspected
+         * @description The only writer of `template_sample_verification`, and therefore the only way the publish gate
+         *     can ever be satisfied.
+         *
+         *     Deliberately **not** part of the template editor: a field on an edit form is a field that gets
+         *     filled in from a desk, and this is the act that distinguishes "somebody made one and looked at
+         *     it" from "somebody ticked a box". `photo_url` is required for the same reason.
+         *
+         *     **The fingerprint is computed server-side and is not accepted from the body.** A
+         *     caller-supplied one would let a verification claim to prove a specification it was never
+         *     produced against — the entire gate defeated by one field.
+         *
+         *     A failure needs `notes`. A failed sample is kept rather than discarded, so the next attempt does
+         *     not repeat it and §34 can see how many templates needed two goes.
+         *
+         *     A passing sample moves a `draft` to `sample_pending`, never straight to `published`: whether the
+         *     product is otherwise ready to sell is a different question with its own gate (§7.1's five shots).
+         */
+        post: operations["recordTemplateSampleVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/digitising-tasks/{taskId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assign, submit, accept or reject a digitised stitch file
+         * @description **D3, and the whole production path for one of the three artefact types.** No renderer can
+         *     generate a stitch file: an embroidery machine consumes DST/PES/EXP emitted by licensed
+         *     digitising software driven by a person who decides stitch direction, density, underlay and pull
+         *     compensation. As the planning document was written the teddy line had no artefact at all.
+         *
+         *     Every move is checked against `DIGITISING_TRANSITIONS` in `@tmm/proofing` rather than
+         *     re-derived here, so this endpoint cannot become a second state machine over the same rows.
+         *
+         *     Resubmission is **unbounded**, unlike §37.3's three customer rounds. A supplier we are paying is
+         *     not in the customer's position, and capping their attempts would leave the order with no
+         *     production path rather than with a difficult conversation; `due_at` is what keeps unbounded from
+         *     meaning indefinite.
+         *
+         *     `accepted` is the only check between a digitised file and a stitched teddy nobody approved —
+         *     the teddy proof is a *rendered simulation*, so there is no file-to-file comparison available and
+         *     §36.2 step 8's QC compares the physical stitch-out to the approved proof.
+         */
+        post: operations["moveDigitisingTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/orders/{orderId}/transition": {
         parameters: {
             query?: never;
@@ -221,6 +562,438 @@ export interface paths {
          *     Backed by `@tmm/order-lifecycle`, which is pure and exhaustively tested.
          */
         post: operations["transitionOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/order-lifecycle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The order queue
+         * @description §43.3's stored state for every order, oldest first — every screen in E8 works the
+         *     tail of a queue, and a list sorted newest-first is a list whose tail never gets worked.
+         *
+         *     `production` sees production-relevant orders only (§8), applied by narrowing the
+         *     **query** rather than by filtering the response, and `production_scoped` says so out
+         *     loud: a screen showing a subset while looking like the whole book is how somebody
+         *     concludes there are four orders today.
+         */
+        get: operations["listOrderLifecycle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{orderId}/lifecycle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One order's operational screen
+         * @description The sibling of the transition endpoint: that one moves the order, this one describes it.
+         *
+         *     `refused_events` is not decoration. Without it, an order in `awaiting_proof` simply has
+         *     no "start production" button and the person looking at it cannot tell whether that is a
+         *     permission they lack, a guard not yet satisfied, or a state that must come first —
+         *     and §43.3's guard is precisely the one people need explained, because it is the one that
+         *     stops them doing what they came to do. The reasons come from the machine, never from a
+         *     table in the UI.
+         */
+        get: operations["getOrderLifecycle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{orderId}/packing-slip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What goes in the box (§36.4)
+         * @description §8.1 and §12.2 give an order a hide-invoice flag: a gift bought by one person and
+         *     delivered to another must not arrive with the price in the box. §8 separately denies
+         *     money to `staff` and `production`. Both are answered by one switch, and the money fields
+         *     are **absent from the response** rather than nulled — a renderer cannot print a field it
+         *     was never given.
+         *
+         *     `hidden_because` distinguishes the two, because a packer needs to know which: the first
+         *     is a fact about the parcel, the second a fact about them.
+         *
+         *     Structured data, not a rendered page: there is no reason for this tier to own a layout
+         *     engine, and the rules stay testable without a headless browser.
+         */
+        get: operations["getPackingSlip"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/proofs/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The proofing queue (§38.3)
+         * @description Ranked whole, then paged — never paged then ranked. The ordering rule is "work the order
+         *     whose promise is closest to breaking", which is a rule about the *whole* queue: rank a
+         *     page of fifty first and the most urgent order in the shop can sit on page two,
+         *     permanently, because it was entered late.
+         *
+         *     `awaiting_us` and `awaiting_customer` are counted separately and must stay that way. A
+         *     single "proofing: 40" figure tells the workshop it has forty items of work when
+         *     thirty-five are in somebody else's inbox.
+         */
+        get: operations["getProofQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The exception queue (§36.1)
+         * @description Everything that will not progress without a person.
+         *
+         *     **Derived on every read, never stored, and there is nothing to dismiss.** A stored
+         *     `is_exception` flag needs a job to set it and a job to clear it: an order somebody else
+         *     fixed still reads as handled, while a fresh problem on the same order does not show at
+         *     all. The row leaves when the underlying fact changes, which happens through a transition
+         *     like every other movement — hence `available_events` on each entry.
+         *
+         *     All applicable exceptions are returned per order, not just the worst. An order can be
+         *     both past its promise and out of proof rounds, and those are two conversations with two
+         *     different people.
+         */
+        get: operations["getExceptionQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The founder dashboard (§34.4)
+         * @description §34.4: "nobody watches a dashboard at 11pm", which TECHNICAL_ARCHITECTURE.md §13 turns
+         *     into a rule — operational signals are "alerting, not display". Every tile therefore
+         *     carries `also_alerts`, and the tiles where it is `false` are the ones this screen is the
+         *     only copy of.
+         *
+         *     Computed on read. There is no rollup table and no cache, so the tile and the queue you
+         *     reach by clicking it cannot disagree. The revenue tile is **removed** rather than zeroed
+         *     for roles §8 denies money to: a tile reading "₹0 today" is a worse answer than no tile.
+         */
+        get: operations["getDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/reports/{report}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One of §34.3's reports
+         * @description The body differs per report; the envelope does not. Every rate is published as **basis
+         *     points** (integer hundredths of a percent, so 2500 is 25.00%) and is `null` when the
+         *     denominator was zero — see the note at the head of this section.
+         *
+         *     `repeat-rate` additionally publishes `guest_orders` and `coverage_basis_points`, and a
+         *     client is obliged to show them: §18.2 keeps guest checkout first-class, so a repeat rate
+         *     computed over the identified minority while presenting itself as the whole book is the
+         *     most misleading number this API can return.
+         *
+         *     `money_withheld` says whether §8 removed the amounts. The counts are always complete.
+         */
+        get: operations["getReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users/{userId}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Grant a staff role — owner only
+         * @description §8 grants `MANAGE_USERS_AND_ROLES` to `owner` alone, and that single row holds the rest
+         *     of the table up: a manager who could grant roles would hold `owner` transitively,
+         *     including uncapped refunds and DSAR exports that §8 does not grant them directly.
+         *
+         *     The **first** owner cannot be granted here, because until they exist nobody holds the
+         *     capability. That is a command-line script requiring database access — see
+         *     `docs/secrets.md`. An environment variable naming a bootstrap superuser was rejected: a
+         *     permanent backdoor in the request path, for a one-time need.
+         *
+         *     Every grant writes an `admin_role_granted` row to `audit_log` (§30.1).
+         */
+        post: operations["grantAdminRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Proxied search with a database fallback
+         * @description Meilisearch, with a Postgres trigram fallback (§14, §27.2). **This endpoint does not
+         *     fail**: an unavailable index degrades to the database path and says so in `servedBy`,
+         *     because §14 requires "reduced quality, never an error page".
+         *
+         *     A malformed request is still a `400`. An unknown facet is refused rather than ignored —
+         *     an ignored filter shows the customer more than they asked for, and if the ignored filter
+         *     was `in_stock` it shows them things they cannot buy.
+         *
+         *     Every query is written to `search_query_log` (§28.4) with a **salted session hash and no
+         *     customer identifier**: the search box on a personalisation store receives people's
+         *     names (§30.3). The log write is not awaited and cannot fail the search.
+         */
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store/gift-finder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The four questions, in §13.2's order
+         * @description Served from the backend rather than hard-coded in the storefront because the options are
+         *     §21.2 tag values: a copy in the client is a copy that drifts from the vocabulary products
+         *     are actually tagged with, which shows up as a question whose answer returns nothing.
+         *
+         *     Exactly one step is `skippable` (§13.2's optional mood question).
+         */
+        get: operations["getGiftFinderSteps"];
+        put?: never;
+        /**
+         * Rule-based shortlist from the answers so far
+         * @description **Rule-based** (§13.2), deterministic, and idempotent: the same answers always produce the
+         *     same shortlist in the same order, which is what makes the shareable code honest — a link
+         *     shows the recipient what the sender saw.
+         *
+         *     A partial brief is **not an error**. It returns `complete: false` and the next question, so
+         *     the storefront can drive the whole flow from one endpoint. Mood is optional, so the
+         *     shortlist is built once the three required answers are present.
+         *
+         *     No price, discount or surcharge is accepted (§27.2, R7) — every amount is computed here.
+         */
+        post: operations["buildGiftFinderShortlist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store/content/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A published policy, page or journal entry
+         * @description **A draft is a `404`, not a `403`** — the same rule the PDP follows. An unpublished page
+         *     must be indistinguishable from a non-existent one, or the endpoint enumerates unreleased
+         *     content by returning a different status for it.
+         *
+         *     The response carries the **resolved** metadata, with gap **G9**'s precedence already
+         *     applied (CMS override → entity field → derived → template default) plus the layer that
+         *     won. `title_source` exists so the admin can print "this comes from the CMS override"
+         *     beside the input: G9's real cost is not that the wrong layer wins, it is that nobody can
+         *     tell which one did.
+         */
+        get: operations["getContentDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Published reviews and the rating aggregate for one product
+         * @description Only `published` reviews are returned, and the aggregate withholds a star average below
+         *     the display threshold: a product with one five-star review renders as 5.0 beside a
+         *     product with forty averaging 4.6, and printing that is a statement about how carefully
+         *     the shop presents numbers, on the page where §15.2 is trying to establish the opposite.
+         *
+         *     Photographs are a **separate** permission from the words (§30.3), so `photo_keys` is empty
+         *     unless the reviewer consented to the picture being shown.
+         */
+        get: operations["listReviews"];
+        put?: never;
+        /**
+         * Submit a review, screened and never auto-published
+         * @description Answers **`202`, not `201`**. Nothing auto-publishes (§15.2): a store with forty reviews
+         *     cannot absorb one bad actor. A `201` with the review in the body would invite a client to
+         *     render it immediately, which is how an unmoderated review appears for its own author and
+         *     nobody else and then gets reported as a caching bug.
+         *
+         *     `invite_token` is what makes "verified purchase" a fact rather than a badge — it is
+         *     compared by hash, the plaintext existing only in the email (D6). A token that is expired,
+         *     already used or for a different product is **refused** rather than downgraded to an
+         *     unverified review: the customer believes they are reviewing their purchase, and silently
+         *     dropping the verification would also leave the invite unconsumed so the reminder comes
+         *     again.
+         *
+         *     The automated pass **flags**, never rejects (§30.4). It checks shape — contact details,
+         *     links, markup, text too short to carry information — and deliberately has no word list.
+         */
+        post: operations["submitReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a change to the three §30.3 consents
+         * @description **Consent is data, not a boolean** (§30.3). Every submission appends; a withdrawal is a new
+         *     row, never an update, because "was this customer opted in on 4 October" has an answer only
+         *     if the history survives. A row is written **only when an answer actually changes**, so a
+         *     page save does not add three identical entries to a history somebody has to read.
+         *
+         *     The address is stored as a **salted hash** and never in plaintext — the same salt
+         *     `notification_log` uses, which is what lets a consent be matched to a recipient without
+         *     either table holding an email address.
+         *
+         *     A transactional withdrawal is **refused**. Opting out of the proof approval a personalised
+         *     order cannot complete without would end in a C1 cancel-and-refund — an unsubscribe link
+         *     ending a sale.
+         *
+         *     Per **D15**, `whatsapp_marketing` remains accepted while the channel is switched off: the
+         *     column is free today and a migration later is not.
+         */
+        post: operations["recordConsent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/hooks/shiprocket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Courier tracking update
+         * @description Signature-verified, deduplicated by provider event id, and safe to replay (§27.2). Every
+         *     inbound webhook writes to `idempotency_key` **before** it acts.
+         *
+         *     Shiprocket authenticates with a **static shared token** in `x-api-key` rather than an HMAC
+         *     over the body, which proves the caller knows the token and says nothing about the payload.
+         *     Deduplication is therefore not an efficiency measure here — it is the second half of the
+         *     defence, and a payload with no derivable event identity is refused rather than accepted
+         *     with a body hash.
+         *
+         *     **Understood requests always answer `200`, even when nothing was done.** A provider that
+         *     receives a 4xx or 5xx retries for hours, so a duplicate already applied, an AWB we never
+         *     booked, and a status code this build has never seen all return `200` with a body saying
+         *     which. Tracking is **monotonic**: a replayed `in_transit` never un-delivers a delivered
+         *     shipment, because that would re-open a closed order (D4).
+         *
+         *     This route writes **no** `lifecycle_state`. It enqueues the owed transition through the
+         *     outbox (I4); `/admin/orders/{orderId}/transition` remains the only writer (D4).
+         */
+        post: operations["shiprocketWebhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -262,12 +1035,20 @@ export interface components {
             whatsapp_marketing?: boolean;
         };
         DeliveryEstimate: {
+            serviceable: boolean;
             /**
              * Format: date
-             * @description A date, not a duration (§12.2).
+             * @description A date, not a duration (§12.2). Present only when `serviceable` is true.
              */
-            promised_date: string;
-            serviceable: boolean;
+            promised_date?: string;
+            /**
+             * @description Why there is no date. Present only when `serviceable` is false, and the two values
+             *     need different sentences: a pincode we cannot reach is fixed by a different address,
+             *     while a full schedule is ours to fix and sending the customer to edit an address
+             *     would be a wasted instruction (§33.2 — state the problem *and* the remedy).
+             * @enum {string}
+             */
+            reason?: "pincode_not_serviceable" | "no_capacity_within_horizon";
             cod_available?: boolean;
             /**
              * @description Why it is that date — shown to staff, and invaluable when a customer disputes it.
@@ -315,6 +1096,131 @@ export interface components {
              */
             expires_at: string;
         };
+        StudioPayload: {
+            product: {
+                /** Format: uuid */
+                id: string;
+                handle: string;
+                name: string;
+            };
+            template: {
+                /** Format: uuid */
+                id: string;
+                /**
+                 * @description Always `published` today — this endpoint 404s on anything else. Sent anyway
+                 *     because the browser runs the same `validateDesign` engine (I3), and that engine
+                 *     has a `template_not_published` violation it must be able to reach. A client
+                 *     inferring `published` from "the request succeeded" would be synthesising a domain
+                 *     value from an HTTP status.
+                 * @enum {string}
+                 */
+                status: "draft" | "sample_pending" | "published" | "retired";
+                /** @enum {string} */
+                artefact_type: "print_raster" | "print_vector" | "embroidery_stitch";
+                required_dpi: number;
+                print_width_mm: number;
+                print_height_mm: number;
+            };
+            /**
+             * @description The photograph §19 composites the preview over. Null when the template names no base
+             *     image and the product has no clean product shot — the studio then renders without a
+             *     preview rather than over a placeholder, because a grey box with somebody's daughter's
+             *     name on it is worse than an honest "you approve a proof before we make anything".
+             */
+            base_image?: {
+                /** Format: uri */
+                url: string;
+                alt_text: string;
+                width_px: number;
+                height_px: number;
+            } | null;
+            /**
+             * @description Where the printable rectangle sits **on that photograph**, as percentages of the image.
+             *
+             *     The print specification is millimetres of a physical object; the photograph is a
+             *     picture of it taken at some angle. No arithmetic derives one from the other — it is a
+             *     fact about the shoot, measured once and gated by I6's physical sample.
+             *
+             *     Percentages rather than pixels so the values survive the photograph being re-exported
+             *     at a different resolution, which §7.3 makes likely. All five present or the whole
+             *     object null: a partial placement would compose a box from three real numbers and one
+             *     guess, and put the customer's name confidently in the wrong place.
+             */
+            placement?: {
+                left_pct: number;
+                top_pct: number;
+                width_pct: number;
+                height_pct: number;
+                /** @description The camera's angle, not the artwork's. Composes with each area's own `rotation_deg`. */
+                rotation_deg: number;
+            } | null;
+            /** @description In tab order (§33.2 — every action reachable through form controls). */
+            areas: components["schemas"]["StudioArea"][];
+        };
+        StudioArea: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            type: "text" | "image";
+            /** @description §12.1 — shown before the customer commits. Per area; the total is never sent (§27.2). */
+            price_delta_minor: number;
+            optional: boolean;
+            /**
+             * @description The area's box **within the print**, in millimetres. Sent as millimetres rather than as
+             *     a pre-composed CSS box so the composition with `placement` happens in
+             *     `@tmm/personalisation-core`, where the proof render and the print artefact reuse it —
+             *     a customer who approves a proof has approved a position (§14.3).
+             */
+            geometry?: {
+                x_mm: number;
+                y_mm: number;
+                width_mm: number;
+                height_mm: number;
+                rotation_deg: number;
+            } | null;
+            /**
+             * @description False when the area overruns its print — a misconfigured template. The preview renders
+             *     it truthfully, sliding off the product, rather than clamping it: a silently corrected
+             *     preview is something the customer approves and cannot be printed.
+             */
+            fits_print: boolean;
+            /** @description Text areas only (§14.6). */
+            max_characters?: number;
+            /**
+             * @description Text areas only. Emoji are excluded at the charset level, never by a filter (§14.6).
+             * @enum {string}
+             */
+            allowed_charset?: "latin_basic" | "latin_extended" | "devanagari";
+            allowed_fonts?: string[];
+            allowed_colours?: string[];
+            /** @description Image areas only — §14.4 step 5, derived from the area's physical size and the template's DPI. */
+            min_resolution_px?: {
+                width: number;
+                height: number;
+            };
+        };
+        UploadStatus: {
+            /** Format: uuid */
+            asset_id: string;
+            /**
+             * @description `processing` — the pipeline has work left. `ready` — all eight steps done; the asset
+             *     may be referenced by a design. `blocked` — terminal, and `problem`/`remedy` are set.
+             * @enum {string}
+             */
+            state: "processing" | "ready" | "blocked";
+            /** @description How many of §14.4's eight steps have completed. Derived from the recorded facts, never from a counter. */
+            steps_completed: number;
+            /** @description Always 8. Published so a client renders a determinate bar without hardcoding it. */
+            steps_total: number;
+            /** @description Set only when `state` is `blocked`. §33.2 — never returned without `remedy`. */
+            problem?: string | null;
+            /** @description §33.2 — the action the customer can take. A message that only says "invalid" is a support ticket. */
+            remedy?: string | null;
+            /** @description Measured from the file at step 5. Null before then — never the client's claim. */
+            width_px?: number | null;
+            height_px?: number | null;
+        };
         ConstraintViolation: {
             /** Format: uuid */
             area_id: string;
@@ -328,53 +1234,235 @@ export interface components {
             /** @description §33.2 — an error must state the problem AND the remedy. "Invalid" is a support ticket. */
             remedy: string;
         };
+        /**
+         * @description **Revised in E7 when the cart endpoints were built.** The first draft wrapped every amount
+         *     in the `Money` envelope and carried only a `subtotal`, which could not express three things
+         *     §18.1 asks for: free-shipping progress, the itemised personalisation share, and the tax
+         *     disclosure §26.2 wants on a tax-inclusive price. §43.4 makes this file the source, so it is
+         *     corrected here rather than worked around in the client.
+         *
+         *     Amounts are bare integers suffixed `_minor` rather than `Money` objects. One currency
+         *     (`INR`, asserted server-side — a non-INR cart is a region misconfiguration, see OQ19), one
+         *     declaration of it at the top, and a flat integer per field. The envelope repeated fourteen
+         *     times said `"currency": "INR"` fourteen times and made every arithmetic check in a client
+         *     reach through a wrapper.
+         *
+         *     **Every amount is server-computed and recomputed on each read** (§27.2, risk R7). Prices are
+         *     not stored on the cart: §18.1's cross-device persistence means a cart built on a phone and
+         *     opened on a laptop must show what it would cost *now*, so the customer learns about a
+         *     changed price on the cart page rather than at the payment screen.
+         */
         Cart: {
             /** Format: uuid */
             id: string;
+            /** @enum {string} */
+            currency: "INR";
             items: {
                 /** Format: uuid */
                 id: string;
                 /** Format: uuid */
                 variant_id: string;
+                /** @description Personalised lines are named as such (§36.4). */
+                title: string;
                 quantity: number;
-                /** Format: uuid */
-                design_id?: string;
-                /** @description Computed server-side from the template's areas. Never accepted from a client. */
-                personalisation_surcharge?: components["schemas"]["Money"];
-                unit_price: components["schemas"]["Money"];
-                line_total: components["schemas"]["Money"];
+                /**
+                 * Format: uuid
+                 * @description Its presence — not a separate boolean — is what makes a line personalised. A
+                 *     boolean and a design id can disagree, and the design id is the one that has to be
+                 *     true for production.
+                 */
+                design_id?: string | null;
+                /**
+                 * @description §9.3's slug, for the link. Empty when the product could not be resolved, which the
+                 *     storefront renders as an unlinked line rather than as a link to a 404.
+                 */
+                product_handle: string;
+                thumbnail_url?: string | null;
+                variant_label?: string | null;
+                /** @description The variant alone, excluding personalisation. */
+                unit_price_minor: number;
+                /**
+                 * @description Per unit, recomputed from `personalisation_area.price_delta_minor` on every read.
+                 *     **Never stored on the line and never accepted from a client** — a template can
+                 *     change while a design sits in a browser tab, so a stored figure is a stale one.
+                 */
+                personalisation_surcharge_minor: number;
+                /** @description Variant plus personalisation, per unit. */
+                unit_total_minor: number;
+                /** @description `unit_total × quantity`, GST-inclusive. */
+                line_total_minor: number;
             }[];
-            subtotal: components["schemas"]["Money"];
+            /** @description Every line total, before discount, shipping or gift wrap. */
+            items_minor: number;
+            /**
+             * @description The personalisation share of `items_minor`, multiplied through the quantities. §18.2
+             *     itemises it and never folds it into the subtotal in the summary; it is also §34's
+             *     attach-rate metric.
+             */
+            personalisation_minor: number;
+            /**
+             * @description The engine's applied promotions, summed. Clamped to the cart value — a promotion stack
+             *     worth more than the cart is legitimate configuration, and a negative total reaches
+             *     Razorpay as a refund request.
+             */
+            discount_minor: number;
+            /**
+             * @description Decided on the **discounted** value. A coupon that lifts a cart over the free-shipping
+             *     threshold must not also buy the shipping.
+             */
+            shipping_minor: number;
+            gift_wrap_minor: number;
+            /** @description What the customer pays. GST-inclusive, and the amount handed to Razorpay. */
+            total_minor: number;
+            /**
+             * @description §26.2's disclosure: the GST already **inside** `total_minor`, not added to it.
+             *
+             *     The cart can state this without knowing the delivery address because the place of supply
+             *     decides how the tax is *split* (CGST + SGST within the state, one IGST line across it),
+             *     not how much of it there is — the rate is identical either way. The invoice computes the
+             *     real split later, from the ship-to state.
+             */
+            tax_minor: number;
+            /**
+             * @description §18.1's free-shipping progress. `null` when there is no offer, when the cart already
+             *     qualifies, or when the cart is empty. The remaining **amount** rather than a percentage,
+             *     because the copy the customer needs is "₹400 more for free delivery".
+             */
+            free_shipping_remaining_minor?: number | null;
+            /** @description §43.3's routing input at `paid`, and §11.2's COD input. */
+            has_personalised_line?: boolean;
         };
+        /**
+         * @description **Revised in E7 when the endpoint was built.** The first draft carried
+         *     `payment: { provider, session_id }`, which was not enough to open hosted checkout — the
+         *     browser needs the publishable key and the amount as well — and had no way to express
+         *     §18.2's partial COD advance. §43.4 makes this file the source, so it is corrected here
+         *     rather than worked around in the client.
+         *
+         *     The shape now distinguishes the two flows by the **presence** of `payment_session` rather
+         *     than by a `provider: cod` value. A COD order opens no Razorpay session at all (§11.2 — COD
+         *     is an order property, not a payment method), and an absent object is harder to misread than
+         *     an empty one a client might try to open.
+         */
         CheckoutResult: {
             /** Format: uuid */
             order_id: string;
             /** @description Always `pending_payment` on creation (§43.3, first row). */
             lifecycle_state: components["schemas"]["OrderLifecycleState"];
-            payment: {
+            /** @enum {string} */
+            payment_method: "upi" | "card" | "netbanking" | "wallet" | "emi" | "cod";
+            /**
+             * @description The order total the customer owes, in integer paise (§43.4). **GST-inclusive** — the
+             *     price shown on the product page is the price charged; tax is extracted for the invoice,
+             *     never added at checkout.
+             */
+            amount_minor: number;
+            /** @enum {string} */
+            currency: "INR";
+            /**
+             * @description Present only on a COD order. §18.2's optional partial advance: `advance_minor` is paid
+             *     online before dispatch and `on_delivery_minor` is collected by the courier. The two
+             *     always sum exactly to `amount_minor`.
+             */
+            cod?: {
+                advance_minor: number;
+                on_delivery_minor: number;
+            };
+            /**
+             * @description Absent on a COD order with no advance. Present for every prepaid order, and for a COD
+             *     order that requires an advance — in which case `amount_minor` here is the **advance**,
+             *     not the order total.
+             */
+            payment_session?: {
                 /** @enum {string} */
-                provider?: "razorpay" | "cod";
-                session_id?: string;
+                provider: "razorpay";
+                razorpay_order_id: string;
+                amount_minor: number;
+                /** @enum {string} */
+                currency: "INR";
+                /**
+                 * @description The **publishable** key id. Safe in a browser by design — that is the basis of
+                 *     Razorpay hosted fields keeping PCI scope at SAQ-A (§30.2). The key secret never
+                 *     leaves the server.
+                 */
+                key_id: string;
             };
             /**
              * Format: date-time
-             * @description The stock reservation TTL. It releases itself if payment never confirms.
+             * @description The stock reservation TTL. It releases itself if payment never confirms (§27.2).
+             *     **Null for a COD order** — that order is already confirmed, so there is no payment to
+             *     wait for and nothing for a TTL to time out.
              */
-            reservation_expires_at?: string;
+            reservation_expires_at?: string | null;
         };
+        /**
+         * @description What the customer is shown. Deliberately narrow: **no print master key, no original upload
+         *     key, no order total, no customer record, no staff notes.** §19's data minimisation applied to
+         *     a URL that gets forwarded — customers send these to the person the gift is for, and everything
+         *     here should be safe in a stranger's hands.
+         *
+         *     `values` and `areas` are read from the proof's **frozen snapshot**, never from the live
+         *     design. The snapshot is what this proof depicts, and §28.2's whole argument is that the two
+         *     can differ.
+         */
         Proof: {
-            /** Format: uuid */
-            id: string;
+            proof_id: string;
             round: number;
-            status: string;
-            /** Format: uri */
-            render_url: string;
+            /** @description Customer-facing, e.g. "Proof 2 of 3". Never zero-indexed — it goes in an inbox. */
+            round_label: string;
+            /** @description Null while the render is queued (§27.2 — long work is never inline in a request), which is why this is not required. The page shows "preparing your proof" rather than a broken image. */
+            render_key?: string | null;
+            /** Format: date-time */
+            sent_at?: string | null;
+            /** @description Area id → what the customer entered, from the frozen snapshot. */
+            values?: {
+                [key: string]: unknown;
+            };
+            areas?: {
+                id: string;
+                name: string;
+                /** @enum {string} */
+                type: "text" | "image";
+            }[];
+            /** @description True when the proof carries a blocking flag — which means it should not have been sent. The page says the proof is being checked rather than explaining an unscanned image to the customer, and the advisories list is empty. */
+            under_review?: boolean;
+            /** @description Advisory auto-flags only (E5.2). Blocking flags never reach a customer. */
+            advisories?: {
+                code: components["schemas"]["ProofFlagCode"];
+                message: string;
+            }[];
             /**
              * Format: date-time
              * @description The chase cut-off. Non-response cancels and refunds (C1) — it never approves.
              */
-            respond_by?: string;
+            respond_by: string;
+            /** @description C1 requires the policy to be "stated on the proof itself". Generated from the same numbers the scheduler runs on, never written as static copy — a policy statement that drifts from the behaviour is a promise the system does not keep, in writing. */
+            response_policy: string;
+            /** @description §30.4 and §43.3 require this at checkout **and on the proof**, "not discovered afterwards": approving begins production, and personalised goods cannot be resold. */
+            cancellation_notice: string;
         };
+        /**
+         * @description A proof's own lifecycle, mirrored by `PROOF_STATUSES` in `@tmm/proofing` and by the database
+         *     CHECK constraint.
+         *
+         *     Deliberately **not** the order's `lifecycle_state`. An order has one state; it may have
+         *     several proofs — one per personalised line per round — and a two-line order can have one line
+         *     approved while the other is being re-rendered. Collapsing the two would make that order
+         *     unrepresentable.
+         * @enum {string}
+         */
+        ProofStatus: "pending_render" | "awaiting_review" | "rejected_internally" | "sent" | "approved" | "changes_requested" | "escalated" | "expired_no_response" | "superseded";
+        /**
+         * @description E5.2's auto-flags (§14.5). Mirrored by `FLAG_CODES` in `@tmm/proofing`; a parity test asserts
+         *     the two lists agree.
+         *
+         *     These are **not** constraint violations. `ConstraintViolation` answers "is this legal" and
+         *     refuses; a flag answers "is this legal and still going to disappoint someone" and directs a
+         *     reviewer's attention. A 1210px photograph in a 1200px area passes validation and prints
+         *     visibly soft.
+         * @enum {string}
+         */
+        ProofFlagCode: "resolution_below_floor" | "resolution_borderline" | "character_count_borderline" | "contrast_borderline" | "contrast_insufficient" | "embroidery_text_too_small" | "asset_not_clean" | "asset_moderation_pending" | "font_licence_insufficient" | "font_licence_expired" | "font_missing";
         /**
          * @description §43.3's state set, mirrored exactly by `@tmm/order-lifecycle` and by the database CHECK
          *     constraint. A test asserts all three lists agree.
@@ -386,6 +1474,310 @@ export interface components {
          * @enum {string}
          */
         OrderEvent: "payment_confirmed" | "payment_failed" | "route_after_payment" | "proof_sent" | "proof_approved" | "proof_change_requested" | "proof_response_cut_off_reached" | "production_started" | "qc_passed" | "qc_failed" | "remake_production_started" | "packed" | "handed_to_courier" | "delivery_confirmed" | "cancellation_requested";
+        /**
+         * @description One order, as every E8 screen reads it. A projection, not the row: no email address, no
+         *     telephone number, no address. §19's data minimisation applies to staff screens as much as
+         *     to third parties, and three of §8's four roles have no business seeing any of it.
+         */
+        OrderQueueRow: {
+            order_id: string;
+            /** @description The number a person reads aloud on the phone. Falls back to the id rather than to a blank. */
+            display_id: string;
+            lifecycle_state: components["schemas"]["OrderLifecycleState"];
+            /** @description Set once at checkout and never recomputed — it decides the routing branch and the cancellation rule. */
+            has_personalised_line: boolean;
+            /** @description Bounded at three, then escalation (§37.3). */
+            proof_rounds_used: number;
+            /** @description Chases on the current proof, at 24h and 72h (§43.3). Reset per proof. */
+            chase_attempts_made: number;
+            /** Format: date-time */
+            state_entered_at: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description §12.2 — a date, never a duration. Null where the Delivery Promise made none. */
+            promised_dispatch_date?: string | null;
+            /**
+             * @description The events legal right now, for this order, for the signed-in role — computed by the
+             *     same pure function the transition endpoint consults when the button is pressed. This
+             *     is DECISIONS.md D4's "no status dropdown" expressed as an API shape: a list of events
+             *     has nowhere to put a target state.
+             */
+            available_events: components["schemas"]["OrderEvent"][];
+        };
+        /** @description One row of the append-only log (§27.2, I10). Nothing may amend it — a database trigger enforces that. */
+        AuditEntry: {
+            id: string;
+            actor_id?: string | null;
+            /** @enum {string} */
+            actor_role: "owner" | "manager" | "staff" | "production" | "customer" | "system";
+            /** @description Verb, past tense, snake_case. */
+            action: string;
+            before?: {
+                [key: string]: unknown;
+            } | null;
+            after?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Format: date-time
+             * @description When the change happened, which is not necessarily when the row was written.
+             */
+            occurred_at: string;
+        };
+        ProofQueueRow: {
+            order_id: string;
+            display_id: string;
+            lifecycle_state: components["schemas"]["OrderLifecycleState"];
+            /**
+             * @description Our backlog, or theirs. Never added together: a single count tells the workshop it has
+             *     work that is actually sitting in somebody else's inbox.
+             * @enum {string}
+             */
+            waiting_on: "us" | "customer";
+            /** @description Rounded DOWN — 23h59m is not yet a 24-hour breach. */
+            hours_waiting: number;
+            /**
+             * @description Graded against the proof-send allowance on our side only. A customer taking four days
+             *     to answer has not breached anything of ours; `chases_due` carries that signal instead.
+             * @enum {string}
+             */
+            sla: "on_time" | "due_soon" | "breached";
+            promised_dispatch_date?: string | null;
+            /**
+             * @description True when no promise was available and the row fell back to age. Surfaced rather than
+             *     hidden: a queue where half the rows are ranked by a different rule is one whose
+             *     ordering cannot be explained, and an unexplainable ordering is one people override.
+             */
+            ranked_on_age_only: boolean;
+            proof_rounds_used?: number;
+            chase_attempts_made?: number;
+            /**
+             * @description How many chases §43.3's schedule says should have gone out by now. Greater than
+             *     `chase_attempts_made` means one is overdue.
+             */
+            chases_due?: number;
+        };
+        ExceptionEntry: {
+            order_id: string;
+            display_id: string;
+            lifecycle_state: components["schemas"]["OrderLifecycleState"];
+            /** @enum {string} */
+            severity: "critical" | "high" | "normal";
+            /** Format: date-time */
+            state_entered_at?: string;
+            promised_dispatch_date?: string | null;
+            /** @description All of them, not just the worst. Two problems on one order are two conversations. */
+            exceptions: {
+                /** @enum {string} */
+                code: "payment_failed" | "reservation_overdue" | "proof_overdue" | "proof_response_overdue" | "proof_rounds_exhausted" | "cancelled_no_response" | "remake_open" | "stalled_in_state" | "promise_at_risk";
+                /** @enum {string} */
+                severity: "critical" | "high" | "normal";
+                hours_in_state: number;
+                /**
+                 * @description What was expected, where a duration is what was breached. Null where the
+                 *     exception is not about elapsed time.
+                 */
+                allowed_hours?: number | null;
+                /** @description One sentence, written for the person on the floor. */
+                summary: string;
+            }[];
+            /** @description What would actually resolve it. There is nothing else to press — no dismiss, no override. */
+            available_events: components["schemas"]["OrderEvent"][];
+        };
+        DashboardTile: {
+            id: string;
+            label: string;
+            /**
+             * @description `null` when the number could not be computed at all. "Low stock: 0" is a well-stocked
+             *     shop; "we could not reach inventory" is a shop about to oversell.
+             */
+            value: number | null;
+            /** @enum {string} */
+            tone: "ok" | "attention" | "urgent";
+            detail: string;
+            /**
+             * @description Whether this signal also has an alerting path (§31.3). §34.4 — "nobody watches a
+             *     dashboard at 11pm" — so a tile where this is false is one the dashboard is the only
+             *     copy of.
+             */
+            also_alerts: boolean;
+            /** @description A count nobody can drill into is trivia. */
+            href: string;
+        };
+        /**
+         * @description §36.4. The money fields are **absent** when the invoice is hidden, not null and not zero:
+         *     a renderer cannot print a field it was never given, which is the only reliable way to
+         *     enforce §8.1 through a template.
+         */
+        PackingSlip: {
+            orderId: string;
+            displayId: string;
+            /** Format: date-time */
+            placedAt?: string;
+            recipientName: string;
+            /**
+             * @description Name and address only. No email, no telephone — §19 applies to paper, which is the
+             *     most durable surface there is.
+             */
+            addressLines: string[];
+            lines: {
+                lineId: string;
+                description: string;
+                quantity: number;
+                /** @description Absent entirely when the invoice is hidden. */
+                unitPriceMinor?: number;
+                /** @description Absent entirely when the invoice is hidden. */
+                lineTotalMinor?: number;
+                personalisation?: {
+                    designId?: string;
+                    summary?: string;
+                    proofApproved?: boolean;
+                };
+                handlingNote?: string;
+            }[];
+            /** @description Absent entirely when the invoice is hidden. */
+            totals?: {
+                currency?: string;
+                shippingMinor?: number;
+                grandTotalMinor?: number;
+            };
+            /**
+             * @description Present only when a message was written, and nested so that "print the slip" and
+             *     "print the card" are two different reads. §19 lists gift-note contents among the
+             *     things that must never reach a diagnostic surface.
+             */
+            giftCard?: {
+                message?: string;
+            };
+            giftWrap: boolean;
+            /**
+             * @description Derived from what is actually in the box, ordered by cost of getting it wrong —
+             *     artwork first, because a wrong personalised item is a remake and a disappointed
+             *     recipient.
+             */
+            checklist: string[];
+            invoiceHidden: boolean;
+            /**
+             * @description Why the money is missing, when it is. `invoiceHidden` alone cannot distinguish "this
+             *     is a gift" from "you are not permitted to see money", and a packer needs to know
+             *     which — the first is a fact about the parcel, the second about them.
+             * @enum {string|null}
+             */
+            hidden_because?: "gift" | "capability" | null;
+        };
+        /**
+         * @description One product as the index holds it. `fragrance_family` rather than the invented scent name,
+         *     because §6.4a is blunt about why: invented names have no search volume.
+         */
+        SearchHit: {
+            id: string;
+            handle: string;
+            title: string;
+            subtitle?: string | null;
+            description?: string | null;
+            scent_notes?: string[];
+            fragrance_family?: string | null;
+            category?: string[];
+            occasion?: string[];
+            recipient?: string[];
+            mood?: string[];
+            colour?: string[];
+            size?: string[];
+            /** @description Integer paise (§43.4). Never a float, at any layer. */
+            price_minor: number;
+            /**
+             * @description Derived at index time rather than filtered as a range, because §13.1 asks for price
+             *     bands as a *facet* and a range filter cannot produce a facet count.
+             */
+            price_band?: string;
+            in_stock: boolean;
+            personalisable: boolean;
+            is_bundle?: boolean;
+            rating_average?: number | null;
+            rating_count?: number;
+            /** Format: date-time */
+            published_at?: string | null;
+        };
+        ContentDocument: {
+            slug: string;
+            /** @enum {string} */
+            kind: "policy" | "page" | "journal" | "occasion" | "faq" | "banner";
+            title: string;
+            /**
+             * @description Markdown. **Never injected as HTML** by any client (§16) — the same rule reviews, gift
+             *     notes and personalisation text follow.
+             */
+            body: string;
+            /**
+             * @description Cited by `consent_record.policy_version`, which is what makes "what did they agree to"
+             *     answerable rather than approximate.
+             */
+            published_version: number;
+            /** Format: date-time */
+            published_at?: string | null;
+            /**
+             * @description A media key, never a URL. A URL parameter on the OG endpoint would make it a free image
+             *     host on the brand's own domain, served under the brand's Open Graph tags.
+             */
+            og_image_key?: string | null;
+            seo: {
+                title: string;
+                /**
+                 * @description Which gap-G9 layer won. Surfaced in the admin, not on the page.
+                 * @enum {string}
+                 */
+                title_source: "cms_override" | "entity_field" | "derived" | "template_default";
+                description: string;
+                /** @enum {string} */
+                description_source: "cms_override" | "entity_field" | "derived" | "template_default";
+                robots: {
+                    index: boolean;
+                    follow: boolean;
+                };
+            };
+        };
+        RatingAggregate: {
+            count: number;
+            /**
+             * @description **Null below the display threshold**, not zero: a component handed `0` renders an empty
+             *     five-star row, which reads as "rated badly" rather than "not rated yet".
+             */
+            average: number | null;
+            /** @description Always present for all five stars, so a distribution bar has no empty case. */
+            distribution: {
+                1?: number;
+                2?: number;
+                3?: number;
+                4?: number;
+                5?: number;
+            };
+            /**
+             * @description False below the threshold. The count and the reviews are still shown; the star average
+             *     is withheld rather than implying a precision it does not have.
+             */
+            display: boolean;
+            /** @description Share of published reviews with a purchase behind them (§15.2). */
+            verified_share: number;
+        };
+        Review: {
+            id: string;
+            rating: number;
+            title?: string | null;
+            body: string;
+            author_display_name: string;
+            /**
+             * @description Empty unless the reviewer separately consented to the photographs being shown (§30.3).
+             *     Publishing the words and publishing the picture are two decisions.
+             */
+            photo_keys: string[];
+            /**
+             * @description True only when a consumed invite token tied the review to an order line. A review
+             *     without one is an opinion, and displaying it identically would be dishonest.
+             */
+            verified_purchase: boolean;
+            /** Format: date-time */
+            submitted_at: string;
+        };
     };
     responses: {
         /** @description The request failed validation. */
@@ -421,6 +1813,8 @@ export interface components {
         IdempotencyKey: string;
         /** @description Signed, single-purpose, expiring. The hash is stored; the token never is. */
         ProofToken: string;
+        /** @description The proof this token was issued for. Not a credential — the stored digest is taken over material that binds it, so verification needs both halves and a wrong token with a correct id yields `token_invalid` exactly as an unknown one does. */
+        ProofId: string;
     };
     requestBodies: never;
     headers: never;
@@ -492,6 +1886,79 @@ export interface operations {
             429: components["responses"]["RateLimited"];
         };
     };
+    completeUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted. The body is the current pipeline status. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadStatus"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    getUploadStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current pipeline status. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadStatus"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    getStudio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The product's slug, as used by the PDP (§9.3). */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The product, its published template, the photograph to composite over, and the areas. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudioPayload"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
     validateDesign: {
         parameters: {
             query?: never;
@@ -550,7 +2017,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                cartId: string;
+                id: string;
             };
             cookie?: never;
         };
@@ -649,9 +2116,135 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
-    getProofByToken: {
+    recoverCheckout: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    token: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The cart to resume. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        cart_id: string;
+                        /**
+                         * Format: uuid
+                         * @description The `payment_failed` order this cart was recovered from.
+                         */
+                        previous_order_id?: string;
+                    };
+                };
+            };
+            /**
+             * @description The link was already used, has expired, or is not one we issued. All three answer 410
+             *     rather than 404 — none of them will ever work later, and answering "unknown" differently
+             *     from "expired" would turn this endpoint into an oracle for enumerating tokens.
+             */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    razorpayWebhook: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `HMAC_SHA256(raw_request_body, webhook_secret)`, hex. */
+                "X-Razorpay-Signature": string;
+                /**
+                 * @description Razorpay's event id. Required — without it a redelivery cannot be told from a new event.
+                 *     Note it is not the whole dedupe key: a payment confirmation is keyed on the Razorpay
+                 *     *order*, because `payment.captured` and `order.paid` are two event ids describing one
+                 *     payment.
+                 */
+                "X-Razorpay-Event-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    event: string;
+                    payload?: Record<string, never>;
+                };
+            };
+        };
+        responses: {
+            /**
+             * @description Received. `acted` says whether anything changed — false for an event we do not subscribe
+             *     to, an unknown order, a duplicate, or an amount mismatch awaiting a human.
+             */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        received: boolean;
+                        acted?: boolean;
+                        reason?: string;
+                        /** Format: uuid */
+                        order_id?: string;
+                        from?: components["schemas"]["OrderLifecycleState"];
+                        to?: components["schemas"]["OrderLifecycleState"];
+                    };
+                };
+            };
+            /**
+             * @description The signature did not verify. **Not retried** — it will not verify on the fifth attempt
+             *     either, and this is the one answer here that should make somebody check the dashboard.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /**
+             * @description Verification could not be *attempted* — the signing secret is unset, or the raw body was
+             *     not preserved. Deliberately not reported as a bad signature: an unset
+             *     `RAZORPAY_WEBHOOK_SECRET` would otherwise look identical to a forged request, and every
+             *     real payment would be refused while the logs read "bad signature". A 500 makes Razorpay
+             *     retry, so no payment is lost once the secret is deployed.
+             */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getProofByToken: {
+        parameters: {
+            query: {
+                /** @description The proof this token was issued for. Not a credential — the stored digest is taken over material that binds it, so verification needs both halves and a wrong token with a correct id yields `token_invalid` exactly as an unknown one does. */
+                p: components["parameters"]["ProofId"];
+            };
             header?: never;
             path: {
                 /** @description Signed, single-purpose, expiring. The hash is stored; the token never is. */
@@ -684,7 +2277,10 @@ export interface operations {
     };
     respondToProof: {
         parameters: {
-            query?: never;
+            query: {
+                /** @description The proof this token was issued for. Not a credential — the stored digest is taken over material that binds it, so verification needs both halves and a wrong token with a correct id yields `token_invalid` exactly as an unknown one does. */
+                p: components["parameters"]["ProofId"];
+            };
             header?: never;
             path: {
                 /** @description Signed, single-purpose, expiring. The hash is stored; the token never is. */
@@ -702,14 +2298,31 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Recorded. The order lifecycle state has moved. */
+            /**
+             * @description Recorded. The **proof** has moved; the order has not yet.
+             *
+             *     This response deliberately does not carry an `OrderLifecycleState`, and the reason is
+             *     D4: `POST /admin/orders/{orderId}/transition` is the only legal writer of that column,
+             *     and an unauthenticated route is the last place that rule should bend. So this endpoint
+             *     records the customer's decision and **owes** the lifecycle event through the outbox
+             *     (I4), where §43.3's guards get their say. A state returned here would be a state this
+             *     endpoint had not written — the same class of untruth OQ11 was raised about.
+             */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        lifecycle_state: components["schemas"]["OrderLifecycleState"];
+                        proof_id: string;
+                        status: components["schemas"]["ProofStatus"];
+                        /** @description Present on a change request that opened a new round. */
+                        next_round?: number;
+                        rounds_remaining?: number;
+                        /** @description True when the request was the fourth and §37.3 escalated to a call instead of producing another proof. A `proof_escalation` row now exists with a deadline. */
+                        escalated?: boolean;
+                        /** @description Customer-facing copy for the confirmation screen. */
+                        message?: string;
                     };
                 };
             };
@@ -724,6 +2337,337 @@ export interface operations {
             };
             /** @description The token expired or was already consumed. */
             410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getProofReviewGrids: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Grids of comparable proofs, in the order the queue returned them. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        ordering: "render_time_ascending";
+                        ordering_note?: string;
+                        /** @description A review bound, not a layout one: past a dozen a reviewer is scanning rather than comparing, which is the failure batch was adopted to avoid. Owner input — OQ41. */
+                        max_grid_size: number;
+                        max_batch: number;
+                        grid_count?: number;
+                        grids: {
+                            template_id?: string | null;
+                            round?: number | null;
+                            artefact_type?: string | null;
+                            proofs?: Record<string, never>[];
+                        }[];
+                    };
+                };
+            };
+            /** @description The session lacks the capability, or has not satisfied the second factor (§30.1). Both refusals are audited by `requireCapability` before the response is written. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    sendProofBatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    proof_ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Some sent, some held, each with its reason. Never a bare count. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        requested: number;
+                        sent: {
+                            proof_id: string;
+                            order_id: string;
+                            /** Format: date-time */
+                            expires_at: string;
+                        }[];
+                        held: {
+                            proof_id: string;
+                            /** @enum {string} */
+                            code: "blocking_flag" | "template_drift" | "not_actionable" | "final_round";
+                            message: string;
+                        }[];
+                        /** @description One proof failing does not abandon the batch — the point of a batch in a festive week — so failures are reported per proof and the rest still went. */
+                        failed: {
+                            proof_id?: string;
+                            message?: string;
+                        }[];
+                        not_found: string[];
+                        summary: Record<string, never>;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            /** @description The session lacks the capability, or has not satisfied the second factor (§30.1). Both refusals are audited by `requireCapability` before the response is written. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    downloadProductionArtefact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderLineItemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    purpose: "production" | "remake" | "supplier" | "investigation";
+                    version?: number;
+                    /** @description Set to take a superseded version deliberately. Recorded on the row. */
+                    historical?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Permitted, and logged. The record was written before this responded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        artefact_id: string;
+                        version: number;
+                        storage_key: string;
+                        url_ttl_seconds: number;
+                        logged: Record<string, never>;
+                    };
+                };
+            };
+            /** @description The session lacks the capability, or has not satisfied the second factor (§30.1). Both refusals are audited by `requireCapability` before the response is written. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description Superseded without `historical`, an unaccepted digitised file, or a closed order. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getTemplateSampleGate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The gate's answer, the fingerprint the next sample must match, and the history. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        template_id: string;
+                        /** @enum {string} */
+                        status: "draft" | "sample_pending" | "published" | "retired";
+                        spec_fingerprint: string;
+                        publishable: boolean;
+                        code?: string;
+                        message?: string;
+                        authorised_by?: Record<string, never>;
+                        verifications: {
+                            verified_by: string;
+                            /** Format: date-time */
+                            verified_at: string;
+                            passed: boolean;
+                            photo_url: string;
+                            notes?: string | null;
+                            /** @description False once the print specification has changed since. */
+                            still_valid: boolean;
+                        }[];
+                    };
+                };
+            };
+            /** @description The session lacks the capability, or has not satisfied the second factor (§30.1). Both refusals are audited by `requireCapability` before the response is written. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    recordTemplateSampleVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    passed: boolean;
+                    photo_url: string;
+                    /** @description Required when `passed` is false — it is what the next attempt fixes. */
+                    notes?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Recorded, and bound to the template's current print specification. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        template_id: string;
+                        status: string;
+                        passed: boolean;
+                        spec_fingerprint: string;
+                        message?: string;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            /** @description The session lacks the capability, or has not satisfied the second factor (§30.1). Both refusals are audited by `requireCapability` before the response is written. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The template is retired — a fresh sample proves nothing about it (§14.3). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    moveDigitisingTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    status: "unassigned" | "awaiting_supplier" | "submitted" | "accepted" | "rejected" | "abandoned";
+                    /** @description Required for `awaiting_supplier`. Often an external workshop (risk R2). */
+                    assigned_to?: string;
+                    /** @description Required for `submitted`. */
+                    storage_key?: string;
+                    /**
+                     * @description Required for `submitted`. Which one is the machine's decision, not ours — Tajima reads DST, Brother PES, Melco EXP — so all three are permitted and none is default.
+                     * @enum {string}
+                     */
+                    format?: "dst" | "pes" | "exp";
+                    size_bytes?: number;
+                    /** @description Required for `rejected`. It is the instruction for attempt two. */
+                    rejection_reason?: string;
+                    brief?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Moved. `artefact_id` is present when a file was created or accepted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        task_id: string;
+                        from: string;
+                        to: string;
+                        artefact_id?: string;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            /** @description The session lacks the capability, or has not satisfied the second factor (§30.1). Both refusals are audited by `requireCapability` before the response is written. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description The move is not legal from the current status, or there is nothing to accept. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -813,6 +2757,860 @@ export interface operations {
              *       refusal, by design; a genuinely fresh attempt needs a fresh key.
              */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listOrderLifecycle: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Repeatable, or comma-separated. An unrecognised state is **refused**, not ignored —
+                 *     silently dropping a filter returns more orders than were asked for, which on a
+                 *     screen used to decide what to make today is worse than an error.
+                 */
+                state?: components["schemas"]["OrderLifecycleState"][];
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of the queue. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        orders: components["schemas"]["OrderQueueRow"][];
+                        count: number;
+                        limit: number;
+                        offset: number;
+                        /** @description True when §8 narrowed this response to production-relevant orders. */
+                        production_scoped: boolean;
+                    };
+                };
+            };
+            /** @description This role may not view orders. The denial is written to `audit_log` (§8). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getOrderLifecycle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The order's lifecycle. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderQueueRow"] & {
+                        refused_events: {
+                            event: components["schemas"]["OrderEvent"];
+                            code: string;
+                            reason: string;
+                        }[];
+                        /**
+                         * @description `null` means "you may not read this"; `[]` means "there is nothing".
+                         *     Two different facts — a screen that renders both as an empty panel
+                         *     tells a manager that an append-only log recording every transition has
+                         *     recorded none.
+                         */
+                        history?: components["schemas"]["AuditEntry"][] | null;
+                        history_readable: boolean;
+                        /** @description Where to act, said once, so the screen does not hard-code it. */
+                        transition_endpoint: {
+                            method?: string;
+                            path?: string;
+                            idempotency_key_required?: boolean;
+                            note?: string;
+                        };
+                    };
+                };
+            };
+            /**
+             * @description No lifecycle record — or the order exists in a state §8 does not let this role see.
+             *     Deliberately the same response: a 403 would confirm the order exists, which turns an
+             *     id guess into an inventory of the order book.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getPackingSlip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The slip. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PackingSlip"];
+                };
+            };
+            /**
+             * @description The order is earlier than `in_production`, or has no lines. Before production the
+             *     design is still mutable (§43.3), so a slip printed now can describe artwork the
+             *     customer has since changed.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getProofQueue: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+                /** @description When set, returns the first N actionable order ids as one review batch (§38.3). */
+                batch_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ranked queue. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        rows: components["schemas"]["ProofQueueRow"][];
+                        summary: {
+                            awaiting_us?: number;
+                            awaiting_customer?: number;
+                            breached?: number;
+                            due_soon?: number;
+                            chases_overdue?: number;
+                            ranked_on_age_only?: number;
+                        };
+                        /**
+                         * @description Ids only, and only rows waiting on us. A batch containing proofs in a
+                         *     customer's inbox is a batch the reviewer cannot action, and the first time
+                         *     that happens they stop using the button.
+                         */
+                        batch?: string[];
+                        count: number;
+                        limit?: number;
+                        offset?: number;
+                        /** Format: date-time */
+                        generated_at: string;
+                        /**
+                         * @description The scan cap, published rather than implied. A silent cap on an operations
+                         *     queue reads as "that is all the work there is".
+                         */
+                        truncated: boolean;
+                        total_in_proofing_states?: number;
+                    };
+                };
+            };
+            /**
+             * @description `production` is denied: §8's ruling that the floor makes the thing and does not
+             *     decide whether the artwork is right.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getExceptionQueue: {
+        parameters: {
+            query?: {
+                severity?: "critical" | "high" | "normal";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The queue, most severe first, then oldest first within a severity. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        entries: components["schemas"]["ExceptionEntry"][];
+                        /** @description Counts over the WHOLE queue, not over the page. A tile that counts a page is a lie. */
+                        summary: {
+                            critical?: number;
+                            high?: number;
+                            normal?: number;
+                            total?: number;
+                        };
+                        count: number;
+                        limit?: number;
+                        offset?: number;
+                        /** Format: date-time */
+                        generated_at: string;
+                        production_scoped?: boolean;
+                        truncated: boolean;
+                        orders_scanned?: number;
+                    };
+                };
+            };
+        };
+    };
+    getDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The briefing. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        generated_at: string;
+                        needs_attention: boolean;
+                        tiles: components["schemas"]["DashboardTile"][];
+                        truncated?: boolean;
+                        orders_scanned?: number;
+                    };
+                };
+            };
+        };
+    };
+    getReport: {
+        parameters: {
+            query?: {
+                /**
+                 * @description The window, and therefore part of the definition — a customer who bought before it
+                 *     is not a repeat. Defaults to 30 rather than "all time", so the number cannot drift
+                 *     upward forever with no input changing.
+                 */
+                days?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                report: "bestsellers" | "revenue-by-category" | "repeat-rate" | "abandoned-carts" | "personalisation-attach-rate";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        report: string;
+                        window_days: number;
+                        /** Format: date-time */
+                        since: string;
+                        /** Format: date-time */
+                        generated_at: string;
+                        money_withheld: boolean;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /**
+             * @description `revenue-by-category` is entirely money, so it is refused rather than returned empty —
+             *     an empty revenue table reads as "we sold nothing".
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unknown report. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    grantAdminRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    role: "owner" | "manager" | "staff" | "production";
+                };
+            };
+        };
+        responses: {
+            /** @description Granted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user_id: string;
+                        /** @enum {string|null} */
+                        previous_role?: "owner" | "manager" | "staff" | "production" | null;
+                        /** @enum {string} */
+                        role: "owner" | "manager" | "staff" | "production";
+                        /**
+                         * @description §7 says sessions are revoked immediately on role removal. They are not, yet
+                         *     — a token already issued keeps its old claim until it expires. Said in the
+                         *     response rather than left for somebody to discover (OQ27).
+                         */
+                        note: string;
+                    };
+                };
+            };
+            /** @description Only `owner` may grant a role. The denial is written to `audit_log` (§8). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /**
+             * @description An owner may not change their own role. A single-owner shop whose owner demotes
+             *     themselves has nobody left who can grant it back.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query?: {
+                /** @description Free text. Normalised server-side; an empty value is *browse*, not an error. */
+                q?: string;
+                page?: number;
+                per_page?: number;
+                sort?: "relevance" | "price_asc" | "price_desc" | "newest";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hits, facet counts, and — when nothing matched — §13.1's recovery ladder. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        hits: components["schemas"]["SearchHit"][];
+                        total: number;
+                        /**
+                         * @description **Empty when `served_by` is `database_fallback`** — the counts are absent,
+                         *     not zero. A page that cannot tell the difference renders an empty facet
+                         *     rail as though the catalogue had no occasions in it.
+                         */
+                        facets: {
+                            facet: string;
+                            values: {
+                                value: string;
+                                count: number;
+                            }[];
+                        }[];
+                        /** @enum {string} */
+                        served_by: "index" | "database_fallback";
+                        /**
+                         * @description §13.1's ladder, in the order the caller should try it, ending in a rung that
+                         *     runs no query at all. Empty unless the search returned nothing. Each rung
+                         *     carries customer-facing copy naming what it did — the page never silently
+                         *     substitutes.
+                         */
+                        recovery: {
+                            /** @enum {string} */
+                            strategy: "drop_facets" | "expand_synonyms" | "drop_last_term" | "fallback_content";
+                            text: string;
+                            explanation: string;
+                        }[];
+                        /**
+                         * @description §13.1's empty state. Only queries that actually returned something — a
+                         *     popular search leading to a zero-result page is a suggestion the store made
+                         *     and then failed to honour.
+                         */
+                        popular_searches: string[];
+                    };
+                };
+            };
+            /** @description An unknown facet, an out-of-range page size, or an unknown sort order. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited (§30.1). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getGiftFinderSteps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The steps, in order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        steps: {
+                            /** @enum {string} */
+                            step: "occasion" | "recipient" | "budget" | "mood";
+                            question: string;
+                            skippable: boolean;
+                            options: {
+                                value: string;
+                                label: string;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    buildGiftFinderShortlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    answers?: {
+                        occasion?: string;
+                        recipient?: string;
+                        budget?: string;
+                        mood?: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description The next question, or the shortlist. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        complete: boolean;
+                        /** @enum {string|null} */
+                        next_step: "occasion" | "recipient" | "budget" | "mood" | null;
+                        /**
+                         * @description Counts the **required** steps only. A bar reading 3/4 when the customer is
+                         *     finished is a bar telling them they are not.
+                         */
+                        progress: {
+                            answered: number;
+                            required: number;
+                        };
+                        shortlist: {
+                            /**
+                             * @description Derived from the answers, so `/gift-finder/s/{code}` renders with no
+                             *     database row and carries no customer, session or timestamp.
+                             */
+                            code: string;
+                            entries: {
+                                product_id: string;
+                                handle: string;
+                                title: string;
+                                price_minor: number;
+                                score: number;
+                                /**
+                                 * @description Generated only for matches that actually happened, so a card
+                                 *     cannot claim a fit the product does not have.
+                                 */
+                                reasons: string[];
+                            }[];
+                            /**
+                             * @description What the finder had to give up to fill the list, printed above the
+                             *     results. Occasion is never relaxed; budget is relaxed last, by exactly
+                             *     one band.
+                             */
+                            relaxations: {
+                                /** @enum {string} */
+                                dropped: "mood" | "recipient" | "budget_widened";
+                                explanation: string;
+                            }[];
+                        } | null;
+                    };
+                };
+            };
+            /** @description An answer the step does not offer — refused rather than ignored. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getContentDocument: {
+        parameters: {
+            query?: {
+                kind?: "policy" | "page" | "journal" | "occasion" | "faq";
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The document, with resolved SEO metadata. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentDocument"];
+                };
+            };
+            /** @description No published document at this slug — including one that exists as a draft. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listReviews: {
+        parameters: {
+            query: {
+                product_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The aggregate and the published reviews. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        aggregate: components["schemas"]["RatingAggregate"];
+                        reviews: components["schemas"]["Review"][];
+                    };
+                };
+            };
+            /** @description `product_id` missing. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    submitReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    product_id: string;
+                    /** @description From the review invite email. Absent for an unverified review. */
+                    invite_token?: string;
+                    rating: number;
+                    title?: string | null;
+                    body: string;
+                    photo_keys?: string[];
+                    /** @description §30.3's separate permission. Words and pictures are two decisions. */
+                    photo_consent?: boolean;
+                    /**
+                     * @description As the customer chose it. Never derived from the email and never the name on
+                     *     the shipping address — a review page must not become a customer directory.
+                     */
+                    author_display_name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Accepted for moderation. Not visible yet. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id?: string | null;
+                        /** @enum {string} */
+                        state: "pending" | "flagged";
+                        verified_purchase: boolean;
+                        message: string;
+                    };
+                };
+            };
+            /** @description A malformed submission, or an unusable invite token. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited (§30.1 names review submission). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    recordConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                    /** @description Null for a guest — §18.2 requires no identity at checkout. */
+                    customer_id?: string | null;
+                    /** @description `checkout`, `newsletter_form`, `account_settings`, `unsubscribe_link`, `import`. */
+                    source: string;
+                    /**
+                     * @description The wording actually agreed to, matching
+                     *     `content_document.published_version`. A policy rewritten in March does not
+                     *     retroactively describe what a customer accepted in January.
+                     */
+                    policy_version: string;
+                    consents: {
+                        transactional?: boolean;
+                        marketing_email?: boolean;
+                        whatsapp_marketing?: boolean;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description How many rows were appended, and the resulting state. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Zero is normal — nothing changed, so nothing was written. */
+                        recorded: number;
+                        consents: {
+                            transactional: boolean;
+                            marketing_email: boolean;
+                            whatsapp_marketing: boolean;
+                        };
+                    };
+                };
+            };
+            /**
+             * @description A missing address, missing provenance, an unknown consent type, or an attempt to
+             *     withdraw a transactional consent.
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /**
+             * @description `CONSENT_SUBJECT_SALT` is unset. Consent that cannot be recorded safely is not
+             *     recorded — an unsalted hash of an email address is reversible by brute force.
+             */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    shiprocketWebhook: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The configured webhook token, compared in constant time. */
+                "x-api-key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    awb?: string | number;
+                    current_status?: string;
+                    status_code?: string | number;
+                    scan_time?: string;
+                    location?: string;
+                    ndr_reason?: string;
+                };
+            };
+        };
+        responses: {
+            /**
+             * @description Understood. `applied` is false for a duplicate, an unknown AWB, an unknown status code
+             *     or an out-of-order update the monotonic rule declined.
+             */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        applied: boolean;
+                        /** @enum {string} */
+                        state?: "awaiting_pickup" | "picked_up" | "in_transit" | "out_for_delivery" | "delivered" | "undelivered" | "returned_to_origin" | "lost" | "cancelled";
+                        /** @description §36.1's exception queue — a failed delivery attempt needs a person. */
+                        needs_attention?: boolean;
+                        /** @enum {string|null} */
+                        lifecycle_event?: "mark_shipped" | "mark_delivered" | null;
+                        reason?: string;
+                        ignored_reason?: string | null;
+                    };
+                };
+            };
+            /** @description No provider event id, so the update cannot be deduplicated. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /**
+             * @description Invalid or absent credential. Deliberately without detail — a 401 that explains which
+             *     part failed helps somebody guess the token.
+             */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

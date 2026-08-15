@@ -95,6 +95,16 @@ export interface ProductSummary {
   readonly lifestyleImage?: ProductImage;
   readonly variantHint?: string;
   readonly availability: Availability;
+  /**
+   * §11.3 — "show the personalisable badge on the card. It is the
+   * differentiator; it should be visible **before the click**."
+   *
+   * Optional rather than required because a rail on the PDP may be rendered from
+   * a payload that predates the flag, and a missing differentiator is a smaller
+   * error than a wrong one. Absent means "not stated", and the card shows no
+   * badge — never "not personalisable".
+   */
+  readonly personalisable?: boolean;
 }
 
 export interface ReviewSummary {
@@ -206,6 +216,29 @@ export interface ProductView {
   readonly reviews: readonly Review[];
 
   readonly variantGroups: readonly VariantGroup[];
+  /**
+   * The engine's id for the variant the page is priced from — the first
+   * *available* one, falling back to the first.
+   *
+   * ───────────────────────────────────────────────────────────────────────────
+   * IT IS HERE BECAUSE THE DELIVERY DATE DEPENDS ON IT (E6)
+   *
+   * `GET /store/delivery-estimate` takes a `variant_id`, and it needs one: the
+   * date turns on whether that variant is in stock (packed, dispatched today)
+   * or made to order (scheduled against `production_capacity`). A product-level
+   * lead time cannot answer that, and the version of this zone that tried
+   * showed a stocked candle the made-to-order date.
+   *
+   * `variantGroups` deliberately carries option *values*, not engine ids — it is
+   * the selector's model, and §12.1's swatches are a presentation of options
+   * rather than of variants. So the id lives here, once, rather than being
+   * threaded through a structure that has no natural place for it.
+   *
+   * Optional because a rail's compact payload has no variants at all. A zone
+   * that needs it says so; the delivery zone does not render without one.
+   * ───────────────────────────────────────────────────────────────────────────
+   */
+  readonly headlineVariantId?: string;
   readonly personalisation?: PersonalisationOffer;
 
   /**

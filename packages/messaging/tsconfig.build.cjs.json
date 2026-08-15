@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.build.json",
+  "docs": "A second emit, in CommonJS, for the Medusa backend — the outbox dispatcher and the consent routes import this package, and `require()` of an ESM-only package is a hard error under Node16 resolution (TS1479).",
+  "compilerOptions": {
+    "module": "CommonJS",
+    "moduleResolution": "Node10",
+    "verbatimModuleSyntax": false,
+    "outDir": "dist/cjs"
+  }
+}

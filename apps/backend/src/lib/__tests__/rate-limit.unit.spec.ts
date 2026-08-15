@@ -6,6 +6,7 @@ import {
   callerKeyFrom,
   rateLimitHeaders,
   type RateLimitRule,
+  type RateLimitVerdict,
 } from '../rate-limit'
 
 /**
@@ -61,7 +62,7 @@ describe('counting', () => {
     const state: FakeState = { counts: new Map(), broken: false }
     const limiter = new RateLimiter(fakeRedis(state))
 
-    const verdicts = []
+    const verdicts: RateLimitVerdict[] = []
     for (let i = 0; i < 4; i += 1) {
       verdicts.push(await limiter.check('/r', 'caller', RULE, NOW))
     }
@@ -141,6 +142,54 @@ describe('the configured limits', () => {
     expect(RATE_LIMITS['/store/personalisation/designs']!.failOpen).toBe(false)
     expect(RATE_LIMITS['/store/delivery-estimate']!.failOpen).toBe(true)
     expect(RATE_LIMITS['/store/personalisation/validate']!.failOpen).toBe(true)
+
+    // E7. Checkout creates an order, reserves stock and opens a payment session —
+    // the most expensive write in the system, and the one a script would aim at to
+    // hold the whole catalogue's stock without ever paying for it.
+    expect(RATE_LIMITS['/store/checkout']!.failOpen).toBe(false)
+
+    // E10/E11. A review appears on a public page and a consent row is legal
+    // evidence; both are writes the request exists to perform.
+    expect(RATE_LIMITS['/store/reviews']!.failOpen).toBe(false)
+    expect(RATE_LIMITS['/store/consent']!.failOpen).toBe(false)
+  })
+
+  /**
+   * E9 — the distinction the rule above actually draws.
+   *
+   * `/store/search` appends to `search_query_log` and `/store/gift-finder` upserts
+   * `gift_finder_shortlist`, so both touch the database. Neither is a *writing
+   * route*: the write is best-effort analytics, nothing in the response depends on
+   * it, and the route swallows its failure. §14 already commits to degrading search
+   * rather than failing it — "reduced quality, never an error page" — so closing
+   * these during a Redis outage would break that clause from the wrong direction.
+   *
+   * Asserted so the classification is a decision on the record rather than a pair
+   * of numbers somebody chose, and so that a future endpoint cannot claim this
+   * reasoning without a line here.
+   */
+  it('keeps the analytics-logging read paths open, and says why they are not writes', async () => {
+    expect(RATE_LIMITS['/store/search']!.failOpen).toBe(true)
+    expect(RATE_LIMITS['/store/gift-finder']!.failOpen).toBe(true)
+    expect(RATE_LIMITS['/store/content/:slug']!.failOpen).toBe(true)
+  })
+
+  /**
+   * THE ONE DOCUMENTED EXCEPTION TO THE RULE ABOVE.
+   *
+   * `/store/checkout/recover` writes — it stamps `consumed_at` — and it
+   * nevertheless fails open. Asserted separately, and loudly, so that the
+   * exception is a *named* one: a future endpoint cannot inherit it by being
+   * copied, because copying it does not add a line here.
+   *
+   * The argument, in full, is in `rate-limit.ts` beside the rule. In short: this
+   * is the last step of recovering a customer whose payment already failed once,
+   * so closing it spends that one chance on our own Redis outage; the token is 256
+   * bits, so the brute force a limit would guard against is not a real threat; and
+   * the write is a conditional UPDATE, so a replay cannot consume twice.
+   */
+  it('names /store/checkout/recover as the single writing route that fails open', async () => {
+    expect(RATE_LIMITS['/store/checkout/recover']!.failOpen).toBe(true)
   })
 
   it('uses a short window everywhere', async () => {

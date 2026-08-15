@@ -20,11 +20,22 @@ import PersonalisationModuleService from './service'
  * geometry are all in `@tmm/personalisation-core`, pure and tested without a
  * database, because that is the half that must be right.
  *
- * **The rest of §28.2's personalisation block arrives with its own epics** —
- * `proof` and `print_file` with E5, `font_asset` with E5.4's colour-managed
- * output, `template_sample_verification` with E5.11's physical-sample gate
- * (I6/G13). `personalisation_template.status` already carries the
- * `sample_pending` state that last one moves.
+ * **Two more arrived with E5**, as this note used to promise they would:
+ *
+ * | Table | Purpose |
+ * |---|---|
+ * | `template_sample_verification` | E5.11 / I6 / G13 — §32's physical sample, bound to the specification it proves |
+ * | `font_asset` | E5.4 / G4 — commercial print and embroidery rights, tracked as data because they are a purchase |
+ *
+ * `personalisation_template.status` already carried the `sample_pending` state
+ * the first of those moves, and a trigger in `Migration20260808130000` now
+ * enforces §5.2's stated invariant — a template **cannot** reach `published`
+ * without a *passed* verification whose fingerprint matches its current print
+ * specification. `decideTemplatePublish` in `@tmm/proofing` is the same rule with
+ * a readable message; the trigger is the guarantee.
+ *
+ * `proof` and the rest of §5.3 live in the **proofing** module, which owns the
+ * pipeline that runs after an order exists.
  *
  * This file is the module's ONLY public surface (§4.2). Nothing outside this
  * folder imports a model or a repository directly.
@@ -37,7 +48,9 @@ export default Module(PERSONALISATION_MODULE, {
 
 export { Design } from './models/design'
 export { DesignAsset } from './models/design-asset'
+export { FontAsset } from './models/font-asset'
 export { PersonalisationArea } from './models/personalisation-area'
 export { PersonalisationTemplate } from './models/personalisation-template'
+export { TemplateSampleVerification } from './models/template-sample-verification'
 
 export type { NewAreaInput } from './service'

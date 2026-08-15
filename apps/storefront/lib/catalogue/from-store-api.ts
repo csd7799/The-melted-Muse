@@ -317,6 +317,12 @@ export function toProductView(payload: StoreProductPage): ProductView {
 
     variantGroups: toVariantGroups(payload.variants),
 
+    // E6's delivery estimate asks the backend about a variant, not a product —
+    // the date turns on that variant's stock state. Absent rather than empty
+    // when the payload has no variants, so the zone can decline to render
+    // instead of asking about a variant that does not exist.
+    ...(headline === undefined ? {} : { headlineVariantId: headline.id }),
+
     ...(payload.personalisable
       ? {
           personalisation: {

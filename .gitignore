@@ -28,6 +28,13 @@ test-results/
 .turbo/
 .medusa/
 docker-data/
+.vercel/
+
+# design source files — 737MB of PSD/AI/PDF working files, two of them over
+# GitHub's 100MB hard limit. These are the originals the media pipeline derives
+# from; they belong in object storage (Cloudflare R2, per ADR 0003), not in git,
+# where every clone would pay for them forever.
+Product Image/
 
 # editors and OS
 .vscode/*

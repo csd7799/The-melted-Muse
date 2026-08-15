@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "docs": "Emit configuration, separate from the typecheck configuration. See packages/catalogue/tsconfig.build.json for the reasoning — `rewriteRelativeImportExtensions` turns the `.ts` specifiers Node's type stripping requires into `.js` for a consumer that cannot strip types.",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "rewriteRelativeImportExtensions": true,
+    "outDir": "dist",
+    "rootDir": "src"
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.test.ts"]
+}

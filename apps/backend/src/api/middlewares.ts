@@ -122,8 +122,43 @@ function rateLimit(route: string, rule: RateLimitRule) {
 }
 
 export default defineMiddlewares({
-  routes: Object.entries(RATE_LIMITS).map(([route, rule]) => ({
-    matcher: route,
-    middlewares: [rateLimit(route, rule)],
-  })),
+  routes: [
+    ...Object.entries(RATE_LIMITS).map(([route, rule]) => ({
+      matcher: route,
+      middlewares: [rateLimit(route, rule)],
+    })),
+
+    /**
+     * ─────────────────────────────────────────────────────────────────────────
+     * THE RAZORPAY WEBHOOK NEEDS THE BYTES AS RECEIVED — §30.2, §43.4
+     *
+     * `X-Razorpay-Signature` is `HMAC_SHA256(raw_request_body, webhook_secret)`.
+     * Verifying it against `JSON.stringify(req.body)` does not work, and it does
+     * not work in the worst possible way: **intermittently**. A JSON round-trip
+     * is not byte-preserving — key order can change, whitespace goes, non-ASCII
+     * may be re-escaped, `1.0` becomes `1` — so some genuine webhooks verify and
+     * some do not, and the ones that do not look exactly like forgeries.
+     *
+     * `preserveRawBody` is what makes `req.rawBody` available. Without this entry
+     * the route refuses every request with a 500 that says so explicitly, rather
+     * than silently rejecting real payments as unsigned — see the `rawBody ===
+     * undefined` branch in `api/hooks/razorpay/route.ts`.
+     *
+     * NOT RATE-LIMITED, and that is deliberate rather than an omission. Every
+     * other public route here is limited per caller IP; this one arrives from
+     * Razorpay's infrastructure, so a per-IP limit would throttle *all* payment
+     * confirmations during exactly the traffic peak they matter most in — a
+     * festive evening — and a throttled webhook is a paid order that does not
+     * fulfil. The protection instead is the HMAC (an unsigned flood is refused at
+     * 401 before it touches the database) and the idempotency key (a signed flood
+     * is one event, deduplicated). Both are cheaper than a Redis round trip.
+     * ─────────────────────────────────────────────────────────────────────────
+     */
+    {
+      matcher: '/hooks/razorpay',
+      method: 'POST',
+      bodyParser: { preserveRawBody: true },
+      middlewares: [],
+    },
+  ],
 })

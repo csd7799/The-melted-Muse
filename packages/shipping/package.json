@@ -1,0 +1,34 @@
+{
+  "name": "@tmm/shipping",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The courier domain from Website Planning Document v6.0 §26.4, §27.2 and §36.1, implemented as roadmap epic E11 — billable weight, rate selection against the promised date, the Shiprocket status map onto §43.3's lifecycle, NDR handling and webhook verification. Pure, zero-dependency.",
+  "//node-builtins": "`webhook.ts` imports `node:crypto` for HMAC and constant-time comparison. A Node built-in, not a dependency — `dependencies` stays empty, and nothing here reads the environment, opens a socket or touches a clock.",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      },
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "npm run build:esm && npm run build:cjs",
+    "build:esm": "tsc -p tsconfig.build.json",
+    "build:cjs": "tsc -p tsconfig.build.cjs.json && node -e \"require('node:fs').writeFileSync('dist/cjs/package.json', JSON.stringify({ type: 'commonjs' }, null, 2) + '\\n')\"",
+    "test": "node --test --experimental-strip-types src/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

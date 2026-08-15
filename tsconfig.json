@@ -4,12 +4,23 @@
   "files": [],
   "references": [
     { "path": "./packages/catalogue" },
+    { "path": "./packages/checkout" },
     { "path": "./packages/contracts" },
     { "path": "./packages/design-tokens" },
     { "path": "./packages/delivery-promise" },
+    { "path": "./packages/gift-finder" },
+    { "path": "./packages/messaging" },
+    { "path": "./packages/operations" },
     { "path": "./packages/order-lifecycle" },
+    { "path": "./packages/payments" },
     { "path": "./packages/personalisation-core" },
+    { "path": "./packages/proofing" },
     { "path": "./packages/rbac" },
+    { "path": "./packages/reviews" },
+    { "path": "./packages/search" },
+    { "path": "./packages/seo" },
+    { "path": "./packages/shipping" },
+    { "path": "./packages/tax-invoice" },
     { "path": "./packages/ui" },
     { "path": "./scripts" }
   ]

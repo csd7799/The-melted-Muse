@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "docs": "The typecheck project, covering the tests as well as the source. NO `rootDir` here, deliberately, and for the same reason as packages/operations and packages/rbac: `parity.test.ts` reaches into @tmm/personalisation-core, @tmm/order-lifecycle and @tmm/delivery-promise's TypeScript source, and a rootDir on this project would report those siblings as outside it (TS6059). Nothing is emitted from this project, so there is no output layout for a rootDir to protect — `tsconfig.build.json` sets one, and excludes the tests.",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "//references": "None, matching every other package in this repository. The two workspace dependencies resolve through node_modules like any other import, and the root tsconfig.json is the single place the build graph is named. Adding project references here would require both dependencies to become `composite`, which they are not and do not need to be — nothing in packages/ emits during a typecheck.",
+  "include": ["src/**/*.ts"]
+}

@@ -292,9 +292,69 @@ erDiagram
 > editing a template must never rewrite history. A customer approved *that* proof, with *those*
 > values, in *that* font — and that is the evidence in any later dispute (§43.3).
 
-> **`production_artefact.generated_by = 'staff_upload'`** is the whole of decision D3 in one column.
-> An embroidery machine consumes a stitch file that no renderer can produce; `digitising_task` is the
-> manual step §14.3 assumed away.
+> **D3 is a column, and it is now also a CHECK.** An embroidery machine consumes a stitch file no
+> renderer can produce, and `digitising_task` is the manual step §14.3 assumed away. The design above
+> put that distinction in `generated_by`; the built schema splits it into `origin ∈ render | upload`
+> with a constraint — `production_artefact_origin_matches_type` — that refuses a rendered stitch file
+> and an uploaded raster with equal firmness. One is impossible; the other has no provable
+> relationship to what the customer approved.
+
+### 4a. Built by E5 — what the tables gained on the way
+
+**Status:** every table above exists, in `apps/backend/src/modules/proofing/` plus
+`production_capacity` in the delivery module (see §6 and the note there — E6 shipped first and the
+promise engine is what the rows are *for*). `Migration20260808120000` creates them.
+
+The differences between the design above and what was built are all additions, and each closes a
+question the design left open:
+
+| Change | Why |
+|---|---|
+| `proof.order_id` alongside `order_line_item_id` | The queue reads "proofs for orders in this state" and the chase scheduler reads "proofs for this order". Both would otherwise cross a module boundary to resolve a parent that never changes |
+| `proof.snapshot_hash` | `contentHash(snapshot)`, excluding the timestamp. Lets the artefact job ask "have I already made this exact file?" with an indexed read, and makes a retry after a crash produce the same key rather than a second file |
+| `proof.flags` (jsonb) | E5.2's auto-flags, **stored as taken**. Recomputing them on every queue render would silently change what a reviewer was warned about *after* they acted on it |
+| `proof_token.consumed_from_ip` | §43.3 calls an approval "the evidence in any later dispute". An approval with no origin is weaker evidence than one with |
+| `production_artefact.proof_id`, not null | An artefact with no proof behind it is a file nobody approved. §43.3's most valuable guard exists to make that unreachable |
+| `production_artefact.accepted` | `true` on write for a render — it was composed *from* the snapshot. `false` for an upload, because D3's consequence is that a digitised file's relationship to the proof is a human judgement |
+| `digitising_task.rejection_reason`, `brief` | A rejection is the instruction for attempt two. Without it, a supplier is told to guess again |
+| `artefact_download.purpose`, `artefact_version`, `historical` | A closed purpose list rather than a note, because §34's remake rate needs a cause that can be *counted*. The version is copied rather than joined: the log has to say which bytes went out, not which version the row holds now |
+| `qc_record.attempt`, `proof_id`, `photo_url` | §34's remake rate counts *units*, not inspections. And for an embroidered line this row is the only record of the §36.2 step-8 comparison, since D3 makes the proof a rendered simulation |
+| **`proof_escalation`** — a new table | §37.3's "escalates to a call" has no row in §5.3. Implemented as a refusal alone, the bound produces the outcome §43.3 was avoiding: the order stalls, nobody picks it up, and C1 cancels and refunds it. A refusal is a log line; a row with a deadline is work. Recorded as **OQ42** |
+
+**Four constraints here encode a decision rather than a data shape**, because each prevents a failure
+that is otherwise silent:
+
+- `proof_round_bounded` — `round BETWEEN 1 AND 3`. §37.3 at the one layer no code path goes around.
+- `production_artefact_origin_matches_type` — D3, above.
+- `qc_record_failures_match_passed` — a pass with failures listed, or a failure with none, corrupts
+  §34's attribution rather than breaking anything visibly.
+- `digitising_task_accepted_has_output` — an accepted task with no artefact is a line the production
+  board believes is ready and cannot make.
+
+**Two triggers:**
+
+- `artefact_download_append_only` reuses I10's `tmm_refuse_mutation`, so §27.3's access log joins
+  `audit_log`, `stock_ledger` and `invoice`. A log that can be edited is not a log.
+- `proof_snapshot_frozen` refuses any UPDATE that changes `design_snapshot` or `snapshot_hash`.
+  Deliberately narrower than append-only: the row's other columns *must* stay mutable, because a
+  proof legitimately moves `pending_render → awaiting_review → sent` and collects a `responded_at`.
+  It is the snapshot that is frozen, which is the whole reason the table copies rather than references.
+
+### 4b. E5.11 and E5.4's tables live with the templates
+
+`template_sample_verification` and `font_asset` are §5.2 tables and sit in the **personalisation**
+module (`Migration20260808130000`), because both are properties of a *template* and are read before
+any order exists.
+
+`template_sample_verification` carries one column the design did not name and the gate is worthless
+without it: **`spec_fingerprint`**. Requiring *a* sample is trivially satisfiable — a template verified
+in March and edited in June has a sample proving something it no longer is. Binding the verification to
+the print specification it was produced against is the half of I6 that actually bites, and
+`template_published_requires_sample` enforces §5.2's stated invariant with a trigger that **recomputes**
+the fingerprint from the template's own columns rather than trusting a stored one.
+
+That correspondence — a TypeScript function and a SQL function that must agree byte for byte — is
+asserted by nothing today, and is raised as **OQ43**.
 
 ---
 

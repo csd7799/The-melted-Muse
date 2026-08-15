@@ -19,6 +19,17 @@ export const JOB_NAMES = {
   UPLOAD_MODERATE: 'upload.moderate',
   /** The personalisation preview render. CPU-bound and bursty — the reason workers are a separate deployable (A2). */
   RENDER_PREVIEW: 'render.preview',
+  /**
+   * E5.2 — the high-resolution proof render, with §14.5's auto-flagging.
+   *
+   * Distinct from `RENDER_PREVIEW` and not a parameter on it. The preview is a
+   * low-resolution composite for the studio, cached by design hash, and a failed
+   * one degrades a screen. This one produces the artefact a customer approves and
+   * a dispute is settled by: it renders at the template's DPI in its colour
+   * profile, runs the flag pass, and blocks an order until it lands. Same word,
+   * different job, different retry posture — see `policies.ts`.
+   */
+  PROOF_RENDER: 'proof.render',
   /** The production artefact: print raster, print vector or embroidery stitch file (DECISIONS.md D3). */
   ARTEFACT_GENERATE: 'artefact.generate',
   /** Roadmap I4 — drain the `outbox` table. The only thing that turns a committed domain write into an outbound message. */

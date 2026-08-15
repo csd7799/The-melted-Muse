@@ -1,5 +1,7 @@
 import type { NextConfig } from 'next';
 
+import { SECURITY_HEADERS } from './lib/security/headers.ts';
+
 /**
  * ─────────────────────────────────────────────────────────────────────────────
  * ON THE DUPLICATE-REACT PROBLEM, AND WHY IT IS NOT SOLVED HERE
@@ -44,9 +46,33 @@ const nextConfig: NextConfig = {
   /**
    * §29.1's CLS budget depends on every image slot having a fixed aspect ratio
    * (§5.6). AVIF and WebP are ordered by preference, not by fallback.
+   *
+   * ───────────────────────────────────────────────────────────────────────────
+   * THE SEED'S PLACEHOLDER HOST, IN DEVELOPMENT ONLY
+   *
+   * `next/image` refuses any remote host not listed here, and it refuses it by
+   * THROWING during render rather than by falling back — so one unlisted host on
+   * one shot means the whole page is a 500, not a page with a broken image.
+   *
+   * E0.9's seed writes its five §7.1 shots against
+   * `placeholder.themeltedmuse.local`, a host that deliberately does not resolve
+   * (there is no photography yet — that is an owner task, and the E2 publish
+   * gate is blocked on it). With no entry here, every seeded PDP 500s in a
+   * browser. S1's record says the PDP "renders on a real PDP" and it verified
+   * that against `GET /store/product-page/:handle` returning 200 — which it
+   * does. The API was fine; the page was not, and only a browser could say so.
+   *
+   * Development only, on purpose. In production this host must stay refused: it
+   * is a name that cannot resolve, so allowing it there would convert a loud
+   * seed-data mistake into a silently broken image on a live product page.
+   * ───────────────────────────────────────────────────────────────────────────
    */
   images: {
     formats: ['image/avif', 'image/webp'],
+    remotePatterns:
+      process.env.NODE_ENV === 'development'
+        ? [{ protocol: 'https', hostname: 'placeholder.themeltedmuse.local' }]
+        : [],
   },
 
   /**
@@ -63,6 +89,27 @@ const nextConfig: NextConfig = {
 
   /** §30.1 — do not advertise the framework version to a scanner. */
   poweredByHeader: false,
+
+  /**
+   * §16's header row, on every response.
+   *
+   * The source list is in `lib/security/headers.ts` with the reasoning for each
+   * one; only the wiring lives here. The Content Security Policy is deliberately
+   * absent from this list — it carries a per-request nonce and is set in
+   * `middleware.ts`, which is the only place a request exists.
+   *
+   * The `/:path*` source is what makes this differ from the middleware in the
+   * way that matters: it matches static assets under `/_next/`, which the
+   * middleware matcher excludes. Those responses need `nosniff` too.
+   */
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: SECURITY_HEADERS.map(({ key, value }) => ({ key, value })),
+      },
+    ];
+  },
 
   /** Deterministic trailing-slash behaviour, so canonical URLs are stable (§24). */
   trailingSlash: false,

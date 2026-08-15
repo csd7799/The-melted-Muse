@@ -69,10 +69,28 @@ describe('§9.3 — the URL contract', () => {
     // §9.3: "URLs are permanent contracts with Google." The navigation is the
     // one place every URL in the site is written down at once, so it is the
     // cheapest place to catch a violation.
+    //
+    // The fragment is separated before the path is checked, and deliberately so.
+    // §9.3's rules govern the address a server resolves and a crawler indexes,
+    // and a fragment is neither: it never leaves the browser, it does not create
+    // a second URL, and it cannot be redirected. Two menu entries use one —
+    // "Craft and process" points at `/about#craft` and "Returns" at
+    // `/refunds#returns`, because §9.2's inventory gives each of those a section
+    // of a page rather than a page. Requiring them to be separate URLs would be
+    // §9.3 enforcing something it does not say, at the cost of two pages
+    // competing for one search term (§25.3).
+    //
+    // The fragment is still checked for shape: an anchor is quoted in support
+    // messages, so `#Craft Section` would be as broken as a bad slug.
     for (const link of allLinks) {
-      assert.match(link.href, /^\/[a-z0-9]+(?:[-/][a-z0-9]+)*\/?$/u, `${link.href} breaks §9.3`);
-      assert.doesNotMatch(link.href, /\.[a-z]{2,4}$/u, `${link.href} has a file extension`);
-      assert.doesNotMatch(link.href, /\d{4}-\d{2}/u, `${link.href} contains a date`);
+      const [path, fragment] = link.href.split('#');
+      assert.ok(path !== undefined);
+      assert.match(path, /^\/[a-z0-9]+(?:[-/][a-z0-9]+)*\/?$/u, `${link.href} breaks §9.3`);
+      assert.doesNotMatch(path, /\.[a-z]{2,4}$/u, `${link.href} has a file extension`);
+      assert.doesNotMatch(path, /\d{4}-\d{2}/u, `${link.href} contains a date`);
+      if (fragment !== undefined) {
+        assert.match(fragment, /^[a-z0-9]+(?:-[a-z0-9]+)*$/u, `${link.href} has a malformed anchor`);
+      }
     }
   });
 

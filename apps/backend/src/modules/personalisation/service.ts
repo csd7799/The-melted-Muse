@@ -10,8 +10,10 @@ import {
 
 import { Design } from './models/design'
 import { DesignAsset } from './models/design-asset'
+import { FontAsset } from './models/font-asset'
 import { PersonalisationArea } from './models/personalisation-area'
 import { PersonalisationTemplate } from './models/personalisation-template'
+import { TemplateSampleVerification } from './models/template-sample-verification'
 
 /**
  * The personalisation module's persistence — roadmap **E4.1**.
@@ -62,6 +64,11 @@ class PersonalisationModuleService extends MedusaService({
   PersonalisationArea,
   Design,
   DesignAsset,
+  // E5.11 (I6/G13) and E5.4 (G4). Both are properties of a *template*, read
+  // before any order exists, which is why §5.2 files them here rather than in
+  // the proofing module — see Migration20260808130000.
+  TemplateSampleVerification,
+  FontAsset,
 }) {
   /**
    * Load a template in the shape the constraint engine and the pricing function
