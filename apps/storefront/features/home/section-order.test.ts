@@ -57,12 +57,34 @@ const REVISED_FROM_SPEC: readonly SectionId[] = [
   'newsletter',
 ]
 
+/**
+ * Held back at launch — see the note above `REVISED_ORDER` in `section-order.ts`.
+ *
+ * Every one merchandises over the §21.2 tag vocabulary or over collections, and
+ * the launch catalogue has neither. Listed here rather than deleted from the
+ * spec tables above, so the two orders are still checked against §10.1 and
+ * §10.1a — as those tables minus a stated set, which is a reviewable claim.
+ * Deleting them from the transcriptions would erase the spec instead.
+ */
+const DEFERRED_AT_LAUNCH: readonly SectionId[] = [
+  'shop-by-occasion',
+  'shop-by-mood',
+  'personalised-gifts',
+  'gift-finder',
+  'featured-collection',
+]
+
+const atLaunch = (order: readonly SectionId[]): SectionId[] =>
+  order.filter((id) => !DEFERRED_AT_LAUNCH.includes(id))
+
 describe('§10.2 — maximum eleven sections in Phase 1', () => {
   it('caps both orders at eleven', () => {
     // THE ASSERTION THIS FILE EXISTS FOR. A twelfth section must displace one.
+    // A ceiling, not a target: the launch orders run to six, and §10.2's number
+    // is what a homepage may not exceed rather than what it must reach.
     assert.equal(MAX_PHASE_1_SECTIONS, 11)
-    assert.equal(ORIGINAL_ORDER.length, MAX_PHASE_1_SECTIONS)
-    assert.equal(REVISED_ORDER.length, MAX_PHASE_1_SECTIONS)
+    assert.ok(ORIGINAL_ORDER.length <= MAX_PHASE_1_SECTIONS)
+    assert.ok(REVISED_ORDER.length <= MAX_PHASE_1_SECTIONS)
   })
 
   it('renders Phase 1 sections only', () => {
@@ -75,7 +97,7 @@ describe('§10.2 — maximum eleven sections in Phase 1', () => {
     }
   })
 
-  it('renders every Phase 1 section, so none is quietly dropped', () => {
+  it('renders every Phase 1 section, or defers it deliberately', () => {
     const phaseOne = HOME_SECTIONS.filter((section) => section.phase === 1).map(
       (section) => section.id,
     )
@@ -91,6 +113,16 @@ describe('§10.2 — maximum eleven sections in Phase 1', () => {
     const revised: readonly SectionId[] = REVISED_ORDER
     const original: readonly SectionId[] = ORIGINAL_ORDER
     for (const id of phaseOne) {
+      /*
+       * Rendered, or on the deferred list. What this still forbids is the third
+       * case — a Phase 1 section that is neither shown nor accounted for, which
+       * is the silent drop the test is named after.
+       */
+      if (DEFERRED_AT_LAUNCH.includes(id)) {
+        assert.ok(!revised.includes(id), `${id} is deferred but still rendered`)
+        assert.ok(!original.includes(id), `${id} is deferred but still rendered`)
+        continue
+      }
       assert.ok(revised.includes(id), `${id} is Phase 1 but is not rendered`)
       assert.ok(original.includes(id), `${id} is Phase 1 but is not rendered`)
     }
@@ -104,12 +136,12 @@ describe('§10.2 — maximum eleven sections in Phase 1', () => {
 })
 
 describe('§10.1 and §10.1a — the two orders', () => {
-  it('matches §10.1’s table', () => {
-    assert.deepEqual([...ORIGINAL_ORDER], [...PHASE_1_FROM_SPEC])
+  it('matches §10.1’s table, less the sections deferred at launch', () => {
+    assert.deepEqual([...ORIGINAL_ORDER], atLaunch(PHASE_1_FROM_SPEC))
   })
 
-  it('matches §10.1a’s revised table', () => {
-    assert.deepEqual([...REVISED_ORDER], [...REVISED_FROM_SPEC])
+  it('matches §10.1a’s revised table, less the sections deferred at launch', () => {
+    assert.deepEqual([...REVISED_ORDER], atLaunch(REVISED_FROM_SPEC))
   })
 
   it('differs by the craft story and nothing else', () => {
@@ -120,8 +152,14 @@ describe('§10.1 and §10.1a — the two orders', () => {
       [...ORIGINAL_ORDER].filter((id) => id !== 'craft-story'),
       [...REVISED_ORDER].filter((id) => id !== 'craft-story'),
     )
+    /*
+     * Third in the revised order, as §10.1a asks. Its position in the original
+     * is 3 rather than §10.1's 8 only because the five deferred sections sat
+     * between — the craft story is still last-but-two there, which is the
+     * "sells before it seduces" placement §10.1a argues against.
+     */
     assert.equal(REVISED_ORDER.indexOf('craft-story'), 2)
-    assert.equal(ORIGINAL_ORDER.indexOf('craft-story'), 8)
+    assert.equal(ORIGINAL_ORDER.indexOf('craft-story'), atLaunch(PHASE_1_FROM_SPEC).indexOf('craft-story'))
   })
 
   it('puts the announcement bar and hero first in both, unchanged', () => {

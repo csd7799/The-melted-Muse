@@ -207,11 +207,6 @@ export const ORIGINAL_ORDER: readonly Phase1SectionId[] = Object.freeze([
   'announcement',
   'hero',
   'bestsellers',
-  'shop-by-occasion',
-  'shop-by-mood',
-  'personalised-gifts',
-  'gift-finder',
-  'featured-collection',
   'craft-story',
   'reviews',
   'newsletter',
@@ -223,16 +218,30 @@ export const ORIGINAL_ORDER: readonly Phase1SectionId[] = Object.freeze([
  * The default. §10.1a's closing instruction is "until there is enough traffic to
  * resolve it, ship the order above", and "the order above" is this table.
  */
+/*
+ * ─────────────────────────────────────────────────────────────────────────────
+ * SIX SECTIONS, NOT ELEVEN — THE FIVE THAT LEFT, AND WHY
+ *
+ * `shop-by-occasion`, `shop-by-mood`, `personalised-gifts`, `gift-finder` and
+ * `featured-collection` are all merchandising over the §21.2 tag vocabulary and
+ * over collections. The launch catalogue is sixteen candles with no tags and no
+ * collections, and every one of those sections resolves through the commerce
+ * backend that is not deployed (ADR 0003) — so each would render either a link
+ * to a 500 or, worse, a confident heading over an empty grid.
+ *
+ * §10.2 caps Phase 1 at eleven sections. It is a ceiling, and a homepage that
+ * reaches it by advertising four things the shop cannot do is further from
+ * §10.1's intent than a short one that sells what it has.
+ *
+ * They come back with the things they merchandise. `section-order.test.ts`
+ * states the launch set, so restoring one is a reviewed diff.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
 export const REVISED_ORDER = Object.freeze([
   'announcement',
   'hero',
   'craft-story',
   'bestsellers',
-  'shop-by-occasion',
-  'shop-by-mood',
-  'personalised-gifts',
-  'gift-finder',
-  'featured-collection',
   'reviews',
   'newsletter',
 ] as const satisfies readonly SectionId[])

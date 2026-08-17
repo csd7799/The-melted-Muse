@@ -1,15 +1,11 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
-import { EntryGrid, type EntryTile } from '@/features/catalogue/entry-grid.tsx';
-import { EMPTY_FACETS, TAG_FACETS } from '@/features/catalogue/facets.ts';
+import { EMPTY_FACETS } from '@/features/catalogue/facets.ts';
 import { AnnouncementBar } from '@/features/home/sections/announcement.tsx';
 import { CraftStory } from '@/features/home/sections/craft-story.tsx';
-import { GiftFinderEntry } from '@/features/home/sections/gift-finder-entry.tsx';
 import { Hero } from '@/features/home/sections/hero.tsx';
-import { HomeSection } from '@/features/home/sections/home-section.tsx';
 import { Newsletter } from '@/features/home/sections/newsletter.tsx';
-import { PersonalisedGifts } from '@/features/home/sections/personalised-gifts.tsx';
 import { ProductRailSection } from '@/features/home/sections/product-rail-section.tsx';
 import { HomeReviews } from '@/features/home/sections/reviews.tsx';
 import { sectionsFor, type Phase1SectionId } from '@/features/home/section-order.ts';
@@ -21,7 +17,6 @@ import {
   serialiseJsonLd,
   websiteGraph,
 } from '@/lib/seo/structured-data.ts';
-import { collectionPath, occasionPath, shopPath } from '@/lib/url/routes.ts';
 import { siteOrigin } from '@/lib/url/site-origin.ts';
 
 /**
@@ -68,128 +63,65 @@ export const metadata: Metadata = {
    * without this the homepage reads "… The Melted Muse · The Melted Muse".
    */
   title: {
-    absolute: 'The Melted Muse — Personalised Candles, Hand-Poured in Pune',
+    absolute: 'The Melted Muse — Scented Candles, Hand-Poured in Pune',
   },
+  /*
+   * Candles only, and no teddy bears. The description is what a search result
+   * shows, and promising two product families the shop does not sell yet buys a
+   * click that bounces.
+   */
   description:
-    'Hand-poured soy candles with a name on the label, custom teddy bears and personalised gifts. Made to order in Pune, approved by you before we pour, delivered across India.',
+    'Hand-poured soy and beeswax candles — bubble, sculpted, floral and jar candles, and festive modak and motichoor. Made to order in Pune and delivered across India.',
   alternates: { canonical: '/' },
 };
 
 /**
- * One rail's worth of products from a collection.
+ * The full catalogue, for the homepage rail.
  *
  * Failure is swallowed to `undefined` and the section removes itself. This is
  * the one place in the storefront where that is right rather than the dishonest
- * fallback `get-listing.ts` warns against: the homepage is not *about* any one
- * collection, so a missing rail costs a merchandising slot. The PDP and the
- * listing pages throw instead, because there the missing data *is* the page.
+ * fallback `get-listing.ts` warns against: a missing rail costs a merchandising
+ * slot on a page that is not *about* the catalogue. The PDP and the listing
+ * pages throw instead, because there the missing data *is* the page.
  */
-async function rail(slug: string): Promise<ListingView | undefined> {
+async function shopRail(): Promise<ListingView | undefined> {
   try {
-    return await getListing(
-      listingRequest({ kind: 'collection', collection: slug, facets: EMPTY_FACETS }),
-    );
+    return await getListing(listingRequest({ kind: 'shop', facets: EMPTY_FACETS }));
   } catch {
     return undefined;
   }
 }
 
-/** §10.1 section 4 — "shop by occasion". The vocabulary, not a second list. */
-const OCCASION_TILES: readonly EntryTile[] = (
-  TAG_FACETS.find((group) => group.id === 'occasion')?.options ?? []
-)
-  .slice(0, 8)
-  .map((option) => ({ label: option.label, href: occasionPath(option.value) }));
-
-/**
- * §10.1 section 5 — "shop by mood or scent. Calming, cosy, fresh, romantic.
- * Serves the self-buyer, who browses by feeling rather than by need."
- *
- * ─────────────────────────────────────────────────────────────────────────────
- * THESE LINK TO A FILTERED `/shop`, AND THAT IS A COMPROMISE WORTH NAMING
- *
- * A filtered view canonicalises away from itself (§25.1), so a homepage section
- * pointing at one spends its internal links on a page that disclaims itself.
- * Linking to real collections would be better.
- *
- * There are none to link to. §11.2's mood rows — "Self-care edit", "Cosy &
- * warm", "Fresh & light" — are Phase 2, and each *groups several* §21.2 values
- * rather than mapping one-to-one: "Cosy & warm" is `mood ∈ {warm, gourmand,
- * woody}`. So there is no `/collections/warm` to point at, and inventing one
- * would be creating a merchandising decision (§21.2: "adding a value here
- * creates a facet, a potential landing page and an email segment") from a
- * homepage tile.
- *
- * The filtered link works today and is honest about what it is. When §11.2's
- * three mood collections are published, these tiles point at them and this note
- * comes out.
- * ─────────────────────────────────────────────────────────────────────────────
- */
-const MOOD_TILES: readonly EntryTile[] = (
-  TAG_FACETS.find((group) => group.id === 'mood')?.options ?? []
-).map((option) => ({ label: option.label, href: `${shopPath()}?mood=${option.value}` }));
-
 export default async function HomePage() {
   const order = homeOrder();
   const origin = siteOrigin();
 
-  const [bestsellers, featured] = await Promise.all([
-    rail('bestsellers'),
-    /*
-     * §10.1a: the featured collection "now leads with the hero collection
-     * (§11.2a) outside festive periods". The hero collection is the personalised
-     * candle, so that is the slug outside a festive window; swapping it for
-     * Diwali eight to ten weeks ahead (§11.2) is a one-word change here until
-     * the admin owns it.
-     */
-    rail('personalised-candles'),
-  ]);
+  /*
+   * The whole catalogue, not a `bestsellers` collection.
+   *
+   * "Ranked by real orders over the last thirty days" needs orders, and there
+   * are none — the shop has not opened. Asking for a `bestsellers` collection
+   * would 404 through the static catalogue and render nothing at all, leaving a
+   * homepage with no products on it.
+   *
+   * Sixteen products fit in one rail, so the honest version of this section is
+   * simply the catalogue, described as what it is.
+   */
+  const catalogue = await shopRail();
 
   const sections: Record<Phase1SectionId, ReactNode> = {
     announcement: <AnnouncementBar />,
     hero: <Hero />,
     'craft-story': <CraftStory />,
     bestsellers:
-      bestsellers === undefined ? null : (
+      catalogue === undefined ? null : (
         <ProductRailSection
           id="bestsellers"
-          heading="What people are buying this month"
-          standfirst="Ranked by real orders over the last thirty days, not by hand."
-          action={{ label: 'See all bestsellers', href: collectionPath('bestsellers') }}
-          products={bestsellers.products.slice(0, 8)}
-          currency={bestsellers.currency}
-        />
-      ),
-    'shop-by-occasion': (
-      <HomeSection
-        id="shop-by-occasion"
-        heading="Shop by occasion"
-        standfirst="How a gift shopper actually thinks — start with what it is for."
-        action={{ label: 'All occasions', href: '/gifts' }}
-      >
-        <EntryGrid tiles={OCCASION_TILES} label="Shop by occasion" />
-      </HomeSection>
-    ),
-    'shop-by-mood': (
-      <HomeSection
-        id="shop-by-mood"
-        heading="Shop by mood and scent"
-        standfirst="For the visitor buying for themselves, who browses by feeling rather than by need."
-      >
-        <EntryGrid tiles={MOOD_TILES} label="Shop by mood and scent" columns={4} />
-      </HomeSection>
-    ),
-    'personalised-gifts': <PersonalisedGifts />,
-    'gift-finder': <GiftFinderEntry />,
-    'featured-collection':
-      featured === undefined ? null : (
-        <ProductRailSection
-          id="featured-collection"
-          heading={featured.title}
-          {...(featured.intro === undefined ? {} : { standfirst: featured.intro })}
-          action={{ label: 'See the collection', href: collectionPath('personalised-candles') }}
-          products={featured.products.slice(0, 4)}
-          currency={featured.currency}
+          heading="Our candles"
+          standfirst="Hand-poured in small batches. Every piece is made to order."
+          action={{ label: 'See all candles', href: '/shop' }}
+          products={catalogue.products.slice(0, 8)}
+          currency={catalogue.currency}
         />
       ),
     /*

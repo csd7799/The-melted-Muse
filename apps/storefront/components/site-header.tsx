@@ -81,24 +81,30 @@ export function SiteHeader() {
                   keyboard-reachable. `invisible` rather than `hidden` so the
                   links stay focusable as the user tabs into them — this is the
                   case where removing it from the tree would break the thing.
+
+                  Rendered only when there is something to put in it. An item
+                  with no children is a plain link, and an empty panel would open
+                  a bordered box holding nothing on hover.
                 */}
-                <div
-                  className={
-                    'invisible absolute left-0 top-full z-30 w-60 rounded-md border border-border-subtle bg-surface-card p-2 opacity-0 shadow-raised ' +
-                    'transition-opacity duration-[var(--tmm-duration-micro)] ease-movement motion-reduce:transition-none ' +
-                    'group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100'
-                  }
-                >
-                  <ul>
-                    {item.children.map((child) => (
-                      <li key={child.href}>
-                        <a href={child.href} className={PANEL_LINK}>
-                          {child.label}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                {item.children.length > 0 && (
+                  <div
+                    className={
+                      'invisible absolute left-0 top-full z-30 w-60 rounded-md border border-border-subtle bg-surface-card p-2 opacity-0 shadow-raised ' +
+                      'transition-opacity duration-[var(--tmm-duration-micro)] ease-movement motion-reduce:transition-none ' +
+                      'group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100'
+                    }
+                  >
+                    <ul>
+                      {item.children.map((child) => (
+                        <li key={child.href}>
+                          <a href={child.href} className={PANEL_LINK}>
+                            {child.label}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -142,7 +148,7 @@ export function SiteHeader() {
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
         title="Menu"
-        description="Browse candles, personalised gifts and gifting by occasion."
+        description="Browse our candles, read about the workshop, or get help with an order."
         presentation="drawer"
         closeLabel="Close menu"
       >
@@ -155,15 +161,17 @@ export function SiteHeader() {
               >
                 {item.label}
               </a>
-              <ul className="mt-1">
-                {item.children.map((child) => (
-                  <li key={child.href}>
-                    <a href={child.href} className={PANEL_LINK}>
-                      {child.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              {item.children.length > 0 && (
+                <ul className="mt-1">
+                  {item.children.map((child) => (
+                    <li key={child.href}>
+                      <a href={child.href} className={PANEL_LINK}>
+                        {child.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           ))}
         </nav>

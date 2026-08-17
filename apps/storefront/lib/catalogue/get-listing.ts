@@ -2,6 +2,7 @@ import type { FacetState } from '../../features/catalogue/facets.ts';
 import { PAGE_SIZE } from '../../features/catalogue/facets.ts';
 
 import type { ListingKind, ListingRequest, ListingView } from './listing-view.ts';
+import { staticCatalogueEnabled, staticListing } from './static-catalogue.ts';
 
 /**
  * The listing pages' data source (§9.2, roadmap E3).
@@ -149,6 +150,15 @@ function cacheTag(request: ListingRequest): string {
  * it — see `EmptyState` in the listing shell.
  */
 export async function getListing(request: ListingRequest): Promise<ListingView | undefined> {
+  /*
+   * The real catalogue without a backend — `static-catalogue.ts` says what that
+   * means and what it refuses to fake. It answers `/shop` and nothing else, so
+   * every other listing route still 404s rather than rendering an empty grid.
+   */
+  if (staticCatalogueEnabled()) {
+    return staticListing(request.kind);
+  }
+
   const { url, key } = backend();
 
   const response = await fetch(`${url}/store/listing?${toQuery(request)}`, {

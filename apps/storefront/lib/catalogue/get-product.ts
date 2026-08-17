@@ -1,5 +1,6 @@
 import { toProductView, type StoreProductPage } from './from-store-api.ts';
 import type { ProductView } from './product-view.ts';
+import { staticCatalogueEnabled, staticProduct, staticSlugs } from './static-catalogue.ts';
 
 /**
  * The PDP's data source.
@@ -391,6 +392,15 @@ export async function getProduct(slug: string): Promise<ProductView | undefined>
     return CATALOGUE.get(slug);
   }
 
+  /*
+   * The real catalogue, served without a backend — see `static-catalogue.ts` for
+   * why that is a different thing from the fixture above. Checked second, so the
+   * design fixture still wins locally where both happen to be set.
+   */
+  if (staticCatalogueEnabled()) {
+    return staticProduct(slug);
+  }
+
   const { url, key } = backend();
 
   const response = await fetch(`${url}/store/product-page/${encodeURIComponent(slug)}`, {
@@ -438,6 +448,16 @@ export async function getProduct(slug: string): Promise<ProductView | undefined>
 export async function getPublishedSlugs(): Promise<readonly string[]> {
   if (process.env['TMM_PDP_FIXTURE'] === '1') {
     return [...CATALOGUE.keys()];
+  }
+
+  /*
+   * Here the static catalogue *can* enumerate, which the backend path still
+   * cannot — so every product prerenders as static HTML rather than waiting for
+   * a first request. §25.1 wanted exactly this; it is available now only because
+   * the published set happens to be a list in a file.
+   */
+  if (staticCatalogueEnabled()) {
+    return staticSlugs();
   }
 
   /*

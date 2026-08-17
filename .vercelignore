@@ -1,0 +1,15 @@
+# What never needs to reach the build machine.
+#
+# Vercel falls back to .gitignore when this file is absent, but the fallback is
+# not something to rely on for a 737MB directory — "Product Image/" is the PSD
+# and AI working set, and uploading it would dominate every deploy. It is listed
+# first and explicitly for that reason.
+Product Image/
+
+node_modules
+.next
+dist
+coverage
+playwright-report
+test-results
+.git

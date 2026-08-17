@@ -47,3 +47,9 @@ Thumbs.db
 # generated artefacts (regenerated from source of truth, never edited by hand)
 packages/contracts/generated/
 apps/storefront/public/sitemap*.xml
+.vercel
+.env*
+# Re-asserted: `vercel link` appends the blanket `.env*` above, which silently
+# cancels the `!.env.example` exception set with the other secret rules. The
+# example files are documentation and are meant to be committed.
+!.env.example

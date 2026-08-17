@@ -12,29 +12,48 @@ import { FOOTER_SECTIONS, PRIMARY_NAV } from './primary-nav.ts';
  */
 
 describe('§9.1 — primary navigation', () => {
-  it('has five top-level items, the stated maximum', () => {
+  it('stays within five top-level items, the stated maximum', () => {
     // "Five top-level items maximum. Gifting brands lose customers in
     // over-built menus." A merchandising constraint, not a design preference.
-    assert.equal(PRIMARY_NAV.length, 5);
-  });
-
-  it('is §9.1’s five, in the document’s order', () => {
-    assert.deepEqual(
-      PRIMARY_NAV.map((item) => item.label),
-      ['Candles', 'Personalised', 'Gifts', 'Corporate', 'Our Story'],
+    //
+    // A ceiling rather than an exact count, because the launch menu is three:
+    // §9.1's other two — Personalised and Gifts — describe sections that resolve
+    // through a backend which is not deployed. The cap is what §9.1 argued for;
+    // the exact five was the mature shop's shape.
+    assert.ok(
+      PRIMARY_NAV.length <= 5,
+      `${String(PRIMARY_NAV.length)} top-level items — §9.1 caps it at five`,
     );
   });
 
-  it('keeps Corporate at the top level, off the retail path', () => {
+  it('is the launch menu: what we sell, who we are, how to get help', () => {
     /*
-     * §9.1 calls it "deliberately separate from the retail path". A bulk enquiry
-     * is a different transaction with a different sales motion; folded under
-     * "Our Story" it stops happening, and it is the highest-value lead on the
-     * site.
+     * Stated explicitly so that restoring §9.1's full table is a deliberate,
+     * reviewed diff rather than a drift back. Growing this list means having
+     * built the section it names — see the note at the head of `primary-nav.ts`.
      */
-    const corporate = PRIMARY_NAV.find((item) => item.label === 'Corporate');
-    assert.notEqual(corporate, undefined);
-    assert.equal(corporate?.href, '/corporate');
+    assert.deepEqual(
+      PRIMARY_NAV.map((item) => item.label),
+      ['Candles', 'Our Story', 'Help'],
+    );
+  });
+
+  it('advertises nothing the shop cannot currently do', () => {
+    /*
+     * The launch-stage invariant, and the reason the menu shrank. Every one of
+     * these resolved through the commerce backend or an unbuilt sales motion: a
+     * customer clicking "Gifts" got a 500, and "Corporate" invited a bulk
+     * enquiry nobody could price. Restore each alongside the thing it sells.
+     */
+    const notYet = ['/corporate', '/gifts', '/journal', '/personalisation'];
+    const hrefs = PRIMARY_NAV.flatMap((item) => [
+      item.href,
+      ...item.children.map((child) => child.href),
+    ]);
+
+    for (const href of notYet) {
+      assert.ok(!hrefs.includes(href), `${href} is in the menu but is not ready to be sold`);
+    }
   });
 
   it('gives every top-level item a real destination, never “#”', () => {
@@ -49,9 +68,18 @@ describe('§9.1 — primary navigation', () => {
     }
   });
 
-  it('gives every item at least one child, as §9.1’s “Contains” column requires', () => {
+  it('lets an item be a plain link, but never an empty menu', () => {
+    /*
+     * §9.1's "Contains" column assumed every item opened a panel. A sixteen-
+     * product shop has nothing to subdivide, so "Candles" is a link — and the
+     * header renders no panel for it rather than an empty bordered box. What is
+     * forbidden is the in-between: children declared and none of them usable.
+     */
     for (const item of PRIMARY_NAV) {
-      assert.ok(item.children.length > 0, `${item.label} contains nothing`);
+      for (const child of item.children) {
+        assert.ok(child.label.length > 0, `${item.label} has a child with no label`);
+        assert.notEqual(child.href, '#', `${item.label} has a child going nowhere`);
+      }
     }
   });
 });
@@ -108,9 +136,20 @@ describe('§9.3 — the URL contract', () => {
   });
 
   it('routes occasions to /gifts and collections to /collections', () => {
-    const hrefs = allLinks.map((link) => link.href);
-    assert.ok(hrefs.includes('/gifts/anniversary'));
-    assert.ok(hrefs.includes('/collections/woody'));
+    /*
+     * Nothing in the launch menu is an occasion or a collection — both resolve
+     * through the backend, and the menu deliberately carries neither. The rule
+     * still holds for anything that appears later, which is what this asserts:
+     * not that such links exist, but that any which do sit under the right root.
+     */
+    for (const { href } of allLinks) {
+      if (href.startsWith('/gifts/')) {
+        assert.match(href, /^\/gifts\/(?:for\/)?[a-z0-9-]+$/u, `${href} is not an occasion path`);
+      }
+      if (href.startsWith('/collections/')) {
+        assert.match(href, /^\/collections\/[a-z0-9-]+$/u, `${href} is not a collection path`);
+      }
+    }
   });
 
   it('has no duplicate destinations within one menu', () => {

@@ -1,45 +1,45 @@
-/*
- * A relative import, not the `@/` alias, and deliberately.
- *
- * `@/*` is a tsconfig path: Next resolves it through its bundler, and Node's
- * native test runner does not — it reads the specifier literally and fails with
- * `Cannot find package '@/lib'`. Every file covered by a test in this app must
- * therefore import relatively, because the CI step that runs them
- * (`node --test`) has no bundler behind it. The alias is fine in `.tsx` that
- * only ever renders.
- */
-import {
-  categoryPath,
-  collectionPath,
-  occasionPath,
-  recipientPath,
-} from '../../lib/url/routes.ts';
-
 /**
- * §9.1's primary navigation, as data.
+ * §9.1's primary navigation, as data — cut down to what the shop actually sells.
  *
  * ─────────────────────────────────────────────────────────────────────────────
- * "FIVE TOP-LEVEL ITEMS MAXIMUM"
+ * WHY THIS IS NO LONGER §9.1's TABLE
  *
- * §9.1 states it as a hard limit and gives the reason: "gifting brands lose
- * customers in over-built menus." That is a merchandising constraint, not a
- * design preference, and it is the kind that erodes one reasonable-sounding
- * request at a time — a sixth item is always defensible on its own.
+ * §9.1 specifies five top-level items — Candles, Personalised, Gifts, Corporate,
+ * Our Story — each with a populated dropdown. That table describes the shop at
+ * maturity: three product families, a personalisation pipeline, occasion and
+ * recipient landing pages, and a bulk-gifting sales motion.
  *
- * So the cap is a test (`primary-nav.test.ts`), not a comment. Adding a sixth
- * top-level item fails CI and has to be argued for, which is exactly the
- * conversation §9.1 wants to force.
+ * None of that exists yet. The catalogue is sixteen hand-poured candles, and
+ * every link in §9.1's table apart from the retail path resolves through the
+ * commerce backend, which is not deployed (ADR 0003). Shipping the full menu now
+ * would put nine dead ends in the header — a customer clicking "Gifts" would get
+ * a 500, and "Corporate" would invite a bulk enquiry nobody can price or fulfil.
  *
- * EVERY `href` IS BUILT BY A ROUTE HELPER
+ * A menu that advertises what the business cannot yet do costs more than a small
+ * menu. So the launch navigation is **flat and short**, and every destination in
+ * it is a page that exists and renders today.
  *
- * §9.3 calls URLs "permanent contracts with Google" and sets rules — lowercase,
- * hyphenated, no ids, no file extensions, products never carrying a category
- * segment. `lib/url/routes.ts` owns those rules; a hand-written string in this
- * file would be a second place they are decided, and the navigation is the one
- * place every URL in the site is written down at once.
+ * §9.1's cap is still enforced — five items maximum — and the reasoning behind
+ * it ("gifting brands lose customers in over-built menus") argues for this shape
+ * rather than against it. The dropdowns go too: a sixteen-product shop has
+ * nothing to subdivide, and a panel holding one link is a panel that should have
+ * been a link.
+ *
+ * **Restore §9.1's table as each section becomes real** — when collections are
+ * seeded, when the personalisation studio is wired to a backend, when there is
+ * someone to answer a corporate enquiry. This file is where that happens, and
+ * `primary-nav.test.ts` states the launch shape so growing back is a deliberate,
+ * reviewed diff rather than a drift.
+ *
+ * EVERY `href` IS A PAGE THAT RENDERS
+ *
+ * That is the launch-stage invariant, and it is stricter than §9.3's URL rules
+ * (which still apply). The test asserts the shape; the honest check is that each
+ * one is a statically prerendered route in the build output.
  * ─────────────────────────────────────────────────────────────────────────────
  *
  * @see §9.1 Primary navigation · §9.3 URL structure
+ * @see apps/storefront/lib/catalogue/static-catalogue.ts — why /shop is the only listing
  */
 
 export interface NavLink {
@@ -51,63 +51,32 @@ export interface NavItem {
   readonly label: string;
   /** Where the top-level item itself goes. Always a real page, never `#`. */
   readonly href: string;
-  /** §9.1's "Contains" column. */
+  /**
+   * §9.1's "Contains" column.
+   *
+   * Empty is legitimate at launch and means "this item is a link, not a menu" —
+   * the header renders no panel at all rather than an empty box on hover.
+   */
   readonly children: readonly NavLink[];
 }
 
 /**
- * §9.1's table, verbatim in order and content.
+ * Three items: what we sell, who we are, and how to get help.
  *
- * `Corporate` keeps its own top-level slot although it is one page: §9.1 calls
- * it "deliberately separate from the retail path", because a bulk enquiry is a
- * different transaction with a different sales motion, and burying it under
- * "Our Story" is how it stops happening.
+ * "Candles" rather than "Shop" because it is the more specific word and the
+ * whole catalogue is candles — naming the category tells a first-time visitor
+ * what this shop is before they click anything.
  */
 export const PRIMARY_NAV: readonly NavItem[] = Object.freeze([
   {
     label: 'Candles',
-    href: categoryPath('candles'),
-    children: [
-      { label: 'Shop all candles', href: categoryPath('candles') },
-      { label: 'Floral', href: collectionPath('floral') },
-      { label: 'Woody', href: collectionPath('woody') },
-      { label: 'Gourmand', href: collectionPath('gourmand') },
-      { label: 'Fresh', href: collectionPath('fresh') },
-      { label: 'By size and burn time', href: categoryPath('candles', 'by-size') },
-      { label: 'By jar type', href: categoryPath('candles', 'by-jar') },
-      { label: 'Gift sets', href: collectionPath('candle-gift-sets') },
-    ],
-  },
-  {
-    label: 'Personalised',
-    href: collectionPath('personalisable'),
-    children: [
-      { label: 'Custom teddy bears', href: categoryPath('teddy-bears') },
-      { label: 'Custom t-shirts', href: categoryPath('t-shirts') },
-      { label: 'Personalised candle labels', href: collectionPath('personalised-candles') },
-      { label: 'How personalisation works', href: '/personalisation' },
-    ],
-  },
-  {
-    label: 'Gifts',
-    href: '/gifts',
-    children: [
-      { label: 'Shop by occasion', href: '/gifts' },
-      { label: 'Anniversary', href: occasionPath('anniversary') },
-      { label: 'Birthday', href: occasionPath('birthday') },
-      { label: 'Diwali', href: occasionPath('diwali') },
-      { label: 'Shop by recipient', href: '/gifts/for' },
-      { label: 'For her', href: recipientPath('her') },
-      { label: 'For him', href: recipientPath('him') },
-      { label: 'Gift bundles', href: collectionPath('bundle') },
-      { label: 'Build your own gift box', href: '/gifts/build-your-own' },
-      { label: 'Gift cards', href: '/gifts/gift-cards' },
-    ],
-  },
-  {
-    label: 'Corporate',
-    href: '/corporate',
-    children: [{ label: 'Bulk and branded gifting enquiry', href: '/corporate' }],
+    href: '/shop',
+    /*
+     * No children. Sixteen products need no taxonomy — every scent, size and
+     * shape fits on one page, and a dropdown splitting them into fours would be
+     * an extra click to reach a shorter list.
+     */
+    children: [],
   },
   {
     label: 'Our Story',
@@ -118,12 +87,19 @@ export const PRIMARY_NAV: readonly NavItem[] = Object.freeze([
        * `/about#craft`, not `/craft`. §9.2's inventory has no separate craft
        * page — "About / Our story" carries "founder story, craft and process
        * photography, values, workshop" as one Phase 1 page. A second URL for a
-       * section of it would be two pages competing for one search term (§25.3)
-       * and, until one of them was built, a 404 in the primary navigation.
+       * section of it would be two pages competing for one search term (§25.3).
        */
       { label: 'Craft and process', href: '/about#craft' },
-      { label: 'Journal', href: '/journal' },
       { label: 'Contact', href: '/contact' },
+    ],
+  },
+  {
+    label: 'Help',
+    href: '/faq',
+    children: [
+      { label: 'Frequently asked questions', href: '/faq' },
+      { label: 'Shipping and delivery', href: '/shipping' },
+      { label: 'Cancellation and refunds', href: '/refunds' },
     ],
   },
 ]);
@@ -131,20 +107,16 @@ export const PRIMARY_NAV: readonly NavItem[] = Object.freeze([
 /**
  * §9.2's utility and policy pages, for the footer.
  *
- * Separate from `PRIMARY_NAV` rather than a sixth item: §9.1's five are the
- * shopping routes, and a "Legal" top-level entry would spend a fifth of the
- * menu's attention on pages a customer visits once.
+ * Trimmed on the same rule as the header: every link is a page that renders.
+ * "Track your order" is gone with the rest of the account area, which needs the
+ * backend; a customer tracking an order at this stage is told where it is on
+ * WhatsApp by the person who poured the candle.
  */
 export const FOOTER_SECTIONS: readonly { label: string; links: readonly NavLink[] }[] =
   Object.freeze([
     {
       label: 'Shop',
-      links: [
-        { label: 'All products', href: '/shop' },
-        { label: 'Candles', href: categoryPath('candles') },
-        { label: 'Personalised', href: collectionPath('personalisable') },
-        { label: 'Gifts', href: '/gifts' },
-      ],
+      links: [{ label: 'All candles', href: '/shop' }],
     },
     {
       label: 'Help',
@@ -159,7 +131,6 @@ export const FOOTER_SECTIONS: readonly { label: string; links: readonly NavLink[
          * anchor is stable; `policies.test.ts` asserts it.
          */
         { label: 'Returns', href: '/refunds#returns' },
-        { label: 'Track your order', href: '/account/orders' },
       ],
     },
     {
@@ -167,8 +138,6 @@ export const FOOTER_SECTIONS: readonly { label: string; links: readonly NavLink[
       links: [
         { label: 'About', href: '/about' },
         { label: 'Craft and process', href: '/about#craft' },
-        { label: 'Journal', href: '/journal' },
-        { label: 'Corporate gifting', href: '/corporate' },
       ],
     },
     {
