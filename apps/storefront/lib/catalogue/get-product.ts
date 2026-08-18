@@ -348,7 +348,201 @@ const AMBER_OUD: ProductView = {
     '100% natural soy wax · phthalate-free fragrance oils · braided cotton wick, lead-free · reusable amber glass jar · recycled kraft box.',
 };
 
-const CATALOGUE: ReadonlyMap<string, ProductView> = new Map([[AMBER_OUD.slug, AMBER_OUD]]);
+const MOTICHOOR: ProductView = {
+  slug: 'motichoor-candle',
+  name: 'Motichoor Candle',
+  currency: 'INR',
+  sku: 'TMM-MOTI-001',
+  brand: 'The Melted Muse',
+  breadcrumbs: [{ label: 'Candles', href: '/candles' }],
+  gallery: [
+    { src: '/products/motichoor-candle/lifestyle.jpg', alt: 'The Motichoor Candle styled in a warm home setting.', width: 1200, height: 1500, kind: 'hero_lifestyle' },
+    { src: '/products/motichoor-candle/packshot.jpg', alt: 'Motichoor Candle on a warm cream background.', width: 1200, height: 1500, kind: 'clean_product' },
+    { src: '/products/motichoor-candle/detail.jpg', alt: 'Close up of Motichoor Candle wax texture and hand-poured detail.', width: 1200, height: 1500, kind: 'texture_closeup' },
+    { src: '/products/motichoor-candle/scale.jpg', alt: 'Motichoor Candle held in a hand to show scale.', width: 1200, height: 1500, kind: 'scale_reference' },
+    { src: '/products/motichoor-candle/packaging.jpg', alt: 'Motichoor Candle in simple kraft wrapping for gifting.', width: 1200, height: 1500, kind: 'packaging_gift' },
+    { src: '/products/motichoor-candle/brand-edit.jpg', alt: 'Styled Motichoor Candle editorial image.', width: 1200, height: 1500, kind: 'brand_edit' },
+  ],
+  amountMinor: 49 * RUPEE,
+  availability: 'inStock',
+  reviewSummary: { average: 0, count: 0, distribution: [0, 0, 0, 0, 0] },
+  reviews: [],
+  variantGroups: [],
+  description: 'Motichoor-inspired decorative candle — hand-poured, artisanal.',
+};
+
+const MODAK: ProductView = {
+  slug: 'modak-candle',
+  name: 'Modak Candle',
+  currency: 'INR',
+  sku: 'TMM-MODAK-001',
+  brand: 'The Melted Muse',
+  breadcrumbs: [{ label: 'Candles', href: '/candles' }],
+  gallery: [
+    { src: '/products/modak-candle/lifestyle.jpg', alt: 'Modak Candle in a warm, festive setting.', width: 1200, height: 1500, kind: 'hero_lifestyle' },
+    { src: '/products/modak-candle/packshot.jpg', alt: 'Modak Candle on a cream backdrop.', width: 1200, height: 1500, kind: 'clean_product' },
+    { src: '/products/modak-candle/detail.jpg', alt: 'Close up of Modak Candle sculptural details.', width: 1200, height: 1500, kind: 'texture_closeup' },
+    { src: '/products/modak-candle/scale.jpg', alt: 'Modak Candle held to show scale.', width: 1200, height: 1500, kind: 'scale_reference' },
+    { src: '/products/modak-candle/packaging.jpg', alt: 'Modak Candle gift presentation.', width: 1200, height: 1500, kind: 'packaging_gift' },
+    { src: '/products/modak-candle/brand-edit.jpg', alt: 'Styled Modak Candle editorial image.', width: 1200, height: 1500, kind: 'brand_edit' },
+  ],
+  amountMinor: 49 * RUPEE,
+  availability: 'inStock',
+  reviewSummary: { average: 0, count: 0, distribution: [0, 0, 0, 0, 0] },
+  reviews: [],
+  variantGroups: [],
+  description: 'Modak-inspired sculptural candle — hand-poured and giftable.',
+};
+
+const SACHETS: ProductView = {
+  slug: 'scented-wax-sachets',
+  name: 'Scented Wax Sachets',
+  currency: 'INR',
+  sku: 'TMM-SACHET-001',
+  brand: 'The Melted Muse',
+  breadcrumbs: [{ label: 'Home fragrance', href: '/home-fragrance' }],
+  gallery: [
+    { src: '/products/scented-wax-sachets/lifestyle.jpg', alt: 'Scented Wax Sachets in linen drawer styling.', width: 1200, height: 1500, kind: 'hero_lifestyle' },
+    { src: '/products/scented-wax-sachets/packshot.jpg', alt: 'Scented Wax Sachets arranged on a neutral background.', width: 1200, height: 1500, kind: 'clean_product' },
+    { src: '/products/scented-wax-sachets/detail.jpg', alt: 'Close up showing fabric and botanical texture of sachets.', width: 1200, height: 1500, kind: 'texture_closeup' },
+    { src: '/products/scented-wax-sachets/scale.jpg', alt: 'Scented Wax Sachets held in hand for scale.', width: 1200, height: 1500, kind: 'scale_reference' },
+    { src: '/products/scented-wax-sachets/packaging.jpg', alt: 'Scented Wax Sachets gift presentation.', width: 1200, height: 1500, kind: 'packaging_gift' },
+    { src: '/products/scented-wax-sachets/brand-edit.jpg', alt: 'Styled scented wax sachets editorial image.', width: 1200, height: 1500, kind: 'brand_edit' },
+  ],
+  amountMinor: 79 * RUPEE,
+  availability: 'inStock',
+  reviewSummary: { average: 0, count: 0, distribution: [0, 0, 0, 0, 0] },
+  reviews: [],
+  variantGroups: [],
+  description: 'Handmade scented wax sachets for drawers and wardrobes.',
+};
+
+const CUBID: ProductView = {
+  slug: 'cubid-bubble-candle',
+  name: 'Cubid Bubble Candle',
+  currency: 'INR',
+  sku: 'TMM-CUBID-001',
+  brand: 'The Melted Muse',
+  breadcrumbs: [{ label: 'Candles', href: '/candles' }],
+  gallery: [
+    { src: '/products/cubid-bubble-candle/lifestyle.jpg', alt: 'Cubid Bubble Candle in a contemporary interior.', width: 1200, height: 1500, kind: 'hero_lifestyle' },
+    { src: '/products/cubid-bubble-candle/packshot.jpg', alt: 'Cubid Bubble Candle on a clean neutral background.', width: 1200, height: 1500, kind: 'clean_product' },
+    { src: '/products/cubid-bubble-candle/detail.jpg', alt: 'Close up of the bubble structure and wax texture.', width: 1200, height: 1500, kind: 'texture_closeup' },
+    { src: '/products/cubid-bubble-candle/scale.jpg', alt: 'Cubid Bubble Candle held for scale.', width: 1200, height: 1500, kind: 'scale_reference' },
+    { src: '/products/cubid-bubble-candle/packaging.jpg', alt: 'Cubid Bubble Candle gift presentation.', width: 1200, height: 1500, kind: 'packaging_gift' },
+    { src: '/products/cubid-bubble-candle/brand-edit.jpg', alt: 'Styled Cubid Bubble Candle editorial image.', width: 1200, height: 1500, kind: 'brand_edit' },
+  ],
+  amountMinor: 99 * RUPEE,
+  availability: 'inStock',
+  reviewSummary: { average: 0, count: 0, distribution: [0, 0, 0, 0, 0] },
+  reviews: [],
+  variantGroups: [],
+  description: 'Modern sculptural bubble candle for design-forward interiors.',
+};
+
+const TEDDY: ProductView = {
+  slug: 'teddy-bear-candle',
+  name: 'Teddy Bear Candle',
+  currency: 'INR',
+  sku: 'TMM-TEDDY-001',
+  brand: 'The Melted Muse',
+  breadcrumbs: [{ label: 'Candles', href: '/candles' }],
+  gallery: [
+    { src: '/products/teddy-bear-candle/lifestyle.jpg', alt: 'Teddy Bear Candle in a warm bedroom setting.', width: 1200, height: 1500, kind: 'hero_lifestyle' },
+    { src: '/products/teddy-bear-candle/packshot.jpg', alt: 'Teddy Bear Candle on a cream background.', width: 1200, height: 1500, kind: 'clean_product' },
+    { src: '/products/teddy-bear-candle/detail.jpg', alt: 'Close up of Teddy Bear Candle sculptural details.', width: 1200, height: 1500, kind: 'texture_closeup' },
+    { src: '/products/teddy-bear-candle/scale.jpg', alt: 'Teddy Bear Candle held for scale.', width: 1200, height: 1500, kind: 'scale_reference' },
+    { src: '/products/teddy-bear-candle/packaging.jpg', alt: 'Teddy Bear Candle gift presentation.', width: 1200, height: 1500, kind: 'packaging_gift' },
+    { src: '/products/teddy-bear-candle/brand-edit.jpg', alt: 'Styled Teddy Bear Candle editorial image.', width: 1200, height: 1500, kind: 'brand_edit' },
+  ],
+  amountMinor: 119 * RUPEE,
+  availability: 'inStock',
+  reviewSummary: { average: 0, count: 0, distribution: [0, 0, 0, 0, 0] },
+  reviews: [],
+  variantGroups: [],
+  description: 'Adorable teddy-shaped decorative candle, hand-sculpted and giftable.',
+};
+
+const HEART: ProductView = {
+  slug: 'heart-bubble-candle',
+  name: 'Heart Bubble Candle',
+  currency: 'INR',
+  sku: 'TMM-HEART-001',
+  brand: 'The Melted Muse',
+  breadcrumbs: [{ label: 'Candles', href: '/candles' }],
+  gallery: [
+    { src: '/products/heart-bubble-candle/lifestyle.jpg', alt: 'Heart Bubble Candle in a softly lit interior.', width: 1200, height: 1500, kind: 'hero_lifestyle' },
+    { src: '/products/heart-bubble-candle/packshot.jpg', alt: 'Heart Bubble Candle on a cream backdrop.', width: 1200, height: 1500, kind: 'clean_product' },
+    { src: '/products/heart-bubble-candle/detail.jpg', alt: 'Close up of Heart Bubble Candle texture and bubble structure.', width: 1200, height: 1500, kind: 'texture_closeup' },
+    { src: '/products/heart-bubble-candle/scale.jpg', alt: 'Heart Bubble Candle held for scale.', width: 1200, height: 1500, kind: 'scale_reference' },
+    { src: '/products/heart-bubble-candle/packaging.jpg', alt: 'Heart Bubble Candle gift presentation.', width: 1200, height: 1500, kind: 'packaging_gift' },
+    { src: '/products/heart-bubble-candle/brand-edit.jpg', alt: 'Styled Heart Bubble Candle editorial image.', width: 1200, height: 1500, kind: 'brand_edit' },
+  ],
+  amountMinor: 119 * RUPEE,
+  availability: 'inStock',
+  reviewSummary: { average: 0, count: 0, distribution: [0, 0, 0, 0, 0] },
+  reviews: [],
+  variantGroups: [],
+  description: 'Heart-shaped bubble candle with sculptural form and premium finish.',
+};
+
+const FLOWER_PAIR: ProductView = {
+  slug: 'pair-of-flower-embedded-candles',
+  name: 'Pair of Flower Embedded Candles',
+  currency: 'INR',
+  sku: 'TMM-FLOWER-001',
+  brand: 'The Melted Muse',
+  breadcrumbs: [{ label: 'Candles', href: '/candles' }],
+  gallery: [
+    { src: '/products/pair-of-flower-embedded-candles/lifestyle.jpg', alt: 'Pair of Flower Embedded Candles in a botanical styling.', width: 1200, height: 1500, kind: 'hero_lifestyle' },
+    { src: '/products/pair-of-flower-embedded-candles/packshot.jpg', alt: 'Pair of Flower Embedded Candles on a neutral background.', width: 1200, height: 1500, kind: 'clean_product' },
+    { src: '/products/pair-of-flower-embedded-candles/detail.jpg', alt: 'Close up of embedded botanicals in the wax.', width: 1200, height: 1500, kind: 'texture_closeup' },
+    { src: '/products/pair-of-flower-embedded-candles/scale.jpg', alt: 'Pair of Flower Embedded Candles held for scale.', width: 1200, height: 1500, kind: 'scale_reference' },
+    { src: '/products/pair-of-flower-embedded-candles/packaging.jpg', alt: 'Pair of Flower Embedded Candles gift presentation.', width: 1200, height: 1500, kind: 'packaging_gift' },
+    { src: '/products/pair-of-flower-embedded-candles/brand-edit.jpg', alt: 'Styled Pair of Flower Embedded Candles editorial image.', width: 1200, height: 1500, kind: 'brand_edit' },
+  ],
+  amountMinor: 159 * RUPEE,
+  availability: 'inStock',
+  reviewSummary: { average: 0, count: 0, distribution: [0, 0, 0, 0, 0] },
+  reviews: [],
+  variantGroups: [],
+  description: 'A pair of hand-poured candles with real pressed flowers embedded in the wax.',
+};
+
+const BLIND_LADY: ProductView = {
+  slug: 'blind-lady-sculptured-candle',
+  name: 'Blind Lady Sculptured Candle',
+  currency: 'INR',
+  sku: 'TMM-BLINDLADY-001',
+  brand: 'The Melted Muse',
+  breadcrumbs: [{ label: 'Sculptural candles', href: '/candles/sculptural' }],
+  gallery: [
+    { src: '/products/blind-lady-sculptured-candle/lifestyle.jpg', alt: 'Blind Lady Sculptured Candle in a gallery-like setting.', width: 1200, height: 1500, kind: 'hero_lifestyle' },
+    { src: '/products/blind-lady-sculptured-candle/packshot.jpg', alt: 'Blind Lady Sculptured Candle on a neutral background.', width: 1200, height: 1500, kind: 'clean_product' },
+    { src: '/products/blind-lady-sculptured-candle/detail.jpg', alt: 'Close up of sculptural details and wax texture.', width: 1200, height: 1500, kind: 'texture_closeup' },
+    { src: '/products/blind-lady-sculptured-candle/scale.jpg', alt: 'Blind Lady Sculptured Candle held for scale.', width: 1200, height: 1500, kind: 'scale_reference' },
+    { src: '/products/blind-lady-sculptured-candle/packaging.jpg', alt: 'Blind Lady Sculptured Candle gift presentation.', width: 1200, height: 1500, kind: 'packaging_gift' },
+    { src: '/products/blind-lady-sculptured-candle/brand-edit.jpg', alt: 'Styled Blind Lady Sculptured Candle editorial image.', width: 1200, height: 1500, kind: 'brand_edit' },
+  ],
+  amountMinor: 199 * RUPEE,
+  availability: 'inStock',
+  reviewSummary: { average: 0, count: 0, distribution: [0, 0, 0, 0, 0] },
+  reviews: [],
+  variantGroups: [],
+  description: 'Sculptural art-candle inspired by classical forms, hand-poured in small batches.',
+};
+
+const CATALOGUE: ReadonlyMap<string, ProductView> = new Map([
+  [AMBER_OUD.slug, AMBER_OUD],
+  [MOTICHOOR.slug, MOTICHOOR],
+  [MODAK.slug, MODAK],
+  [SACHETS.slug, SACHETS],
+  [CUBID.slug, CUBID],
+  [TEDDY.slug, TEDDY],
+  [HEART.slug, HEART],
+  [FLOWER_PAIR.slug, FLOWER_PAIR],
+  [BLIND_LADY.slug, BLIND_LADY],
+]);
 
 /**
  * Where the backend lives, and the key that gets past its store guard.
