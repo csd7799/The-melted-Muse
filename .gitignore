@@ -40,3 +40,13 @@ Thumbs.db
 # generated artefacts (regenerated from source of truth, never edited by hand)
 packages/contracts/generated/
 apps/storefront/public/sitemap*.xml
+
+# Vercel's CLI writes these: `.vercel/` holds the project link, and `.env.local`
+# holds a short-lived OIDC token. Neither may enter git.
+.vercel
+.env*
+# ...but `.env.example` is documentation, not configuration, and `npm run
+# check:env` fails the build when a variable the source reads is missing from
+# one. `.env*` alone would silently stop a new one being added.
+!.env.example
+!**/.env.example

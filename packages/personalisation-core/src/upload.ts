@@ -291,6 +291,22 @@ function remedyForType(declared: string): string {
 }
 
 /**
+ * The file extension each accepted type is stored under.
+ *
+ * HEIC and HEIF keep their own extensions rather than being mapped to `jpg`.
+ * They are accepted but cannot be served as uploaded (`TRANSCODE_REQUIRED_TYPES`),
+ * so the original object is genuinely a HEIC — naming it `.jpg` would make the
+ * quarantine bucket lie about its own contents to every tool that reads it.
+ */
+const EXTENSION_FOR: Readonly<Record<AcceptedMimeType, string>> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/heic': 'heic',
+  'image/heif': 'heif',
+}
+
+/**
  * The storage key for an upload.
  *
  * **Nothing the customer supplied appears in it** — not the filename, not the
@@ -301,7 +317,14 @@ function remedyForType(declared: string): string {
  * records.
  *
  * The extension is derived from the *accepted* type rather than carried over, so
- * it is always one of three known values.
+ * it is always one of five known values.
+ *
+ * The map is `Record<AcceptedMimeType, string>` rather than an inferred object
+ * literal, deliberately. When OQ21 added HEIC and HEIF to `ACCEPTED_MIME_TYPES`
+ * this lookup was not updated with it, and an inferred literal makes that a
+ * silent `undefined` — a storage key ending `.undefined`. The annotation turns
+ * the next widening of that list into a compile error here, which is the only
+ * place it can be caught before it reaches R2.
  */
 export function storageKeyFor(input: {
   readonly assetId: string
@@ -309,9 +332,7 @@ export function storageKeyFor(input: {
   /** `quarantine` until the scan passes (§14.4 step 3); `originals` afterwards. */
   readonly prefix: 'quarantine' | 'originals'
 }): string {
-  const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[
-    input.mimeType
-  ]
+  const extension: string = EXTENSION_FOR[input.mimeType]
   return `${input.prefix}/${input.assetId}.${extension}`
 }
 
