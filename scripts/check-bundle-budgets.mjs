@@ -87,6 +87,23 @@ const ROUTE_BUDGETS = [
   { route: '/(catalogue)/products/[slug]/page', budget: 'product' },
 
   /*
+   * §18.1 and §18.2 are one funnel and §29.2 gives it one budget line —
+   * "checkout" — so the cart is measured against it too. The cart is where a
+   * customer decides whether to continue, and a heavy cart is abandoned for the
+   * same reason a heavy checkout is.
+   */
+  { route: '/(shop)/cart/page', budget: 'checkout' },
+  { route: '/(shop)/checkout/page', budget: 'checkout' },
+
+  /*
+   * The order confirmation, on the checkout budget as the last screen of the
+   * same funnel. It has no interactive components at all today, which is the
+   * point: it should stay the lightest page in the funnel, and a budget is what
+   * notices when someone adds a tracking widget to it.
+   */
+  { route: '/(shop)/order/[id]/page', budget: 'checkout' },
+
+  /*
    * Next's built-in 404. It is not one of §29.2's five page types and has no
    * budget of its own; it is listed so that "unmapped" continues to mean
    * "someone added a route and did not say what it is".

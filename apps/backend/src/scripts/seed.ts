@@ -32,11 +32,17 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * WHAT IT DELIBERATELY DOES NOT DO
  *
- * No payment provider, no fulfilment provider, no shipping option. Razorpay and
- * Shiprocket are E0.13 account work, and a fake provider seeded here would let
- * a checkout appear to work locally in a way it cannot work anywhere else —
- * which is the specific failure §31.1's "environments match" rule exists to
- * prevent. Checkout is E7; it is honest for it to be unavailable until then.
+ * No Razorpay and no Shiprocket. Both are E0.13 account work, and a *fake*
+ * provider seeded here would let a checkout appear to work locally in a way it
+ * cannot work anywhere else — the specific failure §31.1's "environments match"
+ * rule exists to prevent.
+ *
+ * What it does seed, since E7, is Medusa's built-in manual payment and manual
+ * fulfilment providers. That is not the same compromise: neither pretends. A
+ * manual payment session is cash on delivery (§18.2, §20.1) and a manual
+ * fulfilment provider is a person packing a box, and both are true descriptions
+ * of how this business starts. See `PAYMENT_PROVIDERS` below for the full
+ * argument.
  *
  * @see IMPLEMENTATION_ROADMAP.md E0.9, E2
  * @see packages/catalogue — the publish gate and the §21.2 tag vocabulary
@@ -50,12 +56,16 @@ import {
   ProductStatus,
 } from '@medusajs/framework/utils'
 import {
+  createInventoryLevelsWorkflow,
   createProductCategoriesWorkflow,
   createProductsWorkflow,
   createRegionsWorkflow,
   createSalesChannelsWorkflow,
+  createShippingOptionsWorkflow,
+  createShippingProfilesWorkflow,
   createStockLocationsWorkflow,
   linkSalesChannelsToStockLocationWorkflow,
+  updateRegionsWorkflow,
 } from '@medusajs/medusa/core-flows'
 import {
   MANDATORY_SHOTS,
@@ -91,6 +101,65 @@ const REGION = {
 
 const SALES_CHANNEL_NAME = 'The Melted Muse Storefront'
 const STOCK_LOCATION_NAME = 'Studio — Bengaluru'
+
+/**
+ * Medusa's built-in providers, and why using them is not the thing this file
+ * previously refused to do.
+ *
+ * ─────────────────────────────────────────────────────────────────────────────
+ * The header note above says a fake provider "would let a checkout appear to
+ * work locally in a way it cannot work anywhere else". That objection is about
+ * *pretending*, and these two do not pretend:
+ *
+ *   - `pp_system_default` is Medusa's manual payment provider. It records that
+ *     payment is expected and takes none — which is exactly cash on delivery
+ *     (§18.2, §20.1), the payment method this business actually starts with.
+ *     Nothing about it claims a card was charged, and §43.3 still forbids
+ *     anything but a verified webhook from moving an order out of
+ *     `pending_payment`.
+ *
+ *   - `manual_manual` is the manual fulfilment provider: someone packs the
+ *     order and enters the tracking number by hand. That is a true description
+ *     of a studio pouring candles in small batches, and it stays true after
+ *     Shiprocket lands (§36.1's exception queue is this path).
+ *
+ * Razorpay and Shiprocket are still E0.13 account work and still absent. What
+ * has changed is that E7's checkout exists, and a checkout with no provider at
+ * all cannot complete an order — so the local environment could not exercise
+ * the one flow the sprint is for.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+const PAYMENT_PROVIDERS = ['pp_system_default'] as const
+const FULFILMENT_PROVIDER = 'manual_manual'
+
+const FULFILMENT_SET_NAME = 'India delivery'
+const SHIPPING_PROFILE_NAME = 'Default'
+
+/**
+ * §18.1's delivery options, in rupees.
+ *
+ * Two, because one is not a choice and three is a decision the owner has not
+ * made. The figures are placeholders and are labelled as such in the output —
+ * real rates come from the Shiprocket account (E0.13), and a seeded rate that
+ * looked authoritative would end up quoted to a customer.
+ */
+const SHIPPING_OPTIONS = [
+  { name: 'Standard delivery', price: 79 },
+  { name: 'Express delivery', price: 199 },
+] as const
+
+/**
+ * Opening stock, per variant.
+ *
+ * The products are seeded with `manage_inventory: true` and, until now, no
+ * inventory level at all — which Medusa reads as zero. That is why every seeded
+ * product was unbuyable: the PDP showed it, the publish gate passed it, and the
+ * cart refused it with "does not have the required inventory".
+ *
+ * Twenty is deliberately small. §21.4's ledger and §12.1's "low stock" badge
+ * only mean something against a number a demo can actually exhaust.
+ */
+const OPENING_STOCK = 20
 
 /** §11's three product families. Categories, not collections: these are what a thing *is*. */
 const CATEGORIES = [
@@ -272,10 +341,7 @@ export default async function seed({ container }: ExecArgs): Promise<void> {
             name: REGION.name,
             currency_code: REGION.currency_code,
             countries: [...REGION.countries],
-            // No payment providers. Razorpay is E0.13 account work, and a fake
-            // one here would make local checkout succeed in a way it cannot
-            // anywhere else.
-            payment_providers: [],
+            payment_providers: [...PAYMENT_PROVIDERS],
           },
         ],
       },
@@ -288,7 +354,20 @@ export default async function seed({ container }: ExecArgs): Promise<void> {
     regionId = existingRegion.id
     reused(`${REGION.name} (${existingRegion.currency_code.toUpperCase()}) — ${regionId}`)
   }
-  note('no payment provider attached — E0.13 provisions Razorpay, E7 wires it')
+  /*
+   * The payment provider, on an existing region as well as a new one.
+   *
+   * Idempotency is the whole reason this is not left to the creation branch: by
+   * the time E7 needed a provider, every developer already had a region seeded
+   * without one, and a step that only runs for a fresh database is a step that
+   * never runs. `updateRegionsWorkflow` sets the list rather than appending to
+   * it, which is what makes re-running safe.
+   */
+  await updateRegionsWorkflow(container).run({
+    input: { selector: { id: regionId }, update: { payment_providers: [...PAYMENT_PROVIDERS] } },
+  })
+  created(`payment provider — ${PAYMENT_PROVIDERS.join(', ')}`)
+  note('Medusa’s built-in manual provider. Razorpay is E0.13 account work (§18.2)')
 
   /* ---- 2. Sales channel ------------------------------------------------- */
 
@@ -502,18 +581,197 @@ export default async function seed({ container }: ExecArgs): Promise<void> {
     }
   }
 
-  /* ---- 6. What is still missing, stated ---------------------------------- */
+  /* ---- 6. Opening stock -------------------------------------------------- */
 
-  heading('6. What this environment still does not have')
+  heading('6. Inventory levels (§21.4 — stock the cart can actually reserve)')
 
-  note('no payment provider  — Razorpay sandbox is E0.13, wiring is E7')
-  note('no fulfilment provider — Shiprocket sandbox is E0.13')
-  note('no shipping options   — they depend on the fulfilment provider')
-  note('no inventory levels   — E2 owns stock, and stock_ledger is append-only (§21.4)')
+  /*
+   * Every variant is created with `manage_inventory: true`, and a managed
+   * variant with no inventory level is a variant with zero stock. Before E7 that
+   * was invisible: the PDP rendered it, the publish gate passed it, and nothing
+   * ever asked whether the thing could be bought. The cart asks, and answers
+   * "does not have the required inventory" — which reads as a broken cart rather
+   * than an empty shelf.
+   */
+  const { data: inventoryItems } = await query.graph({
+    entity: 'inventory_item',
+    fields: ['id'],
+  })
+
+  let levelsCreated = 0
+
+  for (const item of inventoryItems as ReadonlyArray<{ id: string }>) {
+    const { data: existingLevels } = await query.graph({
+      entity: 'inventory_level',
+      fields: ['id'],
+      filters: { inventory_item_id: item.id, location_id: stockLocationId },
+    })
+
+    if (existingLevels.length > 0) continue
+
+    await createInventoryLevelsWorkflow(container).run({
+      input: {
+        inventory_levels: [
+          {
+            inventory_item_id: item.id,
+            location_id: stockLocationId,
+            stocked_quantity: OPENING_STOCK,
+          },
+        ],
+      },
+    })
+    levelsCreated += 1
+  }
+
+  if (levelsCreated === 0) {
+    reused(`${String(inventoryItems.length)} inventory levels at ${STOCK_LOCATION_NAME}`)
+  } else {
+    created(`${String(levelsCreated)} inventory levels — ${String(OPENING_STOCK)} units each`)
+  }
+  note('opening stock only. §21.4 makes stock_ledger the record of every movement')
+
+  /* ---- 7. Fulfilment and shipping ---------------------------------------- */
+
+  heading('7. Fulfilment and shipping (§18.1 — a cart needs somewhere to go)')
+
+  const fulfillmentService = container.resolve(Modules.FULFILLMENT)
+  const link = container.resolve(ContainerRegistrationKeys.LINK)
+
+  /* A shipping profile. Every shipping option belongs to one, Medusa creates no
+     default, and an option without a profile is rejected at creation. */
+  const [existingProfile] = await fulfillmentService.listShippingProfiles(
+    { name: SHIPPING_PROFILE_NAME },
+    { take: 1 },
+  )
+  let shippingProfileId: string
+
+  if (existingProfile === undefined) {
+    const { result } = await createShippingProfilesWorkflow(container).run({
+      input: { data: [{ name: SHIPPING_PROFILE_NAME, type: 'default' }] },
+    })
+    const profile = result[0]
+    if (profile === undefined) throw new MedusaError(MedusaError.Types.INVALID_DATA, 'createShippingProfilesWorkflow returned no profile.')
+    shippingProfileId = profile.id
+    created(`shipping profile — ${SHIPPING_PROFILE_NAME}`)
+  } else {
+    shippingProfileId = existingProfile.id
+    reused(`shipping profile — ${SHIPPING_PROFILE_NAME}`)
+  }
+
+  /*
+   * A fulfilment set and its service zone.
+   *
+   * The service zone says *where* we deliver, and its geo zone is the single
+   * country §1 scopes this business to. Get it wrong and the symptom is a
+   * checkout reporting no delivery method for a perfectly ordinary Indian
+   * pincode — which the storefront surfaces as "we do not have a delivery
+   * method for that pincode yet": correct, and thoroughly unhelpful.
+   */
+  const [existingSet] = await fulfillmentService.listFulfillmentSets(
+    { name: FULFILMENT_SET_NAME },
+    { take: 1, relations: ['service_zones'] },
+  )
+
+  let serviceZoneId: string
+
+  if (existingSet === undefined) {
+    const fulfillmentSet = await fulfillmentService.createFulfillmentSets({
+      name: FULFILMENT_SET_NAME,
+      type: 'shipping',
+      service_zones: [
+        {
+          name: 'India',
+          geo_zones: [{ country_code: REGION.countries[0], type: 'country' }],
+        },
+      ],
+    })
+
+    const zone = fulfillmentSet.service_zones?.[0]
+    if (zone === undefined) throw new MedusaError(MedusaError.Types.INVALID_DATA, 'createFulfillmentSets returned no service zone.')
+    serviceZoneId = zone.id
+    created(`fulfilment set — ${FULFILMENT_SET_NAME}, serving IN`)
+
+    /*
+     * Link it to the stock location. Without this the set has no origin and
+     * every shipping option it carries is filtered out of a real cart — the
+     * option exists, the admin can see it, and the customer is told there is no
+     * delivery method. That is the most confusing way for this to fail.
+     */
+    await link.create({
+      [Modules.STOCK_LOCATION]: { stock_location_id: stockLocationId },
+      [Modules.FULFILLMENT]: { fulfillment_set_id: fulfillmentSet.id },
+    })
+    created(`linked to ${STOCK_LOCATION_NAME}`)
+  } else {
+    const zone = existingSet.service_zones?.[0]
+    if (zone === undefined) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        `Fulfilment set \`${FULFILMENT_SET_NAME}\` exists with no service zone. Delete it in ` +
+          'the admin and re-run this seed — a set without a zone serves nowhere.',
+      )
+    }
+    serviceZoneId = zone.id
+    reused(`fulfilment set — ${FULFILMENT_SET_NAME}`)
+  }
+
+  /* The options themselves. */
+  for (const option of SHIPPING_OPTIONS) {
+    const [existingOption] = await fulfillmentService.listShippingOptions(
+      { name: option.name },
+      { take: 1 },
+    )
+
+    if (existingOption !== undefined) {
+      reused(`${option.name} — ₹${String(option.price)}`)
+      continue
+    }
+
+    await createShippingOptionsWorkflow(container).run({
+      input: [
+        {
+          name: option.name,
+          service_zone_id: serviceZoneId,
+          shipping_profile_id: shippingProfileId,
+          provider_id: FULFILMENT_PROVIDER,
+          price_type: 'flat',
+          type: {
+            label: option.name,
+            description: option.name,
+            // Medusa's own shipping-option code. Not a §21.2 tag.
+            code: option.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+          },
+          prices: [{ currency_code: REGION.currency_code, amount: option.price }],
+          /*
+           * Both rules are required for an option to be *selectable by a
+           * customer*. Without them Medusa treats it as admin-only: the option
+           * exists, the admin sees it, and the storefront's shipping list comes
+           * back empty.
+           */
+          rules: [
+            { attribute: 'enabled_in_store', value: 'true', operator: 'eq' },
+            { attribute: 'is_return', value: 'false', operator: 'eq' },
+          ],
+        },
+      ],
+    })
+    created(`${option.name} — ₹${String(option.price)}`)
+  }
+
+  note('placeholder rates. Real ones come from the Shiprocket account (E0.13)')
+
+  /* ---- 8. What is still missing, stated ---------------------------------- */
+
+  heading('8. What this environment still does not have')
+
+  note("no Razorpay      — E0.13 account work; §18.2's UPI, cards and net banking")
+  note('no Shiprocket    — E0.13. Fulfilment is manual, which is honest for now')
+  note('no COD rules     — §20.1 gates COD by value and pincode; E7, Sprint 4')
+  note("no GST invoicing — §30.4 and G7's gapless sequence; E7, Sprint 4")
   note('')
-  note('So checkout cannot complete locally, and that is correct rather than')
-  note('broken: a fake provider would make it appear to work in a way it cannot')
-  note('work in staging, which is the failure §31.1 exists to prevent.')
+  note('An order can be placed, and lands in `pending_payment` — which §43.3 says')
+  note('only a signature-verified payment webhook may move it out of. For a')
+  note('cash-on-delivery order that is the correct resting place, not a gap.')
 
   OUT.write('\nSeed complete.\n\n')
   logger.info('E0.9 seed complete.')

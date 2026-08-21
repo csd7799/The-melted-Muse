@@ -244,6 +244,7 @@ export default async function ProductPage({ params }: PageProps) {
         productName={product.name}
         availability={product.availability}
         groups={product.variantGroups}
+        variants={product.variants}
         {...(product.stockRemaining === undefined
           ? {}
           : { stockRemaining: product.stockRemaining })}

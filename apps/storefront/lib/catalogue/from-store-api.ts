@@ -3,6 +3,7 @@ import { SHOT_TYPES, TAG_DIMENSIONS, type ShotType, type TagDimension } from '@t
 import type {
   Availability,
   ProductImage,
+  ProductVariantRef,
   ProductView,
   TagLink,
   VariantChoice,
@@ -149,6 +150,19 @@ function toImage(shot: StoreShot): ProductImage {
  *      sold out, which is both wrong and the thing §12.1's "unavailable
  *      combinations disabled with a reason" is trying to prevent.
  */
+/**
+ * An option title's stable key: `"Jar type"` → `"jar-type"`.
+ *
+ * Exported, and called from exactly two places — `toVariantGroups` below and
+ * `toVariantRefs` beneath it. That is the whole reason it is a function: the
+ * groups the customer clicks and the variants the cart resolves are keyed by
+ * this string, and two copies of the expression that drift by one character
+ * produce a page where every selection is valid and no variant ever matches.
+ */
+export function optionGroupId(title: string): string {
+  return title.toLowerCase().replace(/[^a-z0-9]+/gu, '-');
+}
+
 export function toVariantGroups(variants: readonly StoreVariant[]): readonly VariantGroup[] {
   const order: string[] = [];
   const byTitle = new Map<string, Map<string, VariantChoice>>();
@@ -186,7 +200,7 @@ export function toVariantGroups(variants: readonly StoreVariant[]): readonly Var
       const options = [...(byTitle.get(title)?.values() ?? [])];
       const firstAvailable = options.find((option) => option.available);
       return {
-        id: title.toLowerCase().replace(/[^a-z0-9]+/gu, '-'),
+        id: optionGroupId(title),
         label: title,
         // Always pills. The payload carries no colour for a value, and a swatch
         // without one is a grey square — §5.5's "never signal with colour alone"
@@ -198,6 +212,35 @@ export function toVariantGroups(variants: readonly StoreVariant[]): readonly Var
       };
     })
     .filter((group) => group.options.length > 0);
+}
+
+/**
+ * The same variants, flat and keyed for the cart (roadmap E7).
+ *
+ * Not derived from `toVariantGroups`' output — derived from the same payload,
+ * independently. The groups are a lossy projection of the variant list, and
+ * reconstructing a variant id from a projection that deliberately discarded it
+ * is how a cart ends up adding the wrong jar.
+ *
+ * Order is the payload's order, which is the merchandiser's, for the same reason
+ * `toVariantGroups` refuses to sort.
+ */
+export function toVariantRefs(
+  variants: readonly StoreVariant[],
+): readonly ProductVariantRef[] {
+  return variants.map((variant) => ({
+    id: variant.id,
+    title: variant.title,
+    ...(variant.sku === null ? {} : { sku: variant.sku }),
+    optionValues: Object.fromEntries(
+      Object.entries(variant.options).map(([title, value]) => [optionGroupId(title), value]),
+    ),
+    amountMinor: variant.price_minor,
+    available: variant.available,
+    ...(variant.available || variant.unavailable_reason === null
+      ? {}
+      : { unavailableReason: variant.unavailable_reason }),
+  }));
 }
 
 /* ── Price and availability ───────────────────────────────────────────────── */
@@ -316,6 +359,7 @@ export function toProductView(payload: StoreProductPage): ProductView {
     reviews: [],
 
     variantGroups: toVariantGroups(payload.variants),
+    variants: toVariantRefs(payload.variants),
 
     ...(payload.personalisable
       ? {

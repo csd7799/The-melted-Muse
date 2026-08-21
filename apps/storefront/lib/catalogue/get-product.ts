@@ -1,5 +1,12 @@
 import { toProductView, type StoreProductPage } from './from-store-api.ts';
-import type { ProductView } from './product-view.ts';
+import { TAG_DIMENSIONS, type TagDimension } from '@tmm/catalogue';
+
+import type {
+  ProductVariantRef,
+  ProductView,
+  TagLink,
+  VariantGroup,
+} from './product-view.ts';
 
 /**
  * The PDP's data source.
@@ -39,13 +46,121 @@ import type { ProductView } from './product-view.ts';
 const RUPEE = 100;
 
 /**
+ * A fixture as it is written below.
+ *
+ * ─────────────────────────────────────────────────────────────────────────────
+ * TWO KINDS OF FIELD ARE OMITTED HERE, FOR TWO DIFFERENT REASONS
+ *
+ * **`variants`** is derived. `fixtureVariants` builds it from the fixture's own
+ * option groups, and it cannot be called from inside the literal that supplies
+ * its arguments — so the literals leave it out and `withFixtureVariants`
+ * completes them where the catalogue map is built. One place, and no fixture
+ * can forget.
+ *
+ * **`tags`, `specifications`, `pairsWith` and `related`** are optional here and
+ * required on `ProductView`, which is the honest encoding of what a fixture is.
+ * `AMBER_OUD` is the full specimen and carries all four; the nine photography
+ * fixtures are a name, a price and a gallery, and demanding four empty literals
+ * from each was the reason they were written without them and did not typecheck.
+ *
+ * Filling them in `withFixtureVariants` rather than relaxing `ProductView` keeps
+ * the guarantee where it matters: every zone still receives a complete product,
+ * and an empty `tags` record renders no tag group rather than crashing on an
+ * absent dimension.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+type FixtureProduct = Omit<
+  ProductView,
+  'variants' | 'tags' | 'specifications' | 'pairsWith' | 'related'
+> &
+  Partial<Pick<ProductView, 'tags' | 'specifications' | 'pairsWith' | 'related'>>;
+
+/**
+ * No tags in any dimension.
+ *
+ * Built from §21.2's vocabulary rather than written as a literal, so a fifth
+ * dimension added to `TAG_DIMENSIONS` appears here automatically instead of
+ * becoming an `undefined` the Tags zone iterates over.
+ */
+const NO_TAGS: Readonly<Record<TagDimension, readonly TagLink[]>> = Object.freeze(
+  // The same shape `from-store-api.ts`'s `toTags` builds, and the same cast it
+  // needs: `Object.fromEntries` widens the key to `string`, and there is no
+  // overload that preserves a union key.
+  Object.fromEntries(
+    Object.values(TAG_DIMENSIONS).map((dimension) => [dimension, [] as readonly TagLink[]]),
+  ) as Record<TagDimension, readonly TagLink[]>,
+);
+
+/**
+ * Fixture variant ids, derived rather than typed out (roadmap E7).
+ *
+ * ─────────────────────────────────────────────────────────────────────────────
+ * WHY THE FIXTURES CARRY VARIANTS AT ALL, GIVEN THEY CANNOT BE BOUGHT
+ *
+ * `ProductView.variants` is required, so every fixture needs one — and the
+ * temptation is `variants: []`, which typechecks and renders. It would also make
+ * the fixture the one place in the codebase where Add to cart resolves nothing,
+ * so the button's failure path would only ever be exercised by the mode nobody
+ * demos.
+ *
+ * Instead each fixture gets the cartesian product of its own option groups, with
+ * an id prefixed `var_fixture_`. Two things follow, both wanted:
+ *
+ *   - The PDP behaves identically in fixture mode: selecting 350 g finds a
+ *     variant, the price updates, the button enables.
+ *   - `addToCart` refuses a `var_fixture_` id by name (`lib/cart/actions.ts`)
+ *     and says why. Fixture mode has no Medusa behind it, so a cart there cannot
+ *     work — and the honest failure is "this is the fixture catalogue", not
+ *     Medusa's "variant not found", which reads as a broken backend.
+ *
+ * The `TMM_PDP_FIXTURE` note in `.env.example` already says this mode must never
+ * reach a deployed environment. This keeps that true without letting the mode
+ * quietly diverge from the real one.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+function fixtureVariants(
+  slug: string,
+  groups: readonly VariantGroup[],
+  amountMinor: number,
+): readonly ProductVariantRef[] {
+  // A product with no options is one variant, not zero. The seeded catalogue
+  // models exactly this as a single "Standard" variant, so the fixture matches.
+  let combinations: Array<Record<string, string>> = [{}];
+
+  for (const group of groups) {
+    combinations = combinations.flatMap((partial) =>
+      group.options.map((option) => ({ ...partial, [group.id]: option.value })),
+    );
+  }
+
+  return combinations.map((optionValues, index) => {
+    const values = Object.values(optionValues);
+    // Unavailable if any chosen value is. `toVariantGroups` marks a value
+    // available when ANY variant carrying it is, so the reverse mapping here
+    // cannot be exact — it is a fixture, and erring towards unavailable keeps
+    // the disabled-with-a-reason path reachable rather than papering over it.
+    const available = groups.every((group) =>
+      group.options.find((option) => option.value === optionValues[group.id])?.available ?? true,
+    );
+
+    return {
+      id: `var_fixture_${slug}_${String(index)}`,
+      title: values.length === 0 ? 'Standard' : values.join(' / '),
+      optionValues,
+      amountMinor,
+      available,
+    };
+  });
+}
+
+/**
  * One product, fully specified.
  *
  * A candle, because §12.1's zone list is written around one — "scent detail",
  * "burn time", "first-burn instructions" — so a candle is the case that exercises
  * every optional field rather than skipping half of them.
  */
-const AMBER_OUD: ProductView = {
+const AMBER_OUD: FixtureProduct = {
   slug: 'amber-oud-soy-candle',
   name: 'Amber & Oud Soy Candle',
   currency: 'INR',
@@ -348,7 +463,7 @@ const AMBER_OUD: ProductView = {
     '100% natural soy wax · phthalate-free fragrance oils · braided cotton wick, lead-free · reusable amber glass jar · recycled kraft box.',
 };
 
-const MOTICHOOR: ProductView = {
+const MOTICHOOR: FixtureProduct = {
   slug: 'motichoor-candle',
   name: 'Motichoor Candle',
   currency: 'INR',
@@ -362,6 +477,9 @@ const MOTICHOOR: ProductView = {
     { src: '/products/motichoor-candle/scale.jpg', alt: 'Motichoor Candle held in a hand to show scale.', width: 1200, height: 1500, kind: 'scale_reference' },
     { src: '/products/motichoor-candle/packaging.jpg', alt: 'Motichoor Candle in simple kraft wrapping for gifting.', width: 1200, height: 1500, kind: 'packaging_gift' },
     { src: '/products/motichoor-candle/brand-edit.jpg', alt: 'Styled Motichoor Candle editorial image.', width: 1200, height: 1500, kind: 'brand_edit' },
+    { src: '/products/motichoor-candle/lifestyle-2.svg', alt: 'Motichoor Candle alternate lifestyle mockup (placeholder).', width: 1200, height: 1500, kind: 'hero_lifestyle' },
+    { src: '/products/motichoor-candle/detail-2.svg', alt: 'Motichoor Candle alternate detail mockup (placeholder).', width: 1200, height: 1500, kind: 'texture_closeup' },
+    { src: '/products/motichoor-candle/brand-edit-2.svg', alt: 'Motichoor Candle alternate editorial mockup (placeholder).', width: 1200, height: 1500, kind: 'brand_edit' },
   ],
   amountMinor: 49 * RUPEE,
   availability: 'inStock',
@@ -371,7 +489,7 @@ const MOTICHOOR: ProductView = {
   description: 'Motichoor-inspired decorative candle — hand-poured, artisanal.',
 };
 
-const MODAK: ProductView = {
+const MODAK: FixtureProduct = {
   slug: 'modak-candle',
   name: 'Modak Candle',
   currency: 'INR',
@@ -394,7 +512,7 @@ const MODAK: ProductView = {
   description: 'Modak-inspired sculptural candle — hand-poured and giftable.',
 };
 
-const SACHETS: ProductView = {
+const SACHETS: FixtureProduct = {
   slug: 'scented-wax-sachets',
   name: 'Scented Wax Sachets',
   currency: 'INR',
@@ -417,7 +535,7 @@ const SACHETS: ProductView = {
   description: 'Handmade scented wax sachets for drawers and wardrobes.',
 };
 
-const CUBID: ProductView = {
+const CUBID: FixtureProduct = {
   slug: 'cubid-bubble-candle',
   name: 'Cubid Bubble Candle',
   currency: 'INR',
@@ -440,7 +558,7 @@ const CUBID: ProductView = {
   description: 'Modern sculptural bubble candle for design-forward interiors.',
 };
 
-const TEDDY: ProductView = {
+const TEDDY: FixtureProduct = {
   slug: 'teddy-bear-candle',
   name: 'Teddy Bear Candle',
   currency: 'INR',
@@ -463,7 +581,7 @@ const TEDDY: ProductView = {
   description: 'Adorable teddy-shaped decorative candle, hand-sculpted and giftable.',
 };
 
-const HEART: ProductView = {
+const HEART: FixtureProduct = {
   slug: 'heart-bubble-candle',
   name: 'Heart Bubble Candle',
   currency: 'INR',
@@ -486,7 +604,7 @@ const HEART: ProductView = {
   description: 'Heart-shaped bubble candle with sculptural form and premium finish.',
 };
 
-const FLOWER_PAIR: ProductView = {
+const FLOWER_PAIR: FixtureProduct = {
   slug: 'pair-of-flower-embedded-candles',
   name: 'Pair of Flower Embedded Candles',
   currency: 'INR',
@@ -509,7 +627,7 @@ const FLOWER_PAIR: ProductView = {
   description: 'A pair of hand-poured candles with real pressed flowers embedded in the wax.',
 };
 
-const BLIND_LADY: ProductView = {
+const BLIND_LADY: FixtureProduct = {
   slug: 'blind-lady-sculptured-candle',
   name: 'Blind Lady Sculptured Candle',
   currency: 'INR',
@@ -532,17 +650,35 @@ const BLIND_LADY: ProductView = {
   description: 'Sculptural art-candle inspired by classical forms, hand-poured in small batches.',
 };
 
-const CATALOGUE: ReadonlyMap<string, ProductView> = new Map([
-  [AMBER_OUD.slug, AMBER_OUD],
-  [MOTICHOOR.slug, MOTICHOOR],
-  [MODAK.slug, MODAK],
-  [SACHETS.slug, SACHETS],
-  [CUBID.slug, CUBID],
-  [TEDDY.slug, TEDDY],
-  [HEART.slug, HEART],
-  [FLOWER_PAIR.slug, FLOWER_PAIR],
-  [BLIND_LADY.slug, BLIND_LADY],
-]);
+function withFixtureVariants(product: FixtureProduct): ProductView {
+  return {
+    ...product,
+    tags: product.tags ?? NO_TAGS,
+    // An empty object, not a missing one: the Specifications zone removes
+    // itself when it has nothing to show, which is what §12.1 wants for a
+    // product family whose fields do not apply.
+    specifications: product.specifications ?? {},
+    pairsWith: product.pairsWith ?? [],
+    related: product.related ?? [],
+    variants: fixtureVariants(product.slug, product.variantGroups, product.amountMinor),
+  };
+}
+
+const FIXTURES: readonly FixtureProduct[] = [
+  AMBER_OUD,
+  MOTICHOOR,
+  MODAK,
+  SACHETS,
+  CUBID,
+  TEDDY,
+  HEART,
+  FLOWER_PAIR,
+  BLIND_LADY,
+];
+
+const CATALOGUE: ReadonlyMap<string, ProductView> = new Map(
+  FIXTURES.map((product) => [product.slug, withFixtureVariants(product)]),
+);
 
 /**
  * Where the backend lives, and the key that gets past its store guard.

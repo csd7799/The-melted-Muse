@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { Modal } from '@tmm/ui/modal';
 
+import { CartBadge } from '@/features/cart/cart-badge.tsx';
 import { PRIMARY_NAV } from '@/features/navigation/primary-nav.ts';
 
 /**
@@ -105,37 +106,48 @@ export function SiteHeader() {
         </nav>
 
         {/*
-          Mobile: a drawer. §19 — "filters, sort, and cart open as bottom
-          sheets, not as full-page navigations", and the same reasoning applies
-          to the menu: a full-page nav loses the customer's place.
+          The cart sits outside the drawer and outside the desktop menu, visible
+          at every width. §9.1 caps the *navigation* at five items and this is
+          not one of them — it is the destination of the site's primary action,
+          and burying it behind the mobile menu button is how a store hides its
+          own checkout on the majority of its traffic (§19).
         */}
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          aria-expanded={drawerOpen}
-          className={
-            'inline-flex min-h-[var(--tmm-target-recommended)] min-w-[var(--tmm-target-recommended)] items-center justify-center gap-2 rounded-md px-3 ' +
-            'font-body text-body-md text-text-body lg:hidden ' +
-            'outline-none focus-visible:ring-2 focus-visible:ring-brand-amber-deep ' +
-            'focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page'
-          }
-        >
-          <svg
-            width={20}
-            height={20}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.5}
-            strokeLinecap="round"
-            aria-hidden="true"
+        <div className="flex items-center gap-1">
+          <CartBadge />
+
+          {/*
+            Mobile: a drawer. §19 — "filters, sort, and cart open as bottom
+            sheets, not as full-page navigations", and the same reasoning applies
+            to the menu: a full-page nav loses the customer's place.
+          */}
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-expanded={drawerOpen}
+            className={
+              'inline-flex min-h-[var(--tmm-target-recommended)] min-w-[var(--tmm-target-recommended)] items-center justify-center gap-2 rounded-md px-3 ' +
+              'font-body text-body-md text-text-body lg:hidden ' +
+              'outline-none focus-visible:ring-2 focus-visible:ring-brand-amber-deep ' +
+              'focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page'
+            }
           >
-            <path d="M4 7h16M4 12h16M4 17h16" />
-          </svg>
-          {/* A label, not a bare icon — §5.5 applies to controls as much as to
-              status colours, and "hamburger" is learned, not universal. */}
-          Menu
-        </button>
+            <svg
+              width={20}
+              height={20}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.5}
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+            {/* A label, not a bare icon — §5.5 applies to controls as much as to
+                status colours, and "hamburger" is learned, not universal. */}
+            Menu
+          </button>
+        </div>
       </div>
 
       <Modal

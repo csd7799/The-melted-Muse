@@ -78,6 +78,43 @@ export interface VariantGroup {
   readonly defaultValue: string;
 }
 
+/**
+ * One buyable variant, by id (roadmap E7).
+ *
+ * ─────────────────────────────────────────────────────────────────────────────
+ * WHY THE GROUPS ARE NOT ENOUGH
+ *
+ * `VariantGroup` is what the Variants zone *renders* — an axis and its values.
+ * It is deliberately lossy: it collapses a flat variant list into option groups
+ * and throws the variant ids away, because §12.1's zone has no use for them.
+ *
+ * The cart does. Medusa's `POST /store/carts/:id/line-items` takes a
+ * `variant_id`, so something has to turn "Size: 200 g, Jar: Amber glass" back
+ * into the one row that combination names. Doing it on the server at add time
+ * would mean re-fetching the product on every add; doing it in the client
+ * against this list is one array scan of data already in the RSC payload.
+ *
+ * `optionValues` is keyed by `VariantGroup.id`, not by the option's display
+ * title, so a lookup is a direct comparison against `useProductSelection()`'s
+ * `values`. Both sides derive that key through `optionGroupId()` in
+ * `from-store-api.ts` — one rule, one place, or the match silently never hits.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+export interface ProductVariantRef {
+  /** Medusa's variant id. The only thing the cart actually needs. */
+  readonly id: string;
+  /** "200 g / Amber glass". For the cart line and the toast, never for matching. */
+  readonly title: string;
+  readonly sku?: string;
+  /** `VariantGroup.id` → chosen value. Empty for a product with no options. */
+  readonly optionValues: Readonly<Record<string, string>>;
+  /** This variant's own price in paise — a 350 g jar is not the headline price. */
+  readonly amountMinor: number;
+  readonly available: boolean;
+  /** §5.4 — "unavailable combinations disabled with a reason". */
+  readonly unavailableReason?: string;
+}
+
 /** A tappable tag leading to the matching automatic collection (§11.2, §21.2). */
 export interface TagLink {
   readonly label: string;
@@ -206,6 +243,15 @@ export interface ProductView {
   readonly reviews: readonly Review[];
 
   readonly variantGroups: readonly VariantGroup[];
+  /**
+   * Every buyable combination, flat.
+   *
+   * Required rather than optional, and that is the point: a product whose
+   * variants were left off would render a complete PDP with an Add to cart
+   * button that can never resolve an id. An optional field makes that a runtime
+   * surprise on one product; a required one makes it a type error in the mapper.
+   */
+  readonly variants: readonly ProductVariantRef[];
   readonly personalisation?: PersonalisationOffer;
 
   /**
