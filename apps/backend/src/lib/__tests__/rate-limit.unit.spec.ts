@@ -6,6 +6,7 @@ import {
   callerKeyFrom,
   rateLimitHeaders,
   type RateLimitRule,
+  type RateLimitVerdict,
 } from '../rate-limit'
 
 /**
@@ -61,7 +62,11 @@ describe('counting', () => {
     const state: FakeState = { counts: new Map(), broken: false }
     const limiter = new RateLimiter(fakeRedis(state))
 
-    const verdicts = []
+    // Annotated, not inferred. `medusa build` type-checks everything under
+    // src/, this file included, and an empty literal there widens to `never[]`
+    // under the stricter config the build uses — which fails the backend build
+    // while `jest` and `tsc --noEmit` both stay green.
+    const verdicts: RateLimitVerdict[] = []
     for (let i = 0; i < 4; i += 1) {
       verdicts.push(await limiter.check('/r', 'caller', RULE, NOW))
     }
