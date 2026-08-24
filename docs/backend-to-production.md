@@ -18,7 +18,7 @@ file is canonical** — if the two disagree, this one is right.
 | Backend | Builds, never run | `medusa build` completes as of `da5aabd`. Never deployed. Cannot yet take an order. |
 | Production site | Unaccounted for | Serving a 4-day-old build **not in this branch** — it has a cart page and reads `TMM_STATIC_CATALOGUE`, a variable absent from the source. |
 | Database | Local only | Postgres 16 in `docker-compose.yml`. Nothing hosted. |
-| Payments | Not wired | No payment module registered. `/store/payment-providers` would return an empty list. |
+| Payments | COD works, Razorpay does not | `pp_system_default` is registered by default (see B2). Manual/COD payment needs no code change. Razorpay is a build, not a setting — R1. |
 
 ## The gate: five things in the code
 
@@ -36,29 +36,36 @@ for deployment failed.
 
 Fixed in `da5aabd`. 72 backend unit tests still pass.
 
-### B2 — No payment provider is registered ⛔ blocks all orders
+### B2 — ~~No payment provider is registered~~ ✅ withdrawn, not a blocker
 
-The `modules` array in `medusa-config.ts` lists four of our own modules and no
-payment module. Medusa will not surface a provider it was not given, so a cart
-can be built and then never completed.
+**This entry was wrong in the first draft of this document and is kept here so
+the correction is on the record rather than silently deleted.**
 
-Start with the built-in manual provider — it is what a COD order needs anyway,
-and §18.2 makes COD a launch requirement rather than a fallback:
+The reasoning was that `medusa-config.ts` lists four of our own modules and no
+payment module, so no provider would be registered. That is not how the config
+resolves. `resolveModules` in
+`@medusajs/utils/dist/common/define-config.js` merges the user's `modules` array
+with a built-in `sharedModules` list, and `Modules.PAYMENT` is on it — the array
+in `medusa-config.ts` *adds to* the defaults, it does not replace them.
 
-```ts
-// apps/backend/medusa-config.ts — add to modules[]
-{
-  resolve: '@medusajs/medusa/payment',
-  options: {
-    providers: [
-      { resolve: '@medusajs/medusa/payment-system', id: 'system' },
-    ],
-  },
-}
+The payment module's provider loader then registers the system provider
+unconditionally, before it looks at any options at all:
+
+```js
+// @medusajs/payment/dist/loaders/providers.js
+await registrationFn(providers.SystemPaymentProvider, container, { id: "default" })
 ```
 
-**Verify:** `GET /store/payment-providers?region_id=…` returns
-`pp_system_default`, and the existing checkout completes a cart end to end.
+So `pp_system_default` exists today with no configuration, and a COD order can be
+placed against the current code. **No change is needed for launch-on-COD.**
+
+What remains is Razorpay specifically, which is R1 below and not a config entry.
+
+**How this was missed:** inferred from the absence of a payment module in
+`medusa-config.ts` without reading how that array is merged. The empirical check
+— `GET /store/payment-providers?region_id=…` against a running backend — was not
+available because Docker is not installed on this machine, so the local stack
+cannot be started. That check is still the one worth running first in P1.
 
 ### B3 — No publishable API key is seeded ⛔ blocks every store call
 
@@ -77,9 +84,15 @@ second run should report reuse rather than mint a second key.
 ### B4 — Redis is provisioned but not used ⚠ correctness under load
 
 `REDIS_URL` is in the environment and `render.yaml` provisions a Key Value store,
-but `medusa-config.ts` registers no Redis-backed modules — cache, event bus and
-workflow engine all run in-memory. On one instance that mostly works, right up to
-a restart, which drops in-flight workflow state.
+but nothing points Medusa at it. The defaults resolve to the *in-memory* variants
+of cache, event bus, workflow engine and locking. On one instance that mostly
+works, right up to a restart, which drops in-flight workflow state.
+
+Worth knowing, because it is a trap: `define-config.js` **does** auto-wire the
+Redis modules when `REDIS_URL` is set — but only for `cloudModules`, the Medusa
+Cloud path. Self-hosted on Render takes `defaultModules`, which is in-memory
+regardless of `REDIS_URL`. Setting the variable and assuming it took effect is
+the failure mode here.
 
 That matters more here than in a generic shop: atomic stock reservation (§21.4)
 and the gapless invoice sequence (G7) both want a distributed lock.
@@ -95,8 +108,9 @@ and the gapless invoice sequence (G7) both want a distributed lock.
 
 ### B5 — Uploads have nowhere durable to go ⚠ blocks personalisation
 
-No file module is registered, so Medusa falls back to local disk. On Render that
-disk is ephemeral — every deploy silently deletes customer artwork.
+The default file provider is `@medusajs/medusa/file-local`, so uploads land on
+the container's own disk. On Render that disk is ephemeral — every deploy
+silently deletes customer artwork.
 
 R2 is S3-compatible, so `@medusajs/medusa/file-s3` pointed at the R2 endpoint is
 the whole change. Not on the critical path for a plain candle order, so it can
@@ -109,11 +123,16 @@ children. Pin it at creation; it is not changeable later.
 
 Dependency order — each phase needs the one before it.
 
-### P1 — Close the gate locally · 2–3 days, no spend
+### P1 — Close the gate locally · 1–2 days, no spend
 
-B2 and B3 against the Docker stack. Nothing here needs an account, and skipping
-ahead means debugging a payment provider through a deploy log instead of a local
-terminal.
+B3 against the Docker stack — B2 is withdrawn, so this is smaller than first
+estimated. Nothing here needs an account, and skipping ahead means debugging the
+seed through a deploy log instead of a local terminal.
+
+**Note:** Docker is not installed on the machine this was written from, so none
+of it has been run. Installing Docker Desktop is step zero, and the first command
+after `npm run infra:up` should be the payment-provider check that would have
+caught the B2 error.
 
 **Exit test:** an order row exists in local Postgres, created through the UI
 rather than a script.
