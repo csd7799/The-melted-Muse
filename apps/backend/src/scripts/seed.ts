@@ -56,6 +56,7 @@ import {
   ProductStatus,
 } from '@medusajs/framework/utils'
 import {
+  createApiKeysWorkflow,
   createInventoryLevelsWorkflow,
   createProductCategoriesWorkflow,
   createProductsWorkflow,
@@ -64,6 +65,7 @@ import {
   createShippingOptionsWorkflow,
   createShippingProfilesWorkflow,
   createStockLocationsWorkflow,
+  linkSalesChannelsToApiKeyWorkflow,
   linkSalesChannelsToStockLocationWorkflow,
   updateRegionsWorkflow,
 } from '@medusajs/medusa/core-flows'
@@ -98,6 +100,13 @@ const REGION = {
   currency_code: 'inr',
   countries: ['in'],
 } as const
+
+/**
+ * The title is the idempotency key — there is no natural unique column on an API
+ * key, so the script finds its own previous run by this string. Changing it mints
+ * a second key rather than renaming the first.
+ */
+const PUBLISHABLE_KEY_TITLE = 'Storefront'
 
 const SALES_CHANNEL_NAME = 'The Melted Muse Storefront'
 const STOCK_LOCATION_NAME = 'Studio — Bengaluru'
@@ -319,6 +328,7 @@ export default async function seed({ container }: ExecArgs): Promise<void> {
 
   const regionService = container.resolve(Modules.REGION)
   const salesChannelService = container.resolve(Modules.SALES_CHANNEL)
+  const apiKeyService = container.resolve(Modules.API_KEY)
   const stockLocationService = container.resolve(Modules.STOCK_LOCATION)
   const productService = container.resolve(Modules.PRODUCT)
   const catalogue: CatalogueModuleService = container.resolve(CATALOGUE_MODULE)
@@ -760,9 +770,83 @@ export default async function seed({ container }: ExecArgs): Promise<void> {
 
   note('placeholder rates. Real ones come from the Shiprocket account (E0.13)')
 
-  /* ---- 8. What is still missing, stated ---------------------------------- */
+  /* ---- 8. Publishable API key (the storefront cannot call without one) ---- */
 
-  heading('8. What this environment still does not have')
+  /*
+   * §26.2's store API refuses an unkeyed request, and the key is also what binds
+   * a cart to a sales channel — so this is not a convenience, it is the
+   * difference between a storefront that loads and one that 401s on every route.
+   *
+   * Seeded here rather than created by hand in the admin for the reason the rest
+   * of this script exists: a value a developer has to go and click for is a value
+   * that differs between every environment, and this one ends up pasted into
+   * Vercel. The token is printed because a publishable key is not a secret —
+   * §30.1's inventory lists it as public by design, it ships in the storefront's
+   * own requests, and treating it as sensitive here would be theatre.
+   *
+   * Idempotent like every other step: re-running prints the same token rather
+   * than minting a second key. Two publishable keys against one sales channel is
+   * not an error Medusa reports, it is just a second value that also works — and
+   * that is precisely the state in which somebody sets the wrong one in
+   * production and spends an afternoon on it.
+   */
+
+  heading('8. Publishable API key (§26.2 — the storefront cannot call without one)')
+
+  const [existingKey] = await apiKeyService.listApiKeys(
+    { title: PUBLISHABLE_KEY_TITLE, type: 'publishable' },
+    { take: 1 },
+  )
+  let publishableKey: string
+
+  if (existingKey === undefined) {
+    const { result } = await createApiKeysWorkflow(container).run({
+      input: {
+        api_keys: [
+          {
+            title: PUBLISHABLE_KEY_TITLE,
+            type: 'publishable',
+            /*
+             * No admin user exists in a fresh seed, and `created_by` is a free
+             * string rather than a foreign key. Naming the script is more useful
+             * to whoever finds this key later than a user id that resolves to
+             * nobody.
+             */
+            created_by: 'seed',
+          },
+        ],
+      },
+    })
+    const key = result[0]
+    if (key === undefined) {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, 'createApiKeysWorkflow returned no key.')
+    }
+
+    /*
+     * The link is a separate workflow, and skipping it is the subtle failure:
+     * the key authenticates, every /store call gets a 200, and every product
+     * list comes back empty because the key is scoped to no channel at all.
+     */
+    await linkSalesChannelsToApiKeyWorkflow(container).run({
+      input: { id: key.id, add: [salesChannelId] },
+    })
+
+    publishableKey = key.token
+    created(`${PUBLISHABLE_KEY_TITLE} — linked to ${SALES_CHANNEL_NAME}`)
+  } else {
+    publishableKey = existingKey.token
+    reused(`${PUBLISHABLE_KEY_TITLE} — ${existingKey.redacted}`)
+  }
+
+  note('')
+  note('Set this in apps/storefront/.env.local, and in the Vercel project:')
+  note('')
+  note(`  MEDUSA_PUBLISHABLE_KEY=${publishableKey}`)
+  note('')
+
+  /* ---- 9. What is still missing, stated ---------------------------------- */
+
+  heading('9. What this environment still does not have')
 
   note("no Razorpay      — E0.13 account work; §18.2's UPI, cards and net banking")
   note('no Shiprocket    — E0.13. Fulfilment is manual, which is honest for now')

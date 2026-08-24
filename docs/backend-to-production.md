@@ -74,9 +74,19 @@ scopes a cart to a sales channel. `seed.ts` creates the region, sales channel,
 stock location, shipping profile and products, but never creates a key, so there
 is no value to put in `MEDUSA_PUBLISHABLE_KEY`.
 
-Add a step using `createApiKeysWorkflow` and `linkSalesChannelsToApiKeyWorkflow`,
-and have it print the token. Keep it idempotent like the rest of the script — a
-second run should report reuse rather than mint a second key.
+**Written, not yet run.** `seed.ts` now has a step 8 that creates a publishable
+key via `createApiKeysWorkflow`, links it to the sales channel with
+`linkSalesChannelsToApiKeyWorkflow`, and prints the token as a
+`MEDUSA_PUBLISHABLE_KEY=` line ready to paste. It is idempotent on the key title,
+like every other step.
+
+The link is the part worth not skipping: without it the key authenticates fine,
+every `/store` call returns 200, and every product list comes back empty because
+the key is scoped to no channel.
+
+It typechecks and `medusa build` passes, but **it has never executed** — there is
+no Postgres on the machine it was written on (no Docker, no local install). Treat
+it as unverified until someone runs it.
 
 **Verify:** re-running the seed prints the same token twice, and
 `GET /store/regions` with the header returns the INR region.
