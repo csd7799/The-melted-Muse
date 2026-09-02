@@ -173,39 +173,46 @@ const AMBER_OUD: FixtureProduct = {
 
   gallery: [
     {
-      src: '/products/amber-oud/lifestyle.jpg',
+      src: '/products/amber-oud-soy-candle/lifestyle.jpg',
       alt: 'The Amber & Oud candle lit on a bedside table beside a folded linen throw.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
-      src: '/products/amber-oud/packshot.jpg',
+      src: '/products/amber-oud-soy-candle/packshot.jpg',
       alt: 'The Amber & Oud candle in its amber glass jar against a plain cream background.',
       width: 1200,
       height: 1500,
       kind: 'clean_product',
     },
     {
-      src: '/products/amber-oud/detail.jpg',
+      src: '/products/amber-oud-soy-candle/detail.jpg',
       alt: 'Close view of the candle’s cotton wick and the surface of the poured soy wax.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
     },
     {
-      src: '/products/amber-oud/scale.jpg',
+      src: '/products/amber-oud-soy-candle/scale.jpg',
       alt: 'The candle held in an open hand, showing it is a little larger than a teacup.',
       width: 1200,
       height: 1500,
       kind: 'scale_reference',
     },
     {
-      src: '/products/amber-oud/packaging.jpg',
+      src: '/products/amber-oud-soy-candle/packaging.jpg',
       alt: 'The candle in its recycled kraft gift box, lid beside it, tissue folded back.',
       width: 1200,
       height: 1500,
       kind: 'packaging_gift',
+    },
+    {
+      src: '/products/amber-oud-soy-candle/brand-edit.jpg',
+      alt: 'Styled editorial image of the Amber & Oud candle.',
+      width: 1200,
+      height: 1500,
+      kind: 'brand_edit',
     },
   ],
 
@@ -226,7 +233,7 @@ const AMBER_OUD: FixtureProduct = {
       verifiedPurchase: true,
       photos: [
         {
-          src: '/products/amber-oud/review-3.jpg',
+          src: '/products/amber-oud-soy-candle/review-3.jpg',
           alt: 'A customer photograph of the candle burning on a wooden shelf.',
           width: 800,
           height: 800,
@@ -477,9 +484,6 @@ const MOTICHOOR: FixtureProduct = {
     { src: '/products/motichoor-candle/scale.jpg', alt: 'Motichoor Candle held in a hand to show scale.', width: 1200, height: 1500, kind: 'scale_reference' },
     { src: '/products/motichoor-candle/packaging.jpg', alt: 'Motichoor Candle in simple kraft wrapping for gifting.', width: 1200, height: 1500, kind: 'packaging_gift' },
     { src: '/products/motichoor-candle/brand-edit.jpg', alt: 'Styled Motichoor Candle editorial image.', width: 1200, height: 1500, kind: 'brand_edit' },
-    { src: '/products/motichoor-candle/lifestyle-2.svg', alt: 'Motichoor Candle alternate lifestyle mockup (placeholder).', width: 1200, height: 1500, kind: 'hero_lifestyle' },
-    { src: '/products/motichoor-candle/detail-2.svg', alt: 'Motichoor Candle alternate detail mockup (placeholder).', width: 1200, height: 1500, kind: 'texture_closeup' },
-    { src: '/products/motichoor-candle/brand-edit-2.svg', alt: 'Motichoor Candle alternate editorial mockup (placeholder).', width: 1200, height: 1500, kind: 'brand_edit' },
   ],
   amountMinor: 49 * RUPEE,
   availability: 'inStock',
@@ -676,7 +680,23 @@ const FIXTURES: readonly FixtureProduct[] = [
   BLIND_LADY,
 ];
 
-const CATALOGUE: ReadonlyMap<string, ProductView> = new Map(
+/**
+ * The fixture catalogue, keyed by slug.
+ *
+ * Exported for one reason: `gallery-assets.test.ts` checks that every image the
+ * fixture asks for is a file that exists, and that the content team's manifest
+ * and this file name the same set. Both had drifted — `AMBER_OUD` pointed at
+ * `/products/amber-oud/` while its slug, and therefore the manifest and the
+ * upload instruction in `docs/pr-product-photos.md`, said
+ * `amber-oud-soy-candle`. Photographs uploaded as documented would have landed
+ * in a directory nothing reads, and the only symptom would have been six broken
+ * images on one PDP.
+ *
+ * Reading the real exported value rather than regex-matching this file is the
+ * point: a check that parses source text passes the day someone reformats the
+ * literal, which is the day it stops being worth having.
+ */
+export const CATALOGUE: ReadonlyMap<string, ProductView> = new Map(
   FIXTURES.map((product) => [product.slug, withFixtureVariants(product)]),
 );
 

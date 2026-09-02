@@ -2,12 +2,20 @@ Title: Add product photo placeholders and product-photography image system
 
 Summary
 
-This PR adds the product-photography image system documentation and updates the storefront product fixture so the storefront can render the full gallery structure (six shots per product). The code references planned image paths under apps/storefront/public/products/<slug>/*.jpg — real image files are required before the staging preview shows finished photos.
+This PR adds the product-photography image system documentation and updates the storefront product fixture so the storefront can render the full gallery structure (six shots per product). Every referenced path now has a file behind it — a generated placeholder tile, not a photograph — so the fixture preview renders without broken images while the real shoot is outstanding.
 
 What changed
 
 - docs/product-photography-image-system.md — new: full image system, per-product prompts and guidance
 - apps/storefront/lib/catalogue/get-product.ts — updated fixture: added eight product entries and mapped a six-shot gallery per product (hero_lifestyle, clean_product, texture_closeup, scale_reference, packaging_gift, brand_edit)
+- scripts/generate-placeholder-photos.ts — new: fills any empty slot with an obviously-fake tile. Never overwrites an existing file, so photographs replace placeholders one at a time, in any order.
+- apps/storefront/lib/catalogue/gallery-assets.test.ts — new: asserts every fixture image resolves to a file, and that the manifest and the fixture name the same photographs.
+
+Corrections made while writing the checks
+
+- **The Amber & Oud gallery pointed at the wrong directory.** Its slug is `amber-oud-soy-candle`, and the manifest and the upload instruction below both use that. The fixture cited `/products/amber-oud/`. Six photographs delivered exactly as documented would have landed where nothing reads them, and the only symptom would have been six broken images on one PDP. The gallery-assets test is what now holds the manifest, the fixture and the disk in agreement.
+- **Amber & Oud was missing its sixth shot.** The manifest lists `brand-edit.jpg` for it; the gallery had five entries.
+- **Three hand-made SVG tiles were removed.** They were extra gallery entries on `motichoor-candle` alone, their alt text read "(placeholder)" — text a customer would have heard from a screen reader — and `next/image` rejects SVG unless `dangerouslyAllowSVG` is set, so they would not have rendered anyway.
 
 Why
 
@@ -28,6 +36,14 @@ Per product, add these files (recommended):
   - brand-edit.jpg (brand_edit) — 1200 × 1500 px
 
 Optional (for performance): also add WebP/AVIF versions with the same basename (.webp, .avif).
+
+Every one of those paths currently holds a placeholder. Overwrite the file in place — nothing else has to change, no code, no manifest row. To confirm what is still outstanding:
+
+  npm run photos:check
+
+It lists every slot that is empty or still holds a stand-in and exits non-zero if any do, so it works as a gate before promoting to production. It can tell the difference because each generated tile carries a `TMM-PLACEHOLDER` comment in its own bytes; a real photograph dropped over one has no such mark and is reported as photographed. If the manifest gains a product, fill its new slots with:
+
+  npm run photos:placeholders
 
 Local testing instructions
 
@@ -58,12 +74,12 @@ Vercel preview guidance
 
 Reviewer checklist
 
+- [x] No broken links or 404s for images — asserted by `gallery-assets.test.ts`, in `npm test`
 - [ ] Product pages for each slug load without missing-image placeholders
 - [ ] Hero images display correctly on product cards (4:5 crop) and on PDP hero area
 - [ ] Gallery thumbnails and switching works on desktop and mobile
 - [ ] Alt text is present and descriptive on each image
 - [ ] Lit images (if provided) look realistic and not CGI
-- [ ] No broken links or 404s for images
 - [ ] Performance: check Lighthouse image recommendations on a sample PDP
 
 Merge & deploy
