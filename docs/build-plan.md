@@ -14,10 +14,10 @@ phases, with an honest cost against each.
 
 ## The short version
 
-**Three phases are finished** — Foundation, Brand UI and Cart — two of them to a
-higher standard than the plan specifies. **Four are part-built**: Products, Orders,
-Admin and SEO all have real work behind them. **Two have not started**: Razorpay
-and the security audit.
+**Four phases are finished** — Foundation, Brand UI, Cart and now SEO, two of
+them to a higher standard than the plan specifies. **Three are part-built**:
+Products, Orders and Admin all have real work behind them. **Two have not
+started**: Razorpay and the security audit.
 
 **One phase — the database — is the only genuine conflict**, and it is a restart
 rather than a refactor. Every other phase on the list is indifferent to how you
@@ -38,7 +38,7 @@ new to this project is the part worth spending on.
 | 6 | Razorpay | ❌ Not started | A build, not a config line. See R1 |
 | 7 | Orders + account | 🟡 Quarter | `/account/*`, auth topology (D6) |
 | 8 | Admin | 🟡 Free version exists | Custom admin is weeks; Medusa's is today |
-| 9 | SEO | 🟡 Most of it | sitemap, robots, `Organization` markup, homepage metadata |
+| 9 | SEO | ✅ Done | Open Graph image needs a photograph; sitemap needs the slug endpoint |
 | 10 | Security audit | ❌ Not started | Do it last, as the plan says |
 
 ### Phase 1 — Foundation ✅ done, with one conflict
@@ -165,7 +165,7 @@ Your plan's custom `/admin` is weeks of work to replace something that exists.
 **Recommend: use Medusa's admin to launch**, and build custom screens only where
 the stock one genuinely cannot express something.
 
-### Phase 9 — SEO 🟡 most of it is already built
+### Phase 9 — SEO ✅ done
 
 I had this down as "not started" in the first draft of this document and that was
 wrong — it is the best-covered of the remaining phases, and the correction is
@@ -179,17 +179,31 @@ page remembering to, a description, and a referrer policy. Cart, checkout and th
 order page each carry their own metadata. §9.3's URL rules are implemented and
 tested in `lib/url/routes.ts`.
 
-**Missing:** `sitemap.xml`, `robots.txt`, `Organization` structured data, and
-metadata on the homepage — the one route that inherits the layout's defaults
-without adding its own description or Open Graph image.
+**Built in `913f95b`,** which was the gap: `robots.ts`, `sitemap.ts`,
+`Organization` structured data in the root layout, and metadata on the homepage —
+the one route that was inheriting the layout's defaults without a canonical of
+its own. Verified in the built output rather than asserted: both routes prerender
+static, the organisation block is in the server payload rather than
+script-injected, and `/` emits one canonical and an untemplated title.
 
-One constraint worth stating: the sitemap cannot list products yet.
-`getPublishedSlugs()` returns nothing outside fixture mode because no endpoint
-enumerates the published catalogue — the same gap that stops the PDP being
-prerendered at build time. The sitemap ships with the static routes and starts
-listing products the day that endpoint lands, with no further change here.
+**Two things remain, and neither is a code problem.**
 
-Still the cheapest high-value phase on the list, and independent of Phase 3.
+The sitemap lists no products yet. `getPublishedSlugs()` returns nothing outside
+fixture mode because no endpoint enumerates the published catalogue — the same
+gap that stops the PDP being prerendered at build time. It calls that function
+rather than hard-coding the nine fixture slugs, so products appear the day the
+endpoint lands with no change to the file; running it in fixture mode yields all
+nine today.
+
+There is no Open Graph image, because there is no photograph to point at. A tag
+naming a file that does not exist produces a broken preview card, which is worse
+than the domain-name card a shared link falls back to. It lands with the brand
+photography.
+
+**Still outstanding for Search Console**, and yours rather than mine: verify the
+domain, submit `https://themeltedmuse.in/sitemap.xml`, and set
+`NEXT_PUBLIC_SITE_ORIGIN` on every preview environment — left unset, a preview
+advertises production as its canonical.
 
 ### Phase 10 — Security audit ❌ not started
 
@@ -204,7 +218,7 @@ Keep the architecture. Adopt your plan's **phase ordering and scope** for what
 remains, because the ordering is good and the current roadmap's epic numbering is
 harder to talk about.
 
-1. **Phase 9 — SEO.** Cheapest, highest value, independent of every open question. `sitemap.xml`, `robots.txt`, structured data, metadata everywhere.
+1. ~~**Phase 9 — SEO.**~~ ✅ Done in `913f95b`. What is left of it needs a photograph and a backend endpoint, not development time.
 2. **Phase 4 — `/shop`.** The catalogue has no front door. Also independent.
 3. **Phase 6 — the Razorpay spike.** Decide build-vs-adopt before it is scheduled. Launch-on-COD stays the fallback.
 4. **Phase 7 — accounts**, once D6 is answered. Supabase Auth is a live candidate here.
