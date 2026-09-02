@@ -1,0 +1,24 @@
+# Line endings are part of the source, because two tests parse files as text.
+#
+# `packages/contracts/src/contract-parity.test.ts` looks for the literal
+# "\n    OrderLifecycleState:\n" in openapi.yaml, and `scripts/check-references`
+# reads citations line by line. Both are deliberately dependency-free text
+# parsers. With Git's `core.autocrlf=true` — the Windows default — every
+# checkout hands them CRLF and they fail on a file nobody edited, reporting a
+# missing schema rather than a line-ending problem.
+#
+# The blobs in this repository are already LF. This pins the working tree to
+# match them, so the same commit behaves the same on every platform.
+* text=auto eol=lf
+
+# Binary, so Git never rewrites the bytes or tries to diff them as text.
+*.jpg  binary
+*.jpeg binary
+*.png  binary
+*.webp binary
+*.avif binary
+*.ico  binary
+*.pdf  binary
+*.docx binary
+*.woff  binary
+*.woff2 binary

@@ -839,7 +839,8 @@ export default async function seed({ container }: ExecArgs): Promise<void> {
   }
 
   note('')
-  note('Set this in apps/storefront/.env.local, and in the Vercel project:')
+  note("Set this in the storefront's .env.local — the variable is documented in")
+  note('apps/storefront/.env.example — and in the Vercel project:')
   note('')
   note(`  MEDUSA_PUBLISHABLE_KEY=${publishableKey}`)
   note('')
