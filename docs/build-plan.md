@@ -4,16 +4,24 @@ Written 2026-09-03 against `09ad3cc`. This takes the ten-phase plan you shared a
 maps it onto what is already built, phase by phase, so the plan describes *this*
 project rather than a fresh one.
 
+A presentation copy is published at
+<https://claude.ai/code/artifact/2452dea1-21d4-4e50-8e0b-2f8178bb2285>. **This
+file is canonical** — if the two disagree, this one is right.
+
 It supersedes nothing. `IMPLEMENTATION_ROADMAP.md` stays the detailed record of
 why each piece is shaped the way it is; this is the same work expressed in your
 phases, with an honest cost against each.
 
 ## The short version
 
-**Four of the ten phases are already done**, and done to a higher standard than
-the plan specifies. **One phase — the database — is the only real conflict**, and
-it is a restart rather than a refactor. **Five remain**, and four of those five do
-not care which database you pick.
+**Three phases are finished** — Foundation, Brand UI and Cart — two of them to a
+higher standard than the plan specifies. **Four are part-built**: Products, Orders,
+Admin and SEO all have real work behind them. **Two have not started**: Razorpay
+and the security audit.
+
+**One phase — the database — is the only genuine conflict**, and it is a restart
+rather than a refactor. Every other phase on the list is indifferent to how you
+settle it.
 
 So the plan is not wrong. It is mostly already true, and the part of it that is
 new to this project is the part worth spending on.
@@ -30,7 +38,7 @@ new to this project is the part worth spending on.
 | 6 | Razorpay | ❌ Not started | A build, not a config line. See R1 |
 | 7 | Orders + account | 🟡 Quarter | `/account/*`, auth topology (D6) |
 | 8 | Admin | 🟡 Free version exists | Custom admin is weeks; Medusa's is today |
-| 9 | SEO | ❌ Not started | No sitemap, no robots, metadata on one route |
+| 9 | SEO | 🟡 Most of it | sitemap, robots, `Organization` markup, homepage metadata |
 | 10 | Security audit | ❌ Not started | Do it last, as the plan says |
 
 ### Phase 1 — Foundation ✅ done, with one conflict
@@ -157,14 +165,31 @@ Your plan's custom `/admin` is weeks of work to replace something that exists.
 **Recommend: use Medusa's admin to launch**, and build custom screens only where
 the stock one genuinely cannot express something.
 
-### Phase 9 — SEO ❌ not started
+### Phase 9 — SEO 🟡 most of it is already built
 
-No `sitemap.ts`, no `robots.ts`, no structured data. `generateMetadata` exists on
-the PDP only. §9.3's URL rules are implemented and tested in `lib/url/routes.ts`,
-so the foundation is right — the layer on top is missing.
+I had this down as "not started" in the first draft of this document and that was
+wrong — it is the best-covered of the remaining phases, and the correction is
+recorded rather than quietly fixed.
 
-This is the cheapest high-value phase on the list and it is entirely independent
-of Phase 3.
+**Already there.** The PDP emits `Product`, `Offer`, `AggregateRating` and
+`BreadcrumbList` structured data, a canonical URL, and Open Graph tags. The root
+layout sets `metadataBase` from the environment (so a preview describes itself
+rather than production), a title template that appends the brand without every
+page remembering to, a description, and a referrer policy. Cart, checkout and the
+order page each carry their own metadata. §9.3's URL rules are implemented and
+tested in `lib/url/routes.ts`.
+
+**Missing:** `sitemap.xml`, `robots.txt`, `Organization` structured data, and
+metadata on the homepage — the one route that inherits the layout's defaults
+without adding its own description or Open Graph image.
+
+One constraint worth stating: the sitemap cannot list products yet.
+`getPublishedSlugs()` returns nothing outside fixture mode because no endpoint
+enumerates the published catalogue — the same gap that stops the PDP being
+prerendered at build time. The sitemap ships with the static routes and starts
+listing products the day that endpoint lands, with no further change here.
+
+Still the cheapest high-value phase on the list, and independent of Phase 3.
 
 ### Phase 10 — Security audit ❌ not started
 

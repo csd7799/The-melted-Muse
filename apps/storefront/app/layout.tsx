@@ -67,6 +67,41 @@ export const viewport: Viewport = {
   themeColor: brandColour.cream,
 };
 
+/**
+ * Who the brand is, said once, in the form a search engine reads.
+ *
+ * ─────────────────────────────────────────────────────────────────────────────
+ * IT CLAIMS ONLY WHAT IS TRUE
+ *
+ * `Organization` markup invites a long list of properties — logo, telephone,
+ * postal address, founding date, social profiles, a `ContactPoint` with a
+ * customer-service phone number. Every one of those is a claim, and Google
+ * checks the ones it can. Filling them from nothing produces rich-result
+ * warnings at best and a logo that 404s at worst.
+ *
+ * So this is short on purpose. `name`, `url` and the language it trades in are
+ * facts today. `logo`, `sameAs` and a `ContactPoint` get added the day there is
+ * a logo file at a stable path and social accounts that exist — and each is then
+ * one line, not a rewrite.
+ *
+ * It sits in the root layout rather than on the homepage because a crawler can
+ * enter the site at any URL. §22 says a gifting catalogue is shared by link
+ * constantly, which means the entry page is usually a product, not the front
+ * door — and an organisation that only identifies itself on `/` is invisible to
+ * every one of those visits.
+ */
+function organizationJsonLd(origin: string): string {
+  return JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'The Melted Muse',
+    url: origin,
+    description:
+      'Hand-poured candles, custom teddy bears, personalised t-shirts and gift hampers — made to order in India.',
+    areaServed: 'IN',
+  });
+}
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -76,6 +111,17 @@ export default function RootLayout({
         style={{ fontFamily: fontStack('body') }}
         className="min-h-dvh bg-surface-page text-text-body antialiased"
       >
+        {/*
+          Rendered in the server payload, not injected by a script, so it is in
+          the HTML a crawler receives on the first request (§25.1). `next/script`
+          with a `ld+json` type would defer it past that.
+        */}
+        <script
+          type="application/ld+json"
+          // eslint-disable-next-line react/no-danger -- JSON.stringify output, no user input
+          dangerouslySetInnerHTML={{ __html: organizationJsonLd(siteOrigin()) }}
+        />
+
         {/*
           §33.1 — a keyboard user must be able to skip the header. Visually
           hidden until focused; the class list is deliberate rather than a
