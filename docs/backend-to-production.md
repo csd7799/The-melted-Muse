@@ -16,7 +16,7 @@ file is canonical** — if the two disagree, this one is right.
 |---|---|---|
 | Storefront preview | Partial | Home and `/cart` render. `/products/[slug]` is a **500** — it calls `http://localhost:9000`, which from Vercel is nothing. |
 | Backend | Builds, never run | `medusa build` completes as of `da5aabd`. Never deployed. Cannot yet take an order. |
-| Production site | Unaccounted for | Serving a 4-day-old build **not in this branch** — it has a cart page and reads `TMM_STATIC_CATALOGUE`, a variable absent from the source. |
+| Production site | Ahead of this repo, source unknown | `dpl_7wciwnoq...`, 2026-08-18, 107 build outputs, no git metadata. Serves `/shop`, `/about`, `/contact`, `/faq`, `/personalisation`, `/gifts` — **none of which exist in this branch** — from a codebase that is not in this git history. See P4. |
 | Database | Local only | Postgres 16 in `docker-compose.yml`. Nothing hosted. |
 | Payments | COD works, Razorpay does not | `pp_system_default` is registered by default (see B2). Manual/COD payment needs no code change. Razorpay is a build, not a setting — R1. |
 
@@ -107,12 +107,12 @@ the failure mode here.
 That matters more here than in a generic shop: atomic stock reservation (§21.4)
 and the gapless invoice sequence (G7) both want a distributed lock.
 
-```ts
-{ resolve: '@medusajs/medusa/workflow-engine-redis',
-  options: { redis: { url: process.env.REDIS_URL } } }
-```
-
-…alongside `cache-redis` and `event-bus-redis`.
+**Written, not yet run.** `medusa-config.ts` now registers `cache-redis`,
+`event-bus-redis`, `workflow-engine-redis` and `locking-redis` whenever
+`REDIS_URL` is set, and **refuses to boot** under `NODE_ENV=production` when it
+is not — the same refusal `loadConfig` already makes in `@tmm/workers` for
+`QUEUE_DRIVER=memory`, for the same reason. Locally, with no `REDIS_URL`, Medusa's
+in-memory defaults apply and nothing is named twice.
 
 **Verify:** restart the backend mid-checkout and confirm the cart survives.
 
@@ -122,12 +122,24 @@ The default file provider is `@medusajs/medusa/file-local`, so uploads land on
 the container's own disk. On Render that disk is ephemeral — every deploy
 silently deletes customer artwork.
 
-R2 is S3-compatible, so `@medusajs/medusa/file-s3` pointed at the R2 endpoint is
-the whole change. Not on the critical path for a plain candle order, so it can
-land with the studio rather than before first deploy.
+**Written, not yet run.** `medusa-config.ts` now registers `file-s3` against the
+R2 endpoint whenever the four `R2_*` variables are present, and Medusa's own
+default applies when they are not.
+
+It also **refuses to boot** under `NODE_ENV=production` without them. That is a
+change from this document's first draft, which said B5 "can land with the studio
+rather than before first deploy" — on reflection that was wrong. Uploads that
+vanish on the next deploy produce no error and no trace, so the failure is
+invisible until someone goes looking for a file that is already gone. Refusing to
+start is the lesser harm, and it means **R2 must exist before the first
+production deploy**, not after.
 
 §30.3 requires the bucket be region-pinned, because these uploads frequently show
 children. Pin it at creation; it is not changeable later.
+
+Five `R2_*` variables are now documented in `apps/backend/.env.example`, blank,
+which is the correct local value. `R2_PUBLIC_URL` is the public read URL, not the
+S3 API endpoint — confusing the two gives working uploads and 403 downloads.
 
 ## Sequence
 
@@ -177,17 +189,60 @@ so merge before applying or change the branch deliberately.
 
 ### P4 — Reconcile production, then promote · half a day
 
-Production is serving code that is not in this branch. Promoting over it without
-knowing what it is trades a working site for an unknown regression.
+**Investigated 2026-08-25. The answer is worse than "unknown", and it changes
+the order of this phase.**
 
-- Establish what the 4-day-old production build was made from
-- Delete `TMM_STATIC_CATALOGUE` — nothing in the source reads it
-- Promote with `vercel deploy --prod` only once the preview PDP and a full
-  checkout both pass
+Production is `dpl_7wciwnoq4S7qEPhbnqBrFDLbDng2`, created 2026-08-18, aliased to
+`the-melted-muse-three.vercel.app`. `vercel inspect` reports **107 build outputs**
+and shows **no git source metadata**, which is what a CLI `vercel deploy` looks
+like rather than a Git-integration build.
+
+It is not this branch, and it is not behind this branch — on storefront coverage
+it is well ahead of it:
+
+| Route | Production | This branch |
+|---|---|---|
+| `/` | 200 | yes |
+| `/products/[slug]` | 200 | yes |
+| `/shop` | 200 | **no** |
+| `/about` | 200 | **no** |
+| `/contact` | 200 | **no** |
+| `/faq` | 200 | **no** |
+| `/personalisation` | 200 | **no** |
+| `/gifts` | 200 | **no** |
+| `/cart` | 200 | added this sprint |
+| `/checkout` | 200 | added this sprint |
+| `/candles`, `/corporate`, `/craft`, `/journal`, `/collections/*` | 404 | no |
+
+Its cart is not the one in this repo. Same title, different copy throughout —
+production says "Nothing in here yet" and "Browse personalised candles" where
+this branch says "Your cart is empty" and "Browse candles", and none of this
+branch's distinctive strings ("Calculated at checkout", "Inclusive of all
+taxes") appear in it at all.
+
+It runs without a backend, on `TMM_STATIC_CATALOGUE` — an environment variable
+set on the Vercel project that **no file in this repository reads**.
+
+**So the open question is not "what is deployed" but "where is its source".**
+Six or more finished pages are serving customers from a build whose code is not
+in this git history. Until that is located, promoting anything over it destroys
+work, and this repository cannot be described as the source of truth for the
+site.
+
+Revised order for this phase:
+
+1. **Find the source of `dpl_7wciwnoq...`** — another working directory, another
+   branch, another repo, or a v0/Lovable-style export. Check the Vercel
+   dashboard's deployment detail for a creator and source, which the CLI does not
+   print.
+2. Decide what survives: those pages, or this branch's.
+3. Only then delete `TMM_STATIC_CATALOGUE`, which is misleading either way — it
+   configures nothing in this codebase.
+4. Promote with `vercel deploy --prod` once the preview PDP and a full checkout
+   both pass.
 
 **Exit test:** a real order placed on the production URL appears in the Medusa
-admin.
-
+admin — and every page that is live today is still live afterwards.
 ## R1 — Medusa v2 has no official Razorpay provider
 
 The roadmap treats Razorpay as configuration. For Medusa v2 it is closer to a
