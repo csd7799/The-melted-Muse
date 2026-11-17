@@ -15,6 +15,10 @@
 
 @import "tailwindcss";
 
+@source "../../../packages/ui/src";
+@source not "../../../packages/ui/src/**/*.stories.tsx";
+@source not "../../../packages/ui/src/**/*.test.ts";
+
 @theme {
   --color-brand-espresso: var(--tmm-colour-brand-espresso);
   --color-brand-amber: var(--tmm-colour-brand-amber);

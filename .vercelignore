@@ -1,15 +1,12 @@
-# What never needs to reach the build machine.
+# Kept out of the deployment upload.
 #
-# Vercel falls back to .gitignore when this file is absent, but the fallback is
-# not something to rely on for a 737MB directory — "Product Image/" is the PSD
-# and AI working set, and uploading it would dominate every deploy. It is listed
-# first and explicitly for that reason.
+# `Product Image/` is 737MB of PSD, AI and PDF working files — the originals the
+# product photographs were cropped from. They are build inputs for a script that
+# is run by hand, never by Vercel, and uploading them turns a 10MB deploy into a
+# 590MB one that the upload API answers with a 500.
 Product Image/
-
 node_modules
 .next
 dist
 coverage
-playwright-report
-test-results
-.git
+*.tsbuildinfo

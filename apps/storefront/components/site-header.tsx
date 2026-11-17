@@ -110,38 +110,70 @@ export function SiteHeader() {
           </ul>
         </nav>
 
-        {/*
-          Mobile: a drawer. §19 — "filters, sort, and cart open as bottom
-          sheets, not as full-page navigations", and the same reasoning applies
-          to the menu: a full-page nav loses the customer's place.
-        */}
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          aria-expanded={drawerOpen}
-          className={
-            'inline-flex min-h-[var(--tmm-target-recommended)] min-w-[var(--tmm-target-recommended)] items-center justify-center gap-2 rounded-md px-3 ' +
-            'font-body text-body-md text-text-body lg:hidden ' +
-            'outline-none focus-visible:ring-2 focus-visible:ring-brand-amber-deep ' +
-            'focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page'
-          }
-        >
-          <svg
-            width={20}
-            height={20}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.5}
-            strokeLinecap="round"
-            aria-hidden="true"
+        {/* Actions: Shopping Bag & Mobile Menu */}
+        <div className="flex items-center gap-1 sm:gap-2">
+          <a
+            href="/cart"
+            aria-label="Shopping bag"
+            className={
+              'inline-flex min-h-[var(--tmm-target-recommended)] min-w-[var(--tmm-target-recommended)] items-center justify-center gap-2 rounded-md px-3 ' +
+              'font-body text-body-md text-text-body ' +
+              'hover:text-text-heading ' +
+              'outline-none focus-visible:ring-2 focus-visible:ring-brand-amber-deep ' +
+              'focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page'
+            }
           >
-            <path d="M4 7h16M4 12h16M4 17h16" />
-          </svg>
-          {/* A label, not a bare icon — §5.5 applies to controls as much as to
-              status colours, and "hamburger" is learned, not universal. */}
-          Menu
-        </button>
+            <svg
+              width={20}
+              height={20}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+              <path d="M3 6h18" />
+              <path d="M16 10a4 4 0 0 1-8 0" />
+            </svg>
+            <span className="hidden sm:inline">Bag</span>
+          </a>
+
+          {/*
+            Mobile: a drawer. §19 — "filters, sort, and cart open as bottom
+            sheets, not as full-page navigations", and the same reasoning applies
+            to the menu: a full-page nav loses the customer's place.
+          */}
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-expanded={drawerOpen}
+            className={
+              'inline-flex min-h-[var(--tmm-target-recommended)] min-w-[var(--tmm-target-recommended)] items-center justify-center gap-2 rounded-md px-3 ' +
+              'font-body text-body-md text-text-body lg:hidden ' +
+              'outline-none focus-visible:ring-2 focus-visible:ring-brand-amber-deep ' +
+              'focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page'
+            }
+          >
+            <svg
+              width={20}
+              height={20}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.5}
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+            {/* A label, not a bare icon — §5.5 applies to controls as much as to
+                status colours, and "hamburger" is learned, not universal. */}
+            Menu
+          </button>
+        </div>
       </div>
 
       <Modal
@@ -153,6 +185,17 @@ export function SiteHeader() {
         closeLabel="Close menu"
       >
         <nav aria-label="Primary">
+          <div className="border-b border-border-subtle py-3">
+            <a
+              href="/cart"
+              className="flex items-center justify-between rounded-md px-1 py-2 font-display text-heading-sm text-text-heading outline-none focus-visible:ring-2 focus-visible:ring-brand-amber-deep"
+            >
+              <span>Shopping Bag</span>
+              <span className="font-body text-body-sm font-medium text-brand-amber-deep">
+                View cart →
+              </span>
+            </a>
+          </div>
           {PRIMARY_NAV.map((item) => (
             <div key={item.label} className="border-b border-border-subtle py-3 last:border-b-0">
               <a

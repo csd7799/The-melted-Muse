@@ -117,8 +117,8 @@ export default async function HomePage() {
       catalogue === undefined ? null : (
         <ProductRailSection
           id="bestsellers"
-          heading="Our candles"
-          standfirst="Hand-poured in small batches. Every piece is made to order."
+          heading="Customer Favourites & Bestsellers"
+          standfirst="Hand-poured in small batches in Pune. Clean burning and made to order."
           action={{ label: 'See all candles', href: '/shop' }}
           products={catalogue.products.slice(0, 8)}
           currency={catalogue.currency}

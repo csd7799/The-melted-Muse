@@ -59,11 +59,20 @@ export function Hero() {
 
           <p className="max-w-[48ch] font-body text-body-lg text-text-body">{HERO.subhead}</p>
 
-          <a href={HERO.primaryAction.href} className="rounded-md outline-none">
-            <Button variant="primary" size="lg">
-              {HERO.primaryAction.label}
-            </Button>
-          </a>
+          <div className="flex flex-wrap items-center gap-3">
+            <a href={HERO.primaryAction.href} className="rounded-md outline-none">
+              <Button variant="primary" size="lg">
+                {HERO.primaryAction.label}
+              </Button>
+            </a>
+            {HERO.secondaryAction !== undefined && (
+              <a href={HERO.secondaryAction.href} className="rounded-md outline-none">
+                <Button variant="secondary" size="lg">
+                  {HERO.secondaryAction.label}
+                </Button>
+              </a>
+            )}
+          </div>
         </div>
 
         <div className="order-first lg:order-none">
@@ -82,6 +91,48 @@ export function Hero() {
               sizes="(min-width: 1024px) 50vw, 100vw"
               className="object-cover"
             />
+          </div>
+        </div>
+      </div>
+
+      {/* Customer Trust & Quality Assurance Bar */}
+      <div className="border-t border-border-subtle bg-surface-card py-6">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-6 px-4 sm:grid-cols-4">
+          <div className="flex items-start gap-3">
+            <span className="text-2xl" aria-hidden="true">
+              🌿
+            </span>
+            <div>
+              <p className="font-display text-body-md font-semibold text-text-heading">100% Soy Wax</p>
+              <p className="font-body text-body-xs text-text-muted">Clean, soot-free burn that lasts</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3">
+            <span className="text-2xl" aria-hidden="true">
+              ✨
+            </span>
+            <div>
+              <p className="font-display text-body-md font-semibold text-text-heading">Phthalate-Free</p>
+              <p className="font-body text-body-xs text-text-muted">Non-toxic, safe for pets & home</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3">
+            <span className="text-2xl" aria-hidden="true">
+              💬
+            </span>
+            <div>
+              <p className="font-display text-body-md font-semibold text-text-heading">WhatsApp Proof</p>
+              <p className="font-body text-body-xs text-text-muted">Review preview before pouring</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3">
+            <span className="text-2xl" aria-hidden="true">
+              📦
+            </span>
+            <div>
+              <p className="font-display text-body-md font-semibold text-text-heading">Break-Free Transit</p>
+              <p className="font-body text-body-xs text-text-muted">Safe shockproof delivery pan-India</p>
+            </div>
           </div>
         </div>
       </div>

@@ -37,32 +37,27 @@ import { collectionPath, occasionPath, recipientPath, shopPath } from '../../lib
  */
 
 export interface HeroContent {
-  /** §6.2 — one promise. The LCP text; kept to one line on mobile (§10.2). */
+  /** §6.2 — one promise. The LCP text. */
   readonly headline: string;
   readonly subhead: string;
   readonly primaryAction: { readonly label: string; readonly href: string };
+  readonly secondaryAction?: { readonly label: string; readonly href: string };
   /** §10.2: "hero image, one line of copy, one button. Nothing else." */
   readonly image: { readonly src: string; readonly alt: string };
 }
 
 /**
  * §6.2's hero, and §11.2a's hero *collection* — the same word, two things.
- *
- * §11.2a: "the personalised hand-poured candle ... This is the product the
- * homepage hero shows, the packaging is designed around, the photography budget
- * is spent on, and every paid ad leads with." So the hero image is the hero
- * product, and the primary action goes to the personalised-candles collection
- * rather than to `/shop` — sending the highest-intent click on the site to an
- * undifferentiated grid is the failure §11 opens with.
  */
 export const HERO: HeroContent = Object.freeze({
-  headline: 'A candle with their name on it, poured the week you order it.',
+  headline: 'Hand-poured luxury candles, made to order in Pune.',
   subhead:
-    'Hand-poured soy candles from a small workshop in Pune. Choose a scent, add a name, approve the proof — we make it after you have seen it.',
-  primaryAction: { label: 'Personalise a candle', href: collectionPath('personalised-candles') },
+    '100% natural soy wax, phthalate-free aromas, and custom personalized designs poured the week you order. Crafted with care and delivered safely across India.',
+  primaryAction: { label: 'Explore candles', href: shopPath() },
+  secondaryAction: { label: 'Personalise a gift', href: '/products/customised-heart-candle' },
   image: {
-    src: '/home/hero.jpg',
-    alt: 'A lit amber glass candle on a linen-covered table, the name “Ananya” printed on its label.',
+    src: '/products/customised-heart-candle.jpg',
+    alt: 'A heart-shaped wooden bowl filled with pale pink wax, set with sculpted red and pink wax roses, pearls and glitter, and lettered beads spelling “MY LOVE”.',
   },
 });
 
@@ -70,12 +65,10 @@ export const HERO: HeroContent = Object.freeze({
  * §10.1's announcement bar: "one message at a time — a rotating carousel here is
  * read by nobody."
  *
- * One string, not an array. The type is what enforces the rule: a list here
- * would be a carousel within a month, because a second message is always
- * defensible on its own.
+ * One string, not an array.
  */
 export const ANNOUNCEMENT: { readonly message: string; readonly href?: string } = Object.freeze({
-  message: 'Free delivery on orders over ₹999, anywhere in India.',
+  message: 'Free delivery on orders over ₹999 · Use code FIRSTGLOW for 10% off your first candle',
   href: shopPath(),
 });
 
@@ -88,12 +81,12 @@ export interface CraftStoryContent {
 }
 
 export const CRAFT_STORY: CraftStoryContent = Object.freeze({
-  heading: 'Made by hand, in batches of twenty-four',
-  body: 'Every candle is poured by hand in a workshop in Pune, from natural soy wax and phthalate-free oils, in batches small enough that one person checks each one. It takes longer and costs more than paraffin poured in the thousands, and it is the reason the scent reaches the other side of a room.',
-  link: { label: 'Read the founder’s story', href: '/about' },
+  heading: 'Made by hand in Pune, poured in batches of twenty-four',
+  body: 'Every candle is poured by hand from 100% natural soy wax and phthalate-free fragrance oils in small batches so each piece is inspected before shipping. Unlike mass-manufactured paraffin candles, our slow-pour technique ensures an even, soot-free burn and aromas that gently fill your entire room.',
+  link: { label: 'Read our workshop & craft story', href: '/about' },
   image: {
-    src: '/home/workshop.jpg',
-    alt: 'A workbench of amber glass jars being filled with soy wax, a thermometer resting in the pouring jug.',
+    src: '/products/lotus-pond-jar-candle.jpg',
+    alt: 'Two hands holding a finished glass jar candle, its surface sculpted by hand into a pink lotus flower on green wax leaves.',
   },
 });
 
@@ -117,8 +110,8 @@ export const PERSONALISED: PersonalisedContent = Object.freeze({
   body: 'Type a name, see it on the actual jar, and approve a proof before anything is made. Up to three rounds of changes, and nothing enters production until you say so.',
   action: { label: 'See how personalisation works', href: '/personalisation' },
   image: {
-    src: '/home/personalised.jpg',
-    alt: 'Three finished candles in a row, each label carrying a different name in a serif typeface.',
+    src: '/products/heart-jar-candle.jpg',
+    alt: 'Two glass jar candles filled with small wax hearts, one poured in pink and one in blue, the pink one lit.',
   },
 });
 

@@ -61,13 +61,44 @@ const BANNER = `/*
  */`;
 
 /**
+ * The class sources Tailwind cannot find on its own.
+ *
+ * ─────────────────────────────────────────────────────────────────────────────
+ * WHY THIS IS NOT OPTIONAL, AND HOW IT FAILS WHEN IT IS MISSING
+ *
+ * Tailwind v4 replaces `content` globs with automatic source detection, which
+ * scans the directory the build runs in and skips `node_modules`. For this app
+ * that is `apps/storefront` — so every class written in `packages/ui/src` is
+ * invisible to it, and `@tmm/ui` is reached through a workspace symlink under
+ * `node_modules`, which the scanner skips a second time.
+ *
+ * The failure is silent and it does not look like a CSS problem. `ProductCard`'s
+ * image slot is `aspect-product-card bg-border-subtle` with a `next/image`
+ * `fill` child, which is absolutely positioned — so with no `aspect-ratio` rule
+ * the slot is zero pixels tall, the photograph is laid out inside nothing, and
+ * the page renders correct markup, correct `srcSet`s and 200s from
+ * `/_next/image` with no visible image anywhere. `ImageSlot` collapses the same
+ * way, which took the hero and the craft-story photograph with it.
+ *
+ * The stories and tests are excluded deliberately. They are the one place a
+ * class is written for a fixture rather than for the site, and shipping their
+ * utilities would put CSS in the §29.2 budget that no page can ever use.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+const SOURCES = [
+  '@source "../../../packages/ui/src";',
+  '@source not "../../../packages/ui/src/**/*.stories.tsx";',
+  '@source not "../../../packages/ui/src/**/*.test.ts";',
+].join('\n');
+
+/**
  * Build the complete stylesheet text.
  *
  * Order is load-bearing: `@import "tailwindcss"` must come first, because CSS
  * requires every `@import` to precede any other rule.
  */
 export function createAppStylesheet(): string {
-  return [BANNER, '', '@import "tailwindcss";', '', createThemeBlock(), ''].join('\n');
+  return [BANNER, '', '@import "tailwindcss";', '', SOURCES, '', createThemeBlock(), ''].join('\n');
 }
 
 /** Whether the committed stylesheet matches what the tokens currently produce. */

@@ -43,6 +43,7 @@ Product Image/
 .idea/
 .DS_Store
 Thumbs.db
+Telegram Desktop/
 
 # generated artefacts (regenerated from source of truth, never edited by hand)
 packages/contracts/generated/

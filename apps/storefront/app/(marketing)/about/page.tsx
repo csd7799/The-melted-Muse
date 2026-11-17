@@ -95,8 +95,8 @@ export default function AboutPage() {
         <div className="mt-5">
           <ImageSlot ratio="editorialHero" radius="md">
             <Image
-              src="/about/workshop.jpg"
-              alt="Two people pouring soy wax into amber glass jars on a wooden workbench, a thermometer in the pouring jug."
+              src="/products/flower-embedded-candle-pair.jpg"
+              alt="Four daisy candles from one batch, each a white wax flower set into a ribbed pot in yellow, pink and coral, three of them lit."
               fill
               loading="lazy"
               sizes="(min-width: 768px) 70ch, 100vw"
