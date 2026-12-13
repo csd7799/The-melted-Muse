@@ -64,9 +64,15 @@ export default async function OrderConfirmationPage({ params }: PageProps) {
           description="Confirmation links only work in the browser that placed the order. Your confirmation email has a link that works anywhere — or message us and we will find it."
           headingLevel={2}
           action={
-            <a href={CONTACT_CHANNELS.whatsapp.href}>
-              <Button variant="primary">{CONTACT_CHANNELS.whatsapp.action}</Button>
-            </a>
+            CONTACT_CHANNELS.whatsapp.href !== undefined ? (
+              <a href={CONTACT_CHANNELS.whatsapp.href}>
+                <Button variant="primary">{CONTACT_CHANNELS.whatsapp.action}</Button>
+              </a>
+            ) : (
+              <a href={CONTACT_CHANNELS.email.href}>
+                <Button variant="primary">{CONTACT_CHANNELS.email.action}</Button>
+              </a>
+            )
           }
           secondaryAction={
             <a href={shopPath()}>
@@ -234,10 +240,12 @@ export default async function OrderConfirmationPage({ params }: PageProps) {
       <p className="mt-8 font-body text-body-sm text-text-muted">
         Something wrong?{' '}
         <a
-          href={CONTACT_CHANNELS.whatsapp.href}
+          href={CONTACT_CHANNELS.whatsapp.href ?? CONTACT_CHANNELS.email.href}
           className="rounded-md underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-brand-amber-deep"
         >
-          Message us on WhatsApp
+          {CONTACT_CHANNELS.whatsapp.href !== undefined
+            ? 'Message us on WhatsApp'
+            : `Email ${CONTACT_CHANNELS.email.address}`}
         </a>{' '}
         — quote {order.displayNumber} and we will pick it up straight away.
       </p>

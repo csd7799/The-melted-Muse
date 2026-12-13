@@ -59,21 +59,32 @@ export function Newsletter() {
         <p className="max-w-[55ch] font-body text-body-md text-text-body">{NEWSLETTER.incentive}</p>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <a href={CONTACT_CHANNELS.whatsapp.href} className="rounded-md outline-none">
-            <Button variant="primary">{CONTACT_CHANNELS.whatsapp.action}</Button>
-          </a>
-          <a
-            href={`mailto:${CONTACT_CHANNELS.email.address}?subject=${encodeURIComponent('Add me to the festive list')}`}
-            className={
-              'inline-flex min-h-[var(--tmm-target-recommended)] items-center rounded-md px-3 ' +
-              'font-body text-body-md text-text-body underline underline-offset-4 ' +
-              'hover:text-text-heading ' +
-              'outline-none focus-visible:ring-2 focus-visible:ring-brand-amber-deep ' +
-              'focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card'
-            }
-          >
-            Or email {CONTACT_CHANNELS.email.address}
-          </a>
+          {CONTACT_CHANNELS.whatsapp.href !== undefined ? (
+            <>
+              <a href={CONTACT_CHANNELS.whatsapp.href} className="rounded-md outline-none">
+                <Button variant="primary">{CONTACT_CHANNELS.whatsapp.action}</Button>
+              </a>
+              <a
+                href={`mailto:${CONTACT_CHANNELS.email.address}?subject=${encodeURIComponent('Add me to the festive list')}`}
+                className={
+                  'inline-flex min-h-[var(--tmm-target-recommended)] items-center rounded-md px-3 ' +
+                  'font-body text-body-md text-text-body underline underline-offset-4 ' +
+                  'hover:text-text-heading ' +
+                  'outline-none focus-visible:ring-2 focus-visible:ring-brand-amber-deep ' +
+                  'focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card'
+                }
+              >
+                Or email {CONTACT_CHANNELS.email.address}
+              </a>
+            </>
+          ) : (
+            <a
+              href={`mailto:${CONTACT_CHANNELS.email.address}?subject=${encodeURIComponent('Add me to the festive list')}`}
+              className="rounded-md outline-none"
+            >
+              <Button variant="primary">Email {CONTACT_CHANNELS.email.address}</Button>
+            </a>
+          )}
         </div>
 
         <p className="mt-4 max-w-[55ch] font-body text-body-sm text-text-muted">

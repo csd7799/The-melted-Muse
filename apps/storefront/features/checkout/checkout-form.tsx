@@ -295,10 +295,12 @@ export function CheckoutForm({ cart }: CheckoutFormProps) {
           </a>
           , or{' '}
           <a
-            href={CONTACT_CHANNELS.whatsapp.href}
+            href={CONTACT_CHANNELS.whatsapp.href ?? CONTACT_CHANNELS.email.href}
             className="rounded-md underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-brand-amber-deep"
           >
-            message us on WhatsApp
+            {CONTACT_CHANNELS.whatsapp.href !== undefined
+              ? 'message us on WhatsApp'
+              : `email ${CONTACT_CHANNELS.email.address}`}
           </a>{' '}
           if anything here is unclear.
         </p>

@@ -48,9 +48,15 @@ export function SignedOut({ wanted }: SignedOutProps) {
       description={`${wanted} will live here once sign-in is switched on. Until then, everything you need arrives by email and WhatsApp — including your proof link, which never needs a login.`}
       headingLevel={2}
       action={
-        <a href={CONTACT_CHANNELS.whatsapp.href}>
-          <Button variant="primary">{CONTACT_CHANNELS.whatsapp.action}</Button>
-        </a>
+        CONTACT_CHANNELS.whatsapp.href !== undefined ? (
+          <a href={CONTACT_CHANNELS.whatsapp.href}>
+            <Button variant="primary">{CONTACT_CHANNELS.whatsapp.action}</Button>
+          </a>
+        ) : (
+          <a href={CONTACT_CHANNELS.email.href}>
+            <Button variant="primary">{CONTACT_CHANNELS.email.action}</Button>
+          </a>
+        )
       }
       secondaryAction={
         <a href={shopPath()}>

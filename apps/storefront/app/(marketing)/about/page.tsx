@@ -138,8 +138,10 @@ export default function AboutPage() {
       <section className="mt-12 border-t border-border-subtle pt-8">
         <h2 className="font-display text-heading-md text-text-heading">Come and find us</h2>
         <p className="mt-3 font-body text-body-md text-text-body">
-          {CONTACT_CHANNELS.postal.lines.join(', ')}. {CONTACT_CHANNELS.postal.note} The fastest way
-          to reach a person is WhatsApp — {CONTACT_CHANNELS.whatsapp.availability.toLowerCase()}
+          {CONTACT_CHANNELS.postal.lines.join(', ')}. {CONTACT_CHANNELS.postal.note}{' '}
+          {CONTACT_CHANNELS.whatsapp.href !== undefined
+            ? `The fastest way to reach a person is WhatsApp — ${CONTACT_CHANNELS.whatsapp.availability.toLowerCase()}`
+            : `Write to us at ${CONTACT_CHANNELS.email.address} — ${CONTACT_CHANNELS.email.availability.toLowerCase()}`}
         </p>
 
         <div className="mt-5 flex flex-wrap gap-3">

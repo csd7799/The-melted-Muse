@@ -30,22 +30,40 @@
  * @see §18.2 Trust marks — support contact visible at payment
  */
 
-/** PROVISIONAL — the owner's number, international format, digits only. */
-const WHATSAPP_NUMBER = '919000000000';
+/**
+ * Real WhatsApp number from `NEXT_PUBLIC_WHATSAPP_NUMBER` (digits only,
+ * international format without `+`). Unset or still equal to the old
+ * placeholder (`919000000000`), WhatsApp links are omitted rather than
+ * rendering a dead link.
+ */
+function whatsappNumber(): string | undefined {
+  const raw = process.env['NEXT_PUBLIC_WHATSAPP_NUMBER'];
+  if (raw === undefined) return undefined;
+  const digits = raw.replace(/\D/gu, '');
+  if (digits.length === 0 || digits === '919000000000') return undefined;
+  return digits;
+}
 
 const WHATSAPP_GREETING = 'Hello — I have a question about an order from The Melted Muse.';
+const RESOLVED_WHATSAPP_NUMBER = whatsappNumber();
+const EMAIL_ADDRESS = 'chetanyasingh20@gmail.com';
 
 export const CONTACT_CHANNELS = Object.freeze({
   whatsapp: {
     label: 'WhatsApp',
     action: 'Message us on WhatsApp',
-    href: `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_GREETING)}`,
+    href:
+      RESOLVED_WHATSAPP_NUMBER === undefined
+        ? undefined
+        : `https://wa.me/${RESOLVED_WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_GREETING)}`,
     /** What to tell the customer to expect. §6.1 — no promise we cannot keep. */
     availability: 'Replies within a few hours, 10am to 7pm IST, Monday to Saturday.',
   },
   email: {
     label: 'Email',
-    address: 'hello@themeltedmuse.in',
+    action: 'Email us',
+    address: EMAIL_ADDRESS,
+    href: `mailto:${EMAIL_ADDRESS}`,
     availability: 'We answer within one working day.',
   },
   /**

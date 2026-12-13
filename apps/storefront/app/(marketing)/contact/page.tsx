@@ -76,19 +76,30 @@ export default function ContactPage() {
         </h2>
 
         <div className="flex flex-col gap-4">
-          <div className="rounded-md border border-border-strong bg-surface-card p-5">
-            <h3 className="font-display text-heading-sm text-text-heading">
-              {CONTACT_CHANNELS.whatsapp.label} — fastest
-            </h3>
-            <p className="mt-2 font-body text-body-sm text-text-muted">
-              {CONTACT_CHANNELS.whatsapp.availability}
-            </p>
-            <a href={CONTACT_CHANNELS.whatsapp.href} className="mt-4 inline-block rounded-md outline-none">
-              <Button variant="primary">{CONTACT_CHANNELS.whatsapp.action}</Button>
-            </a>
-          </div>
+          {CONTACT_CHANNELS.whatsapp.href !== undefined ? (
+            <div className="rounded-md border border-border-strong bg-surface-card p-5">
+              <h3 className="font-display text-heading-sm text-text-heading">
+                {CONTACT_CHANNELS.whatsapp.label} — fastest
+              </h3>
+              <p className="mt-2 font-body text-body-sm text-text-muted">
+                {CONTACT_CHANNELS.whatsapp.availability}
+              </p>
+              <a
+                href={CONTACT_CHANNELS.whatsapp.href}
+                className="mt-4 inline-block rounded-md outline-none"
+              >
+                <Button variant="primary">{CONTACT_CHANNELS.whatsapp.action}</Button>
+              </a>
+            </div>
+          ) : null}
 
-          <div className="rounded-md border border-border-subtle bg-surface-card p-5">
+          <div
+            className={
+              CONTACT_CHANNELS.whatsapp.href === undefined
+                ? 'rounded-md border border-border-strong bg-surface-card p-5'
+                : 'rounded-md border border-border-subtle bg-surface-card p-5'
+            }
+          >
             <h3 className="font-display text-heading-sm text-text-heading">
               {CONTACT_CHANNELS.email.label}
             </h3>
@@ -97,7 +108,7 @@ export default function ContactPage() {
               photograph of a damaged parcel, or artwork for a bulk order.
             </p>
             <p className="mt-3 font-body text-body-md">
-              <a href={`mailto:${CONTACT_CHANNELS.email.address}`} className={LINK}>
+              <a href={CONTACT_CHANNELS.email.href} className={LINK}>
                 {CONTACT_CHANNELS.email.address}
               </a>
             </p>

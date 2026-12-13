@@ -57,10 +57,21 @@ export default function FaqPage() {
       <h1 className="font-display text-display-md text-text-heading">Questions people ask</h1>
       <p className="mt-3 font-body text-body-lg text-text-body">
         Mostly about dates and about what happens if the name comes out wrong. If yours is not here,{' '}
-        <a href={CONTACT_CHANNELS.whatsapp.href} className={ANSWER_LINK}>
-          message us on WhatsApp
-        </a>{' '}
-        — {CONTACT_CHANNELS.whatsapp.availability.toLowerCase()}
+        {CONTACT_CHANNELS.whatsapp.href !== undefined ? (
+          <>
+            <a href={CONTACT_CHANNELS.whatsapp.href} className={ANSWER_LINK}>
+              message us on WhatsApp
+            </a>{' '}
+            — {CONTACT_CHANNELS.whatsapp.availability.toLowerCase()}
+          </>
+        ) : (
+          <>
+            <a href={CONTACT_CHANNELS.email.href} className={ANSWER_LINK}>
+              email {CONTACT_CHANNELS.email.address}
+            </a>{' '}
+            — {CONTACT_CHANNELS.email.availability.toLowerCase()}
+          </>
+        )}
       </p>
 
       {FAQ_GROUPS.map((group) => (
@@ -97,11 +108,17 @@ export default function FaqPage() {
       <section className="mt-12 border-t border-border-subtle pt-8">
         <h2 className="font-display text-heading-md text-text-heading">Still stuck?</h2>
         <p className="mt-3 font-body text-body-md text-text-body">
-          <a href={CONTACT_CHANNELS.whatsapp.href} className={ANSWER_LINK}>
-            WhatsApp
-          </a>{' '}
-          is fastest — {CONTACT_CHANNELS.whatsapp.availability.toLowerCase()} Or write to{' '}
-          <a href={`mailto:${CONTACT_CHANNELS.email.address}`} className={ANSWER_LINK}>
+          {CONTACT_CHANNELS.whatsapp.href !== undefined ? (
+            <>
+              <a href={CONTACT_CHANNELS.whatsapp.href} className={ANSWER_LINK}>
+                WhatsApp
+              </a>{' '}
+              is fastest — {CONTACT_CHANNELS.whatsapp.availability.toLowerCase()} Or write to{' '}
+            </>
+          ) : (
+            <>Write to </>
+          )}
+          <a href={CONTACT_CHANNELS.email.href} className={ANSWER_LINK}>
             {CONTACT_CHANNELS.email.address}
           </a>
           ; {CONTACT_CHANNELS.email.availability.toLowerCase()}

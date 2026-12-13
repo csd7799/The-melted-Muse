@@ -94,15 +94,20 @@ export function PolicyPage({ policy }: PolicyPageProps) {
       <footer className="mt-12 border-t border-border-subtle pt-6">
         <p className="font-body text-body-md text-text-body">
           If any of this does not answer your question,{' '}
+          {CONTACT_CHANNELS.whatsapp.href !== undefined ? (
+            <>
+              <a
+                href={CONTACT_CHANNELS.whatsapp.href}
+                className="rounded-md underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-brand-amber-deep"
+              >
+                message us on WhatsApp
+              </a>{' '}
+              or{' '}
+            </>
+          ) : null}
+          write to{' '}
           <a
-            href={CONTACT_CHANNELS.whatsapp.href}
-            className="rounded-md underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-brand-amber-deep"
-          >
-            message us on WhatsApp
-          </a>{' '}
-          or write to{' '}
-          <a
-            href={`mailto:${CONTACT_CHANNELS.email.address}`}
+            href={CONTACT_CHANNELS.email.href}
             className="rounded-md underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-brand-amber-deep"
           >
             {CONTACT_CHANNELS.email.address}
