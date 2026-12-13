@@ -2,6 +2,10 @@ import { cookies } from 'next/headers';
 
 import type { Currency } from '@tmm/ui/money';
 
+import { staticCatalogueEnabled } from '@/lib/catalogue/static-catalogue.ts';
+
+import { readStaticOrder } from './static-cart.ts';
+
 /**
  * The order confirmation's data source (§9.2, §18.2).
  *
@@ -78,6 +82,10 @@ function backend(): { readonly url: string; readonly key: string | undefined } {
 }
 
 export async function getOrder(id: string): Promise<OrderView | undefined> {
+  if (staticCatalogueEnabled()) {
+    return readStaticOrder(id);
+  }
+
   const store = await cookies();
   const session = store.get(ORDER_SESSION_COOKIE)?.value;
 

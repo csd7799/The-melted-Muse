@@ -662,9 +662,10 @@ export function toProductView(entry: CatalogueEntry): ProductView {
   return {
     slug: entry.slug,
     name: entry.name,
+    headlineVariantId: skuFor(entry.slug),
     currency: 'INR',
     sku: skuFor(entry.slug),
-    brand: 'The Melted Muse',
+    brand: 'The Muse Studio',
     breadcrumbs: [{ label: 'Shop', href: '/shop' }],
 
     gallery: [imageFor(entry), ...extraImages],
@@ -768,7 +769,7 @@ export function staticListing(kind: string): ListingView | undefined {
     crossLinks: [],
     childLinks: [],
     currency: 'INR',
-    metaTitle: 'Shop all candles — The Melted Muse',
+    metaTitle: 'Shop all candles — The Muse Studio',
     metaDescription:
       'Hand-poured soy and beeswax candles, made to order in Pune. Bubble candles, sculpted candles, jar candles and festive modak and motichoor candles.',
   };

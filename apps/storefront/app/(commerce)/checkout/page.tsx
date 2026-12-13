@@ -5,6 +5,7 @@ import { EmptyState } from '@tmm/ui/empty-state';
 
 import { CheckoutForm } from '@/features/checkout/checkout-form.tsx';
 import { OrderSummary } from '@/features/checkout/order-summary.tsx';
+import { staticCatalogueEnabled } from '@/lib/catalogue/static-catalogue.ts';
 import { getCart } from '@/lib/commerce/get-cart.ts';
 import { shopPath } from '@/lib/url/routes.ts';
 
@@ -89,7 +90,7 @@ export default async function CheckoutPage() {
         </aside>
 
         <div className="mt-8 lg:mt-0 lg:min-w-0">
-          <CheckoutForm cart={cart} />
+          <CheckoutForm cart={cart} staticMode={staticCatalogueEnabled()} />
         </div>
       </div>
     </div>

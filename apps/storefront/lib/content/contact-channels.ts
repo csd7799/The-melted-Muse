@@ -44,7 +44,7 @@ function whatsappNumber(): string | undefined {
   return digits;
 }
 
-const WHATSAPP_GREETING = 'Hello — I have a question about an order from The Melted Muse.';
+const WHATSAPP_GREETING = 'Hello — I have a question about an order from The Muse Studio.';
 const RESOLVED_WHATSAPP_NUMBER = whatsappNumber();
 const EMAIL_ADDRESS = 'chetanyasingh20@gmail.com';
 
@@ -74,7 +74,7 @@ export const CONTACT_CHANNELS = Object.freeze({
    */
   postal: {
     label: 'Workshop',
-    lines: ['The Melted Muse', 'Pune, Maharashtra, India'],
+    lines: ['The Muse Studio', 'Pune, Maharashtra, India'],
     note: 'A workshop rather than a shop — not open to visitors.',
   },
 } as const);

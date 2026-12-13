@@ -54,6 +54,7 @@ import { submitCheckout, type CheckoutState } from './actions.ts';
 
 export interface CheckoutFormProps {
   readonly cart: CartView;
+  readonly staticMode?: boolean;
 }
 
 /** §18.2's payment row, in the order Indian customers reach for them. */
@@ -76,7 +77,7 @@ const PAYMENT_METHODS: readonly { readonly value: string; readonly label: string
 
 const STEP_HEADING = 'font-display text-heading-md text-text-heading';
 
-export function CheckoutForm({ cart }: CheckoutFormProps) {
+export function CheckoutForm({ cart, staticMode = false }: CheckoutFormProps) {
   const [state, formAction, pending] = useActionState<CheckoutState, FormData>(submitCheckout, {});
 
   const hasPersonalisedLine = cart.lines.some((line) => line.personalisation !== undefined);
@@ -172,6 +173,24 @@ export function CheckoutForm({ cart }: CheckoutFormProps) {
 
         <div className="rounded-md border border-border-subtle bg-surface-card p-4">
           <p className="font-display text-heading-sm text-text-heading">Sending it as a gift?</p>
+
+          <label
+            htmlFor="checkout-gift-wrap"
+            className="mt-3 flex items-start gap-3 font-body text-body-sm text-text-body"
+          >
+            <input
+              id="checkout-gift-wrap"
+              name="gift_wrap"
+              type="checkbox"
+              className="mt-1 size-5 accent-[var(--tmm-brand-amber-deep)]"
+            />
+            <span>
+              Add recycled kraft gift wrap &amp; ribbon (+₹99)
+              <span className="block text-text-muted">
+                Hand-packed in a kraft box with tissue and ribbon.
+              </span>
+            </span>
+          </label>
 
           <label
             htmlFor="checkout-hide-invoice"
@@ -275,8 +294,14 @@ export function CheckoutForm({ cart }: CheckoutFormProps) {
           </p>
         </div>
 
-        <Button type="submit" variant="primary" size="lg" loading={pending} loadingLabel="Starting your payment">
-          Pay securely
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          loading={pending}
+          loadingLabel={staticMode ? 'Placing your order' : 'Starting your payment'}
+        >
+          {staticMode ? 'Place order' : 'Pay securely'}
         </Button>
 
         {/*
@@ -286,7 +311,10 @@ export function CheckoutForm({ cart }: CheckoutFormProps) {
           copy and a link to our own policy is one that can be checked.
         */}
         <p className="font-body text-body-sm text-text-muted">
-          Payments are handled by Razorpay — we never see your card details. Read our{' '}
+          {staticMode
+            ? 'Orders are confirmed directly with The Muse Studio — we share UPI and payment details before pouring. '
+            : 'Payments are handled by Razorpay — we never see your card details. '}
+          Read our{' '}
           <a
             href="/refunds"
             className="rounded-md underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-brand-amber-deep"

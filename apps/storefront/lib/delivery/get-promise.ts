@@ -2,6 +2,10 @@
 
 import type { DeliveryPromise } from '@tmm/delivery-promise';
 
+import { staticCatalogueEnabled } from '@/lib/catalogue/static-catalogue.ts';
+
+import { computeStaticDeliveryPromise } from './static-promise.ts';
+
 /**
  * The delivery estimate, fetched from the backend that owns its inputs.
  *
@@ -103,6 +107,13 @@ export async function getDeliveryPromise(request: PromiseRequest): Promise<Promi
 
   if (!PINCODE.test(pincode)) {
     return { status: 'invalid_pincode' };
+  }
+
+  if (staticCatalogueEnabled()) {
+    return computeStaticDeliveryPromise({
+      pincode,
+      ...(request.personalised === undefined ? {} : { personalised: request.personalised }),
+    });
   }
 
   const { url, key } = backend();

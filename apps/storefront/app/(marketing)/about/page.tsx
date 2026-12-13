@@ -45,7 +45,7 @@ import { collectionPath } from '@/lib/url/routes.ts';
 export const metadata: Metadata = {
   title: 'Our story',
   description:
-    'The Melted Muse is a small workshop in Pune pouring soy candles by hand, in batches of twenty-four, with a name on the label. This is who makes them and how.',
+    'The Muse Studio is a small workshop in Pune pouring soy candles by hand, in batches of twenty-four, with a name on the label. This is who makes them and how.',
   alternates: { canonical: '/about' },
 };
 
@@ -72,7 +72,7 @@ export default function AboutPage() {
       </h1>
 
       <p className="mt-5 font-body text-body-lg text-text-body">
-        The Melted Muse started because a gift that had somebody’s name on it was, in India in 2024,
+        The Muse Studio started because a gift that had somebody’s name on it was, in India in 2024,
         either mass-produced with a sticker or unaffordable. There was very little in between, and
         nothing that was both properly made and personal.
       </p>

@@ -4,7 +4,9 @@ import { Button } from '@tmm/ui/button';
 import { EmptyState } from '@tmm/ui/empty-state';
 import { formatMoney } from '@tmm/ui/money';
 
+import { staticCatalogueEnabled } from '@/lib/catalogue/static-catalogue.ts';
 import { getOrder } from '@/lib/commerce/get-order.ts';
+import { formatOrderDispatchMessage, type StoredStaticOrder } from '@/lib/commerce/static-cart.ts';
 import { CONTACT_CHANNELS } from '@/lib/content/contact-channels.ts';
 import { accountPath, shopPath } from '@/lib/url/routes.ts';
 
@@ -85,14 +87,60 @@ export default async function OrderConfirmationPage({ params }: PageProps) {
   }
 
   const needsProof = order.lines.some((line) => line.requiresProof);
+  const staticMode = staticCatalogueEnabled();
+  const dispatchBody = staticMode ? formatOrderDispatchMessage(order as StoredStaticOrder) : '';
+  const mailtoOrderHref = staticMode
+    ? `mailto:${CONTACT_CHANNELS.email.address}?subject=${encodeURIComponent(
+        `Order ${order.displayNumber} — The Muse Studio`,
+      )}&body=${encodeURIComponent(dispatchBody)}`
+    : undefined;
+  const whatsappBase = CONTACT_CHANNELS.whatsapp.href?.split('?')[0];
+  const whatsappOrderHref =
+    staticMode && whatsappBase !== undefined
+      ? `${whatsappBase}?text=${encodeURIComponent(dispatchBody)}`
+      : undefined;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       <h1 className="font-display text-display-md text-text-heading">Thank you — that is booked.</h1>
       <p className="mt-3 font-body text-body-lg text-text-body">
-        Order <strong className="text-text-heading">{order.displayNumber}</strong>. A confirmation is
-        on its way to {order.email}.
+        Order <strong className="text-text-heading">{order.displayNumber}</strong>.{' '}
+        {staticMode
+          ? `Recorded for ${order.email}.`
+          : `A confirmation is on its way to ${order.email}.`}
       </p>
+
+      {staticMode ? (
+        <section
+          aria-labelledby="dispatch-heading"
+          className="mt-8 rounded-md border border-border-strong bg-surface-card p-5"
+        >
+          <h2 id="dispatch-heading" className="font-display text-heading-md text-text-heading">
+            Send your order to The Muse Studio
+          </h2>
+          <p className="mt-2 font-body text-body-md text-text-body">
+            Your order summary is ready below. Send it to us directly so we can share UPI / payment
+            confirmation and start pouring your candles in Pune.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            {whatsappOrderHref !== undefined ? (
+              <a href={whatsappOrderHref} className="rounded-md outline-none">
+                <Button variant="primary">Send order on WhatsApp</Button>
+              </a>
+            ) : null}
+            {mailtoOrderHref !== undefined ? (
+              <a href={mailtoOrderHref} className="rounded-md outline-none">
+                <Button variant={whatsappOrderHref !== undefined ? 'secondary' : 'primary'}>
+                  Send order by email
+                </Button>
+              </a>
+            ) : null}
+            <a href={shopPath()} className="rounded-md outline-none">
+              <Button variant="secondary">Continue shopping</Button>
+            </a>
+          </div>
+        </section>
+      ) : null}
 
       {/*
         §9.2's "production timeline for custom items" and "proof approval
@@ -175,7 +223,9 @@ export default async function OrderConfirmationPage({ params }: PageProps) {
             </dd>
           </div>
           <div className="mt-2 flex items-baseline justify-between gap-4 border-t border-border-subtle pt-3">
-            <dt className="font-display text-heading-sm text-text-heading">Paid</dt>
+            <dt className="font-display text-heading-sm text-text-heading">
+              {staticMode ? 'Order total' : 'Paid'}
+            </dt>
             <dd className="font-display text-heading-sm tabular-nums text-text-heading">
               {formatMoney(order.totalMinor, order.currency)}
             </dd>
@@ -183,8 +233,8 @@ export default async function OrderConfirmationPage({ params }: PageProps) {
         </dl>
 
         <p className="mt-3 font-body text-body-sm text-text-muted">
-          Includes GST of {formatMoney(order.taxMinor, order.currency)}. Paid by{' '}
-          {order.paymentMethod}.
+          Includes GST of {formatMoney(order.taxMinor, order.currency)}.{' '}
+          {staticMode ? `Payment method: ${order.paymentMethod}.` : `Paid by ${order.paymentMethod}.`}
           {order.hideInvoice ? ' The invoice will not travel with the parcel.' : ''}
         </p>
       </section>

@@ -1,10 +1,14 @@
 'use client';
 
+import { useActionState } from 'react';
+
 import { Badge } from '@tmm/ui/badge';
-import { Button } from '@tmm/ui/button';
+import { Button, buttonClasses } from '@tmm/ui/button';
 import { QuantityStepper } from '@tmm/ui/quantity-stepper';
 
+import { addToCart, type AddToCartState } from '@/features/cart/actions.ts';
 import type { Availability, VariantGroup } from '@/lib/catalogue/product-view.ts';
+import { CART_PATH } from '@/lib/url/routes.ts';
 
 import { selectionLabel, useProductSelection } from '../selection-context.tsx';
 import { ZoneSection } from './zone-section.tsx';
@@ -49,6 +53,7 @@ const AVAILABILITY_LABEL: Readonly<Record<Availability, string | null>> = {
 };
 
 export interface AddToCartProps {
+  readonly productSlug: string;
   readonly productName: string;
   readonly availability: Availability;
   readonly stockRemaining?: number;
@@ -56,12 +61,14 @@ export interface AddToCartProps {
 }
 
 export function AddToCart({
+  productSlug,
   productName,
   availability,
   stockRemaining,
   groups,
 }: AddToCartProps) {
   const { values, quantity, setQuantity } = useProductSelection();
+  const [state, formAction, pending] = useActionState<AddToCartState, FormData>(addToCart, {});
 
   const sellable = availability !== 'outOfStock';
   const chosen = selectionLabel(groups, values);
@@ -94,7 +101,12 @@ export function AddToCart({
             </div>
           )}
 
-          <div className="flex flex-wrap items-end gap-3">
+          <form id="add-to-cart-form" action={formAction} className="flex flex-wrap items-end gap-3">
+            <input type="hidden" name="slug" value={productSlug} />
+            <input type="hidden" name="productName" value={productName} />
+            <input type="hidden" name="quantity" value={quantity} />
+            {chosen === '' ? null : <input type="hidden" name="variantLabel" value={chosen} />}
+
             <QuantityStepper
               value={quantity}
               onChange={setQuantity}
@@ -102,10 +114,37 @@ export function AddToCart({
               disabled={!sellable}
               {...(stockRemaining === undefined ? {} : { stock: stockRemaining })}
             />
-            <Button variant="primary" size="lg" disabled={!sellable} aria-label={actionLabel}>
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              disabled={!sellable}
+              loading={pending}
+              loadingLabel="Adding"
+              aria-label={actionLabel}
+            >
               {sellable ? 'Add to cart' : 'Out of stock'}
             </Button>
-          </div>
+          </form>
+
+          {state.status === 'added' ? (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border-strong bg-surface-card p-3"
+            >
+              <p className="font-body text-body-sm text-text-heading">
+                Added {state.quantity} × {state.productName} ({state.cartCount} in bag)
+              </p>
+              <a href={CART_PATH} className={buttonClasses('secondary', 'sm')}>
+                View bag & checkout →
+              </a>
+            </div>
+          ) : state.status === 'error' ? (
+            <p role="alert" className="font-body text-body-sm text-state-error">
+              {state.message}
+            </p>
+          ) : null}
 
           {sellable ? null : (
             // §33.2 — state the remedy, not only the problem.
@@ -128,9 +167,24 @@ export function AddToCart({
           <span className="block truncate text-text-heading">{productName}</span>
           {chosen === '' ? null : <span className="block truncate">{chosen}</span>}
         </span>
-        <Button variant="primary" size="md" disabled={!sellable} tabIndex={-1}>
-          {sellable ? 'Add to cart' : 'Out of stock'}
-        </Button>
+        {state.status === 'added' ? (
+          <a href={CART_PATH} tabIndex={-1} className={buttonClasses('primary', 'md')}>
+            View bag ({state.cartCount})
+          </a>
+        ) : (
+          <Button
+            type="submit"
+            form="add-to-cart-form"
+            variant="primary"
+            size="md"
+            disabled={!sellable}
+            loading={pending}
+            loadingLabel="Adding"
+            tabIndex={-1}
+          >
+            {sellable ? 'Add to cart' : 'Out of stock'}
+          </Button>
+        )}
       </div>
     </>
   );

@@ -249,6 +249,7 @@ export default async function ProductPage({ params }: PageProps) {
     'trust-row': <TrustRow />,
     'add-to-cart': (
       <AddToCart
+        productSlug={product.slug}
         productName={product.name}
         availability={product.availability}
         groups={product.variantGroups}

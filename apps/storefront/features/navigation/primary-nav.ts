@@ -134,7 +134,7 @@ export const FOOTER_SECTIONS: readonly { label: string; links: readonly NavLink[
       ],
     },
     {
-      label: 'The Melted Muse',
+      label: 'The Muse Studio',
       links: [
         { label: 'About', href: '/about' },
         { label: 'Craft and process', href: '/about#craft' },

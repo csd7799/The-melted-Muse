@@ -63,7 +63,7 @@ export const metadata: Metadata = {
    * without this the homepage reads "… The Melted Muse · The Melted Muse".
    */
   title: {
-    absolute: 'The Melted Muse — Scented Candles, Hand-Poured in Pune',
+    absolute: 'The Muse Studio — Scented Candles, Hand-Poured in Pune',
   },
   /*
    * Candles only, and no teddy bears. The description is what a search result

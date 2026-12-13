@@ -49,7 +49,7 @@ import { FAQ_GROUPS } from '@/lib/content/faq.ts';
 export const metadata: Metadata = {
   title: 'Contact us',
   description:
-    'Message The Melted Muse on WhatsApp or by email. Order questions, proof changes, delivery dates and bulk enquiries — answered by the people who make the candles.',
+    'Message The Muse Studio on WhatsApp or by email. Order questions, proof changes, delivery dates and bulk enquiries — answered by the people who make the candles.',
   alternates: { canonical: '/contact' },
 };
 

@@ -10,7 +10,7 @@ import { FreeShippingBar } from '@/features/cart/free-shipping-bar.tsx';
 import { GiftOptionsPanel } from '@/features/cart/gift-options.tsx';
 import { PincodeEstimate } from '@/features/cart/pincode-estimate.tsx';
 import { getCart } from '@/lib/commerce/get-cart.ts';
-import { CHECKOUT_PATH, collectionPath, shopPath } from '@/lib/url/routes.ts';
+import { CHECKOUT_PATH, shopPath } from '@/lib/url/routes.ts';
 
 /**
  * `/cart` — §18.1.
@@ -69,16 +69,11 @@ export default async function CartPage() {
         <h1 className="sr-only">Your cart</h1>
         <EmptyState
           title="Your cart is empty"
-          description="Nothing in here yet. The personalised candles are the place most people start — a name on the label, poured the week you order."
+          description="Nothing in here yet. Every candle is hand-poured in Pune in small batches — pick one from the collection to start your order."
           headingLevel={2}
           action={
-            <a href={collectionPath('personalised-candles')}>
-              <Button variant="primary">Browse personalised candles</Button>
-            </a>
-          }
-          secondaryAction={
             <a href={shopPath()}>
-              <Button variant="text">See everything</Button>
+              <Button variant="primary">Browse all candles</Button>
             </a>
           }
         />

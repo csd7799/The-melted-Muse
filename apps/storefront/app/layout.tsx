@@ -42,12 +42,12 @@ export const metadata: Metadata = {
    * rather than a convention thirty page files have to follow.
    */
   title: {
-    default: 'The Melted Muse — Personalised Gifts, Hand-Poured in India',
-    template: '%s · The Melted Muse',
+    default: 'The Muse Studio — Personalised Gifts, Hand-Poured in India',
+    template: '%s · The Muse Studio',
   },
   description:
     'Hand-poured candles, custom teddy bears, personalised t-shirts and gift hampers — made to order in India.',
-  applicationName: 'The Melted Muse',
+  applicationName: 'The Muse Studio',
   referrer: 'strict-origin-when-cross-origin',
   formatDetection: {
     /** Stops iOS Safari turning order numbers and quantities into phone links. */

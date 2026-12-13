@@ -64,7 +64,7 @@ export function SiteHeader() {
           href="/"
           className="rounded-md font-display text-heading-sm text-text-heading outline-none focus-visible:ring-2 focus-visible:ring-brand-amber-deep focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
         >
-          The Melted Muse
+          The Muse Studio
         </a>
 
         {/* Desktop: the five items, each with a hover/focus panel. */}

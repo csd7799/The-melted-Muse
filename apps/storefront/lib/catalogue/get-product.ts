@@ -51,7 +51,7 @@ const AMBER_OUD: ProductView = {
   name: 'Amber & Oud Soy Candle',
   currency: 'INR',
   sku: 'TMM-CND-AMBOUD-200',
-  brand: 'The Melted Muse',
+  brand: 'The Muse Studio',
   breadcrumbs: [
     { label: 'Candles', href: '/candles' },
     { label: 'Soy candles', href: '/candles/soy-candles' },

@@ -101,7 +101,7 @@ export function organizationGraph(origin: string): Record<string, unknown> {
   return {
     '@type': 'Organization',
     '@id': `${origin}#organization`,
-    name: 'The Melted Muse',
+    name: 'The Muse Studio',
     url: origin,
     logo: `${origin}/brand/logo.png`,
     description:
@@ -130,7 +130,7 @@ export function websiteGraph(origin: string): Record<string, unknown> {
     '@type': 'WebSite',
     '@id': `${origin}#website`,
     url: origin,
-    name: 'The Melted Muse',
+    name: 'The Muse Studio',
     publisher: { '@id': `${origin}#organization` },
     potentialAction: {
       '@type': 'SearchAction',

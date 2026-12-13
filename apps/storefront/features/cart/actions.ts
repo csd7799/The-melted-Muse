@@ -3,7 +3,14 @@
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 
+import { staticCatalogueEnabled } from '@/lib/catalogue/static-catalogue.ts';
 import { CART_COOKIE } from '@/lib/commerce/get-cart.ts';
+import {
+  addLineToStaticState,
+  readStaticCartState,
+  updateStaticLineQuantity,
+  writeStaticCartState,
+} from '@/lib/commerce/static-cart.ts';
 import { CART_PATH } from '@/lib/url/routes.ts';
 
 /**
@@ -67,6 +74,43 @@ function stringField(data: FormData, name: string): string | undefined {
   return typeof raw === 'string' && raw !== '' ? raw : undefined;
 }
 
+export type AddToCartState =
+  | { readonly status?: undefined }
+  | { readonly status: 'added'; readonly productName: string; readonly quantity: number; readonly cartCount: number }
+  | { readonly status: 'error'; readonly message: string };
+
+export async function addToCart(
+  _previous: AddToCartState,
+  data: FormData,
+): Promise<AddToCartState> {
+  const slug = stringField(data, 'slug');
+  const quantity = intField(data, 'quantity') ?? 1;
+  const variantLabel = stringField(data, 'variantLabel');
+
+  if (slug === undefined) {
+    return { status: 'error', message: 'Choose a product before adding to your bag.' };
+  }
+
+  if (staticCatalogueEnabled()) {
+    const current = await readStaticCartState();
+    const next = addLineToStaticState(current, {
+      slug,
+      quantity,
+      ...(variantLabel === undefined ? {} : { variantLabel }),
+    });
+    if (next === current) {
+      return { status: 'error', message: 'That candle could not be added right now.' };
+    }
+    await writeStaticCartState(next);
+    revalidatePath(CART_PATH);
+    const cartCount = next.lines.reduce((sum, line) => sum + line.quantity, 0);
+    const productName = stringField(data, 'productName') ?? 'Item';
+    return { status: 'added', productName, quantity, cartCount };
+  }
+
+  return { status: 'error', message: 'Cart service is unavailable right now.' };
+}
+
 /**
  * Nudge a line's quantity by ±1, or remove it when it reaches zero.
  *
@@ -76,16 +120,28 @@ function stringField(data: FormData, name: string): string | undefined {
  * long way round.
  */
 export async function adjustLineQuantity(data: FormData): Promise<void> {
-  const id = await cartId();
   const lineId = stringField(data, 'lineId');
   const delta = intField(data, 'delta');
   const current = intField(data, 'quantity');
 
-  if (id === undefined || lineId === undefined || delta === undefined || current === undefined) {
+  if (lineId === undefined || delta === undefined || current === undefined) {
     return;
   }
 
   const next = current + delta;
+
+  if (staticCatalogueEnabled()) {
+    const state = await readStaticCartState();
+    await writeStaticCartState(updateStaticLineQuantity(state, lineId, next));
+    revalidatePath(CART_PATH);
+    return;
+  }
+
+  const id = await cartId();
+  if (id === undefined) {
+    return;
+  }
+
   const { url, key } = backend();
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   if (key !== undefined) headers['x-publishable-api-key'] = key;
@@ -118,10 +174,18 @@ export async function adjustLineQuantity(data: FormData): Promise<void> {
 }
 
 export async function removeLine(data: FormData): Promise<void> {
-  const id = await cartId();
   const lineId = stringField(data, 'lineId');
+  if (lineId === undefined) return;
 
-  if (id === undefined || lineId === undefined) return;
+  if (staticCatalogueEnabled()) {
+    const state = await readStaticCartState();
+    await writeStaticCartState(updateStaticLineQuantity(state, lineId, 0));
+    revalidatePath(CART_PATH);
+    return;
+  }
+
+  const id = await cartId();
+  if (id === undefined) return;
 
   const { url, key } = backend();
   const headers: Record<string, string> = {};

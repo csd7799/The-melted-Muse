@@ -64,7 +64,7 @@ export function GET(request: Request): Response {
     // it, which is worse than a correct generic preview.
     params = {
       template: 'default',
-      title: 'The Melted Muse',
+      title: 'The Muse Studio',
       price_minor: null,
       image_key: null,
     };
@@ -100,7 +100,7 @@ export function GET(request: Request): Response {
           }}
         >
           <div style={{ fontSize: 28, letterSpacing: 2, textTransform: 'uppercase' }}>
-            The Melted Muse
+            The Muse Studio
           </div>
 
           <div style={{ fontSize: 64, lineHeight: 1.1, fontWeight: 600 }}>{params.title}</div>

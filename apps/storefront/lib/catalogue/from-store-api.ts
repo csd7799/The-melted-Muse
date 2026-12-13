@@ -288,7 +288,7 @@ export function toProductView(payload: StoreProductPage): ProductView {
     name: payload.title,
     currency: 'INR',
     sku: headline?.sku ?? payload.id,
-    brand: 'The Melted Muse',
+    brand: 'The Muse Studio',
 
     breadcrumbs:
       payload.category === null

@@ -3,7 +3,18 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
+import { staticCatalogueEnabled } from '@/lib/catalogue/static-catalogue.ts';
 import { CART_COOKIE } from '@/lib/commerce/get-cart.ts';
+import {
+  buildStaticCartView,
+  buildStaticOrderView,
+  formatOrderDispatchMessage,
+  readStaticCartState,
+  writeStaticCartState,
+  writeStaticOrder,
+  type StoredStaticOrder,
+} from '@/lib/commerce/static-cart.ts';
+import { CONTACT_CHANNELS } from '@/lib/content/contact-channels.ts';
 import { orderPath } from '@/lib/url/routes.ts';
 
 /**
@@ -59,17 +70,49 @@ function field(data: FormData, name: string): string | undefined {
 /** What the page renders above the form when a submission comes back refused. */
 export type CheckoutState = { readonly error?: string };
 
+async function notifyOwnerBestEffort(order: StoredStaticOrder): Promise<void> {
+  const webhookUrl = process.env['ORDER_WEBHOOK_URL'];
+  const summaryText = formatOrderDispatchMessage(order);
+
+  if (webhookUrl !== undefined && webhookUrl.trim() !== '') {
+    try {
+      await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ order, text: summaryText }),
+      });
+    } catch {
+      // Optional webhook failure must not block the customer confirmation page.
+    }
+  }
+
+  const resendKey = process.env['RESEND_API_KEY'];
+  if (resendKey !== undefined && resendKey.trim() !== '') {
+    const fromEmail = process.env['RESEND_FROM_EMAIL'] ?? 'The Muse Studio <onboarding@resend.dev>';
+    try {
+      await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${resendKey}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: fromEmail,
+          to: [CONTACT_CHANNELS.email.address, order.email],
+          subject: `Order ${order.displayNumber} — The Muse Studio`,
+          text: summaryText,
+        }),
+      });
+    } catch {
+      // Optional email failure must not block the customer confirmation page.
+    }
+  }
+}
+
 export async function submitCheckout(
   _previous: CheckoutState,
   data: FormData,
 ): Promise<CheckoutState> {
-  const store = await cookies();
-  const cartId = store.get(CART_COOKIE)?.value;
-
-  if (cartId === undefined || cartId === '') {
-    return { error: 'Your cart has expired. Add your items again and we will hold them for you.' };
-  }
-
   const email = field(data, 'email');
   const paymentMethod = field(data, 'payment_method');
 
@@ -83,6 +126,66 @@ export async function submitCheckout(
   }
   if (paymentMethod === undefined) {
     return { error: 'Choose how you would like to pay.' };
+  }
+
+  if (staticCatalogueEnabled()) {
+    const cart = buildStaticCartView(await readStaticCartState());
+    if (cart === undefined || cart.lines.length === 0) {
+      return { error: 'Your cart has expired. Add your items again and we will hold them for you.' };
+    }
+
+    const name = field(data, 'name');
+    const line1 = field(data, 'line1');
+    const city = field(data, 'city');
+    const state = field(data, 'state');
+    const pincode = field(data, 'pincode');
+    if (
+      name === undefined ||
+      line1 === undefined ||
+      city === undefined ||
+      state === undefined ||
+      pincode === undefined
+    ) {
+      return { error: 'Complete all required delivery address fields before placing your order.' };
+    }
+
+    const phone = field(data, 'phone');
+    const line2 = field(data, 'line2');
+    const giftNote = field(data, 'gift_note');
+    const requestedDeliveryDate = field(data, 'requested_delivery_date');
+
+    const created = buildStaticOrderView({
+      cart,
+      email,
+      ...(phone === undefined ? {} : { phone }),
+      name,
+      line1,
+      ...(line2 === undefined ? {} : { line2 }),
+      city,
+      state,
+      pincode,
+      paymentMethod,
+      giftWrap: data.get('gift_wrap') === 'on',
+      ...(giftNote === undefined ? {} : { giftNote }),
+      hideInvoice: data.get('hide_invoice') === 'on',
+      ...(requestedDeliveryDate === undefined ? {} : { requestedDeliveryDate }),
+    });
+
+    if (!created.ok) {
+      return { error: created.error };
+    }
+
+    await writeStaticOrder(created.order);
+    await writeStaticCartState({ lines: [] });
+    await notifyOwnerBestEffort(created.order);
+    redirect(orderPath(created.order.id));
+  }
+
+  const store = await cookies();
+  const cartId = store.get(CART_COOKIE)?.value;
+
+  if (cartId === undefined || cartId === '') {
+    return { error: 'Your cart has expired. Add your items again and we will hold them for you.' };
   }
 
   const { url, key } = backend();

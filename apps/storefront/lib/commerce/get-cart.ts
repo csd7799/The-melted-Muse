@@ -1,7 +1,10 @@
 import { cookies } from 'next/headers';
 
+import { staticCatalogueEnabled } from '@/lib/catalogue/static-catalogue.ts';
+
 import type { CartView } from './cart-view.ts';
 import { cartFromStoreApi, type StoreCartPayload } from './from-store-api.ts';
+import { buildStaticCartView, readStaticCartState } from './static-cart.ts';
 
 /**
  * The cart's data source (§18.1).
@@ -55,6 +58,10 @@ function backend(): { readonly url: string; readonly key: string | undefined } {
 }
 
 export async function getCart(): Promise<CartView | undefined> {
+  if (staticCatalogueEnabled()) {
+    return buildStaticCartView(await readStaticCartState());
+  }
+
   const store = await cookies();
   const cartId = store.get(CART_COOKIE)?.value;
 
