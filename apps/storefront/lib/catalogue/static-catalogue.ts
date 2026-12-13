@@ -41,6 +41,9 @@
  * @see docs/adr/0003-hosting-platform.md — where the backend is going
  */
 
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
 import type { ListingView } from './listing-view.ts';
 import type { ProductSummary, ProductView } from './product-view.ts';
 
@@ -301,7 +304,7 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
     },
     {
       src: '/products/modak-candle-platter.png',
-      alt: 'Platter Angle Shot: High-angle view of modak candles on a white ceramic plate.',
+      alt: 'Platter Angle Shot: High-angle view of four fluted golden-yellow modak candles with gold leaf flecks on a white ceramic plate with orange berries.',
       width: 1200,
       height: 1500,
       kind: 'scale_reference',
@@ -310,14 +313,14 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   'scented-wax-sachets': [
     {
       src: '/products/scented-wax-sachets-lifestyle.png',
-      alt: 'Lifestyle Shot: Pale oval scented wax sachet hanging inside a clean modern wardrobe.',
+      alt: 'Lifestyle Shot: Two pale oval scented wax sachets with embedded deep pink daisies, one hanging from a ribbon on a wooden hanger and one resting on folded linen inside a modern wardrobe.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
       src: '/products/scented-wax-sachets-detail.png',
-      alt: 'Detail Closeup Shot: Macro view of embedded dried pink daisy petals in the wax sachet.',
+      alt: 'Detail Closeup Shot: Macro view of the sculpted deep pink half-daisy with yellow centre embedded in the creamy off-white soy wax sachet.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
@@ -356,14 +359,14 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   'teddy-bear-candle': [
     {
       src: '/products/teddy-bear-candle-lifestyle.png',
-      alt: 'Lifestyle Shot: Blue rose-textured teddy bear candle on a child\'s bedside table next to books.',
+      alt: 'Lifestyle Shot: Pale blue rose-textured teddy bear candle holding a smooth heart on a wood slice beside linen-bound books on a bedside table.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
       src: '/products/teddy-bear-candle-detail.png',
-      alt: 'Detail Closeup Shot: Macro view showing the fine rose petal sculpting on the blue wax bear.',
+      alt: 'Detail Closeup Shot: Macro view showing the tiny sculpted 3D rosebuds and smooth matte blue heart on the pale blue wax bear.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
@@ -379,14 +382,14 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   'heart-bubble-candle': [
     {
       src: '/products/heart-bubble-candle-lifestyle.png',
-      alt: 'Lifestyle Shot: Stacked heart bubble candle with pink gradient on a bedside table.',
+      alt: 'Lifestyle Shot: Stacked heart bubble candle graduating from deep rose pink at the base to cream-white at the top on a wooden bedside table.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
       src: '/products/heart-bubble-candle-detail.png',
-      alt: 'Detail Closeup Shot: Macro view of the layered heart shapes and smooth pink-to-white gradient.',
+      alt: 'Detail Closeup Shot: Macro view of the layered 3D heart shapes and smooth cream-white to deep pink gradient on cream linen.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
@@ -402,21 +405,21 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   'flower-embedded-candle-pair': [
     {
       src: '/products/flower-embedded-candle-pair-lifestyle.png',
-      alt: 'Lifestyle Shot: Ribbed ceramic candle pots with flower embeds on a bathroom marble counter.',
+      alt: 'Lifestyle Shot: Pair of pastel yellow and pink ribbed round candle pots holding lit white 3D daisy wax embeds on a marble bathroom vanity beside folded white towels.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
       src: '/products/flower-embedded-candle-pair-detail.png',
-      alt: 'Detail Closeup Shot: Macro closeup of the white daisy flower wax embed inside the ribbed pot.',
+      alt: 'Detail Closeup Shot: Macro closeup of the sculpted white 3D daisy wax embed with a pink beaded center lit inside a pastel pink ribbed pot.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
     },
     {
       src: '/products/flower-embedded-candle-pair-platter.png',
-      alt: 'Platter Angle Shot: Flatlay of flower-embedded candles on a grey tablecloth with fresh daisies.',
+      alt: 'Platter Angle Shot: High-angle view of pastel yellow and pink ribbed flower-embedded candles on a ceramic tray over grey-blue linen with white alstroemeria and daisies.',
       width: 1200,
       height: 1500,
       kind: 'scale_reference',
@@ -425,7 +428,7 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   'blind-lady-sculptured-candle': [
     {
       src: '/products/blind-lady-sculptured-candle-lifestyle.png',
-      alt: 'Lifestyle Shot: Female bust candle in lavender-grey wax on a dark wood shelf.',
+      alt: 'Lifestyle Shot: Female bust candle in lavender-grey wax with a sculpted flower blindfold on a warm walnut shelf before macramé.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
@@ -485,7 +488,7 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
     },
     {
       src: '/products/heart-jar-candle-platter.png',
-      alt: 'Platter Angle Shot: Pair of heart jar candles on a white tray with scattered loose wax hearts.',
+      alt: 'Platter Angle Shot: Pair of heart jar candles in pink and blue on a white ceramic tray with scattered loose pink and blue wax hearts.',
       width: 1200,
       height: 1500,
       kind: 'scale_reference',
@@ -563,7 +566,7 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   'heart-shaped-jar-candle': [
     {
       src: '/products/heart-shaped-jar-candle-lifestyle.png',
-      alt: 'Lifestyle Shot: White candle inside a heart-shaped jar topped with a red wax rose on a cozy bed.',
+      alt: 'Lifestyle Shot: White candle inside a fluted heart-shaped glass jar topped with a red wax rose, with its bow-embossed lid beside it on a cozy bed.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
@@ -577,7 +580,7 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
     },
     {
       src: '/products/heart-shaped-jar-candle-platter.png',
-      alt: 'Platter Angle Shot: Heart-shaped jar candle on a display stand with its lid placed next to it.',
+      alt: 'Platter Angle Shot: Fluted heart-shaped jar candle on a matte white ceramic platter with its bow-embossed lid and dried baby\'s breath placed next to it.',
       width: 1200,
       height: 1500,
       kind: 'scale_reference',
@@ -586,21 +589,21 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   'customised-heart-candle': [
     {
       src: '/products/customised-heart-candle-lifestyle.png',
-      alt: 'Lifestyle Shot: Customized heart candle in wooden holder spelling "MY LOVE" on a romantic dinner table.',
+      alt: 'Lifestyle Shot: Customised heart candle in wooden holder spelling "MY LOVE" on a romantic dinner table.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
       src: '/products/customised-heart-candle-detail.png',
-      alt: 'Detail Closeup Shot: Macro closeup of customized alphabet beads spelling "MY LOVE" in the wax.',
+      alt: 'Detail Closeup Shot: Macro closeup of customised alphabet beads spelling "MY LOVE", glitter flecks, and pearls in the wax.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
     },
     {
       src: '/products/customised-heart-candle-platter.png',
-      alt: 'Platter Angle Shot: Customized heart candle in wooden holder on a plain cream linen cloth.',
+      alt: 'Platter Angle Shot: Customised heart candle in wooden holder on a plain cream linen cloth.',
       width: 1200,
       height: 1500,
       kind: 'scale_reference',
@@ -642,9 +645,19 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
  * one form. `specifications` carries the wax where a card stated it and nothing
  * where none did.
  */
+function publicAssetExists(src: string): boolean {
+  const rel = src.replace(/^\/+/, '');
+  return (
+    existsSync(join(process.cwd(), 'public', rel)) ||
+    existsSync(join(process.cwd(), 'apps', 'storefront', 'public', rel))
+  );
+}
+
 export function toProductView(entry: CatalogueEntry): ProductView {
   const others = CATALOGUE_ENTRIES.filter((other) => other.slug !== entry.slug);
-  const extraImages = ADDITIONAL_GALLERY[entry.slug] ?? [];
+  const extraImages = (ADDITIONAL_GALLERY[entry.slug] ?? []).filter((image) =>
+    publicAssetExists(image.src),
+  );
 
   return {
     slug: entry.slug,
