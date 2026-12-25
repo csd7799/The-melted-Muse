@@ -50,14 +50,14 @@ export interface HeroContent {
  * §6.2's hero, and §11.2a's hero *collection* — the same word, two things.
  */
 export const HERO: HeroContent = Object.freeze({
-  headline: 'Hand-poured luxury candles, made to order in Pune.',
+  headline: 'Sculpted soy candles, hand-poured in Pune.',
   subhead:
-    '100% natural soy wax, phthalate-free aromas, and custom personalized designs poured the week you order. Crafted with care and delivered safely across India.',
+    'Small-batch botanical, festive, and personalised candles crafted from 100% natural soy wax and phthalate-free fragrances — poured the week you order and packed safely across India.',
   primaryAction: { label: 'Explore candles', href: shopPath() },
   secondaryAction: { label: 'Personalise a gift', href: '/products/customised-heart-candle' },
   image: {
-    src: '/products/customised-heart-candle.jpg',
-    alt: 'A heart-shaped wooden bowl filled with pale pink wax, set with sculpted red and pink wax roses, pearls and glitter, and lettered beads spelling “MY LOVE”.',
+    src: '/hero/muse-studio-banner.jpg',
+    alt: 'Sunlit editorial tabletop grouping of four hand-poured botanical soy candles by The Muse Studio — a daisy-and-pearl glass bowl, lit yellow and pink fluted daisy pots on a brass tray, an aqua lotus pond bowl, and a carved walnut heart rose candle spelling "MY LOVE".',
   },
 });
 
@@ -68,7 +68,7 @@ export const HERO: HeroContent = Object.freeze({
  * One string, not an array.
  */
 export const ANNOUNCEMENT: { readonly message: string; readonly href?: string } = Object.freeze({
-  message: 'Free delivery on orders over ₹999 · Use code FIRSTGLOW for 10% off your first candle',
+  message: 'Free delivery pan-India on orders over ₹999 · Hand-poured in small batches',
   href: shopPath(),
 });
 
@@ -85,8 +85,8 @@ export const CRAFT_STORY: CraftStoryContent = Object.freeze({
   body: 'Every candle is poured by hand from 100% natural soy wax and phthalate-free fragrance oils in small batches so each piece is inspected before shipping. Unlike mass-manufactured paraffin candles, our slow-pour technique ensures an even, soot-free burn and aromas that gently fill your entire room.',
   link: { label: 'Read our workshop & craft story', href: '/about' },
   image: {
-    src: '/products/lotus-pond-jar-candle.jpg',
-    alt: 'Two hands holding a finished glass jar candle, its surface sculpted by hand into a pink lotus flower on green wax leaves.',
+    src: '/products/flower-embedded-candle-pair-lifestyle.png',
+    alt: 'A pastel yellow and blush pink pair of ribbed artisan pots topped with hand-sculpted soy daisies lit on a sunlit marble counter.',
   },
 });
 

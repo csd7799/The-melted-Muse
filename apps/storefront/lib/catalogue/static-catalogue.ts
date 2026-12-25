@@ -281,7 +281,7 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
     },
     {
       src: '/products/motichoor-candle-platter.png',
-      alt: 'Platter Angle Shot: High-angle view of a pair of candles on a marble platter with rose petals.',
+      alt: 'Platter Angle Shot: High-angle view of two bright orange motichoor laddoo candles flecked with silver varak on an oval white marble platter with red rose petals and green leaves.',
       width: 1200,
       height: 1500,
       kind: 'scale_reference',
@@ -290,7 +290,7 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   'modak-candle': [
     {
       src: '/products/modak-candle-lifestyle.png',
-      alt: 'Lifestyle Shot: Yellow modak-shaped candles with gold leaf detailing on a brass thali decorated with marigold flowers.',
+      alt: 'Lifestyle Shot: Six fluted golden-yellow modak candles with torn gold leaf flecks on a hammered brass thali with marigold flowers and warm festive candlelight.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
@@ -327,7 +327,7 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
     },
     {
       src: '/products/scented-wax-sachets-platter.png',
-      alt: 'Platter Angle Shot: Flatlay of two oval wax sachets on a rustic wooden board with loose flower buds.',
+      alt: 'Platter Angle Shot: Flatlay of two creamy oval wax sachets with sculpted pink daisies and satin ribbons on a wooden tray beside pink carnations.',
       width: 1200,
       height: 1500,
       kind: 'scale_reference',
@@ -373,7 +373,7 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
     },
     {
       src: '/products/teddy-bear-candle-platter.png',
-      alt: 'Platter Angle Shot: The blue teddy bear candle on a natural wood slice platter with white rose petals.',
+      alt: 'Platter Angle Shot: The pale blue rose-textured teddy bear candle holding a smooth heart on a natural wood slice platter with white rose petals.',
       width: 1200,
       height: 1500,
       kind: 'scale_reference',
@@ -396,7 +396,7 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
     },
     {
       src: '/products/heart-bubble-candle-platter.png',
-      alt: 'Platter Angle Shot: The gradient heart candle on a pink ceramic tray with a silk ribbon.',
+      alt: 'Platter Angle Shot: The three-tier gradient heart bubble candle on a blush-pink ceramic tray with a pink satin ribbon.',
       width: 1200,
       height: 1500,
       kind: 'scale_reference',
@@ -435,14 +435,14 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
     },
     {
       src: '/products/blind-lady-sculptured-candle-detail.png',
-      alt: 'Detail Closeup Shot: Macro view of the sculpted flower blindfold on the female bust candle.',
+      alt: 'Detail Closeup Shot: Macro view of the sculpted 3D daisy and blossom flower blindfold on the lavender-grey female bust candle.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
     },
     {
       src: '/products/blind-lady-sculptured-candle-platter.png',
-      alt: 'Platter Angle Shot: The blind lady bust candle on a travertine plate with pampas grass.',
+      alt: 'Platter Angle Shot: The lavender-grey blind lady bust candle on a cream travertine plate with dried pampas grass.',
       width: 1200,
       height: 1500,
       kind: 'scale_reference',
@@ -527,14 +527,14 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
     },
     {
       src: '/products/lotus-pond-jar-candle-detail.png',
-      alt: 'Detail Closeup Shot: Macro view of the sculpted lotus petals and green leaves inside the jar.',
+      alt: 'Detail Closeup Shot: Macro view of the sculpted blush-pink lotus petals, green wax leaves, and pale blue wax base inside the clear glass jar.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
     },
     {
       src: '/products/lotus-pond-jar-candle-platter.png',
-      alt: 'Platter Angle Shot: Lotus pond jar candle on a wooden tray decorated with loose lily petals.',
+      alt: 'Platter Angle Shot: Lotus pond jar candle on a warm wooden tray decorated with pink lotus petals and green leaves.',
       width: 1200,
       height: 1500,
       kind: 'scale_reference',
@@ -769,7 +769,7 @@ export function staticListing(kind: string): ListingView | undefined {
     crossLinks: [],
     childLinks: [],
     currency: 'INR',
-    metaTitle: 'Shop all candles — The Muse Studio',
+    metaTitle: 'Shop all candles',
     metaDescription:
       'Hand-poured soy and beeswax candles, made to order in Pune. Bubble candles, sculpted candles, jar candles and festive modak and motichoor candles.',
   };
