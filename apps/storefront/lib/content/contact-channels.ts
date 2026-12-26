@@ -74,7 +74,7 @@ export const CONTACT_CHANNELS = Object.freeze({
    */
   postal: {
     label: 'Workshop',
-    lines: ['The Muse Studio', 'Pune, Maharashtra, India'],
+    lines: ['The Muse Studio', 'Mumbai, Maharashtra, India'],
     note: 'A workshop rather than a shop — not open to visitors.',
   },
 } as const);

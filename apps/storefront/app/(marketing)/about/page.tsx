@@ -45,7 +45,7 @@ import { collectionPath } from '@/lib/url/routes.ts';
 export const metadata: Metadata = {
   title: 'Our story',
   description:
-    'The Muse Studio is a small workshop in Pune pouring soy candles by hand, in batches of twenty-four, with a name on the label. This is who makes them and how.',
+    'The Muse Studio is a small workshop in Mumbai pouring soy candles by hand, in batches of twenty-four, with a name on the label. This is who makes them and how.',
   alternates: { canonical: '/about' },
 };
 
@@ -68,7 +68,7 @@ export default function AboutPage() {
   return (
     <div className="mx-auto max-w-[70ch] px-4 py-10">
       <h1 className="font-display text-display-lg text-text-heading">
-        A workshop in Pune, and twenty-four jars at a time
+        A workshop in Mumbai, and twenty-four jars at a time
       </h1>
 
       <p className="mt-5 font-body text-body-lg text-text-body">

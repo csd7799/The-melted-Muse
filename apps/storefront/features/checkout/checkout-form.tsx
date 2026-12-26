@@ -300,6 +300,7 @@ export function CheckoutForm({ cart, staticMode = false }: CheckoutFormProps) {
           size="lg"
           loading={pending}
           loadingLabel={staticMode ? 'Placing your order' : 'Starting your payment'}
+          class="w-full"
         >
           {staticMode ? 'Place order' : 'Pay securely'}
         </Button>

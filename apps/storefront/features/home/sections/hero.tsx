@@ -67,7 +67,7 @@ export function Hero() {
       aria-labelledby="hero-heading"
       className="relative overflow-hidden border-b border-border-subtle bg-gradient-to-b from-surface-page via-surface-page to-surface-card"
     >
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 lg:grid-cols-12 lg:items-center lg:gap-12 lg:py-16">
+      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:gap-8 sm:py-10 lg:grid-cols-12 lg:items-center lg:gap-12 lg:py-16">
         {/*
           Copy first in the DOM at every width. On mobile the image is visually
           first — `order-first lg:order-none` — because §10.2 puts the image
@@ -75,32 +75,37 @@ export function Hero() {
           heading first, and DOM order is what they read (§33.1's "meaningful
           sequence").
         */}
-        <div className="flex flex-col items-start gap-5 lg:col-span-6">
-          <div className="inline-flex items-center gap-2.5 rounded-full border border-border-subtle bg-surface-card px-3.5 py-1.5 shadow-rest">
+        <div className="flex flex-col items-start gap-4 sm:gap-5 lg:col-span-6">
+          <div className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface-card px-3 py-1 shadow-rest sm:gap-2.5 sm:px-3.5 sm:py-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-brand-amber-deep" aria-hidden="true" />
             <span className="font-body text-xs font-medium tracking-[0.14em] uppercase text-text-muted">
-              The Muse Studio · Pune Atelier
+              The Muse Studio · Mumbai Atelier
             </span>
           </div>
 
           <h1
             id="hero-heading"
-            className="max-w-[16ch] font-display text-display-xl tracking-tight text-text-heading"
+            className="max-w-[16ch] font-display text-display-xl-mobile tracking-tight text-text-heading sm:text-display-xl"
           >
             {HERO.headline}
           </h1>
 
-          <p className="max-w-[46ch] font-body text-body-lg text-text-body">{HERO.subhead}</p>
+          <p className="max-w-[46ch] font-body text-body-md text-text-body sm:text-body-lg">
+            {HERO.subhead}
+          </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <a href={HERO.primaryAction.href} className="rounded-md outline-none">
-              <Button variant="primary" size="lg">
+          <div className="flex w-full flex-col gap-2.5 pt-1 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+            <a href={HERO.primaryAction.href} className="w-full rounded-md outline-none sm:w-auto">
+              <Button variant="primary" size="lg" class="w-full sm:w-auto">
                 {HERO.primaryAction.label}
               </Button>
             </a>
             {HERO.secondaryAction !== undefined && (
-              <a href={HERO.secondaryAction.href} className="rounded-md outline-none">
-                <Button variant="secondary" size="lg">
+              <a
+                href={HERO.secondaryAction.href}
+                className="w-full rounded-md outline-none sm:w-auto"
+              >
+                <Button variant="secondary" size="lg" class="w-full sm:w-auto">
                   {HERO.secondaryAction.label}
                 </Button>
               </a>
@@ -119,8 +124,8 @@ export function Hero() {
             the default `100vw`, which would have a phone download the desktop
             crop of the single heaviest image on the site.
           */}
-          <div className="relative rounded-xl border border-border-subtle bg-surface-card p-2 shadow-raised sm:p-3">
-            <div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-border-subtle lg:aspect-[3/2]">
+          <div className="relative rounded-xl border border-border-subtle bg-surface-card p-1.5 shadow-raised sm:p-3">
+            <div className="relative aspect-[3/2] overflow-hidden rounded-lg bg-border-subtle">
               <Image
                 src={HERO.image.src}
                 alt={HERO.image.alt}

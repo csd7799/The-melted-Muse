@@ -53,8 +53,8 @@ export function SiteHeader() {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   return (
-    <header className="border-b border-border-subtle bg-surface-page">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+    <header className="sticky top-0 z-40 border-b border-border-subtle bg-surface-page/95 backdrop-blur-sm">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2.5 sm:gap-4 sm:py-3">
         {/*
           The wordmark is a link to the home page and carries the site name as
           text rather than as an image with alt — it is the highest-value string
@@ -62,7 +62,7 @@ export function SiteHeader() {
         */}
         <a
           href="/"
-          className="rounded-md font-display text-heading-sm text-text-heading outline-none focus-visible:ring-2 focus-visible:ring-brand-amber-deep focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
+          className="whitespace-nowrap rounded-md font-display text-base font-medium text-text-heading outline-none focus-visible:ring-2 focus-visible:ring-brand-amber-deep focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page sm:text-heading-sm"
         >
           The Muse Studio
         </a>

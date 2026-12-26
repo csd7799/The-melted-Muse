@@ -69,7 +69,7 @@ export default async function CartPage() {
         <h1 className="sr-only">Your cart</h1>
         <EmptyState
           title="Your cart is empty"
-          description="Nothing in here yet. Every candle is hand-poured in Pune in small batches — pick one from the collection to start your order."
+          description="Nothing in here yet. Every candle is hand-poured in Mumbai in small batches — pick one from the collection to start your order."
           headingLevel={2}
           action={
             <a href={shopPath()}>

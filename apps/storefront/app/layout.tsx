@@ -58,6 +58,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
   /**
    * NO `maximum-scale` and NO `user-scalable: no`. Both break pinch-zoom, which
    * is a WCAG 2.2 AA failure (1.4.4 Resize Text) and the single most common

@@ -10,7 +10,7 @@ import {
 /** Six digits, first non-zero — standard Indian PIN code shape. */
 const INDIAN_PINCODE = /^[1-9][0-9]{5}$/u;
 
-/** Workshop calendar: Pune workshop operates Monday–Saturday (Sunday off). */
+/** Workshop calendar: Mumbai workshop operates Monday–Saturday (Sunday off). */
 const WORKSHOP_CALENDAR = {
   weeklyOffDays: [0],
   holidays: [] as readonly IsoDate[],
@@ -39,11 +39,11 @@ export function currentIstClock(now: Date = new Date()): {
 }
 
 /**
- * Derive conservative courier transit days from Pune (411xxx) by PIN prefix.
+ * Derive conservative courier transit days from Mumbai (400xxx/401xxx) by PIN prefix.
  */
 export function transitDaysForPincode(pincode: string): number {
   const prefix2 = pincode.slice(0, 2);
-  if (pincode.startsWith('411') || pincode.startsWith('412')) return 2;
+  if (pincode.startsWith('400') || pincode.startsWith('401')) return 2;
   if (['40', '41', '42', '43', '44'].includes(prefix2)) return 3;
   if (['11', '38', '39', '50', '56', '60', '70'].includes(prefix2)) return 4;
   return 5;

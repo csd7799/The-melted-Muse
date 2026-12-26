@@ -49,7 +49,7 @@ const iconProps = {
 const ITEMS: readonly TrustItem[] = [
   {
     label: 'Hand-poured',
-    detail: 'Made in small batches in Pune, not imported and relabelled.',
+    detail: 'Made in small batches in Mumbai, not imported and relabelled.',
     icon: (
       <svg {...iconProps}>
         <path d="M12 3c1.5 2.5 3 4 3 6a3 3 0 1 1-6 0c0-2 1.5-3.5 3-6Z" />

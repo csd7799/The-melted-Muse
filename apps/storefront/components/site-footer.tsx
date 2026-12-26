@@ -68,7 +68,7 @@ export function SiteFooter() {
               in a client component it is a hydration mismatch instead. Neither
               failure is worth the automation on a string that changes annually.
             */}
-            © 2026 The Muse Studio. Hand-poured in Pune, India.
+            © 2026 The Muse Studio. Hand-poured in Mumbai, India.
           </p>
         </div>
       </div>

@@ -254,7 +254,7 @@ const AMBER_OUD: ProductView = {
   value: {
     materials:
       'Natural soy wax and phthalate-free fragrance oil, in a reusable amber glass jar with a lead-free cotton wick.',
-    batchSize: 'Poured in batches of twenty-four, by hand, in Pune.',
+    batchSize: 'Poured in batches of twenty-four, by hand, in Mumbai.',
     hoursOfUse: '45 hours of burn — roughly ₹29 an hour, or three months of evenings.',
     summary:
       'A supermarket candle is paraffin poured in the thousands. This is soy, poured by hand, and it is the wax and the fragrance load you are paying for.',
@@ -342,7 +342,7 @@ const AMBER_OUD: ProductView = {
   description:
     'A slow, resinous amber wrapped around real oud, softened with rose and left to settle on sandalwood and vanilla. It reads warm rather than sweet, which is why it works in a bedroom in January and still works in a living room in June. Hand-poured in small batches into a reusable amber glass jar.',
   shippingAndReturns:
-    'Dispatched within two working days from Pune, or three if personalised. Free delivery over ₹999. Unopened candles can be returned within seven days; personalised items cannot be resold and so cannot be returned unless they arrive damaged or differ from the approved proof.',
+    'Dispatched within two working days from Mumbai, or three if personalised. Free delivery over ₹999. Unopened candles can be returned within seven days; personalised items cannot be resold and so cannot be returned unless they arrive damaged or differ from the approved proof.',
   personalisationPolicy:
     'You approve a proof before we make anything. Nothing enters production until you do, and you get up to three rounds of changes. Once approved, the design is locked — that approval is what we make from.',
   materials:

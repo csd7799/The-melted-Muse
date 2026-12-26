@@ -50,7 +50,7 @@ export interface HeroContent {
  * §6.2's hero, and §11.2a's hero *collection* — the same word, two things.
  */
 export const HERO: HeroContent = Object.freeze({
-  headline: 'Sculpted soy candles, hand-poured in Pune.',
+  headline: 'Sculpted soy candles, hand-poured in Mumbai.',
   subhead:
     'Small-batch botanical, festive, and personalised candles crafted from 100% natural soy wax and phthalate-free fragrances — poured the week you order and packed safely across India.',
   primaryAction: { label: 'Explore candles', href: shopPath() },
@@ -81,7 +81,7 @@ export interface CraftStoryContent {
 }
 
 export const CRAFT_STORY: CraftStoryContent = Object.freeze({
-  heading: 'Made by hand in Pune, poured in batches of twenty-four',
+  heading: 'Made by hand in Mumbai, poured in batches of twenty-four',
   body: 'Every candle is poured by hand from 100% natural soy wax and phthalate-free fragrance oils in small batches so each piece is inspected before shipping. Unlike mass-manufactured paraffin candles, our slow-pour technique ensures an even, soot-free burn and aromas that gently fill your entire room.',
   link: { label: 'Read our workshop & craft story', href: '/about' },
   image: {

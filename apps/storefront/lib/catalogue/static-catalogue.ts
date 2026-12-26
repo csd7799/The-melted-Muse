@@ -771,6 +771,6 @@ export function staticListing(kind: string): ListingView | undefined {
     currency: 'INR',
     metaTitle: 'Shop all candles',
     metaDescription:
-      'Hand-poured soy and beeswax candles, made to order in Pune. Bubble candles, sculpted candles, jar candles and festive modak and motichoor candles.',
+      'Hand-poured soy and beeswax candles, made to order in Mumbai. Bubble candles, sculpted candles, jar candles and festive modak and motichoor candles.',
   };
 }

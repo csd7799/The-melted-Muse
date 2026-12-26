@@ -51,7 +51,7 @@ export interface ProductRailSectionProps {
   readonly currency: Currency;
 }
 
-const SIZES = '(min-width: 1024px) 25vw, (min-width: 640px) 40vw, 60vw';
+const SIZES = '(min-width: 1024px) 25vw, 50vw';
 
 function railImage(image: ProductImage | undefined): React.ReactNode {
   if (image === undefined) return undefined;
@@ -96,11 +96,11 @@ export function ProductRailSection({
           <span className="font-display text-body-md font-semibold text-text-heading">
             Festive & Novelty
           </span>
-          <span className="font-body text-body-xs text-text-muted">From ₹49</span>
+          <span className="font-body text-xs text-text-muted">From ₹49</span>
         </a>
         <a
           href="/shop"
-          className="group flex flex-col items-center justify-center rounded-lg border border-border-subtle bg-surface-card p-4 text-center transition-colors hover:border-brand-amber-deep"
+          className="group flex flex-col items-center justify-center rounded-lg border border-border-subtle bg-surface-card p-3.5 text-center transition-colors hover:border-brand-amber-deep sm:p-4"
         >
           <span className="mb-1 text-2xl transition-transform group-hover:scale-110" aria-hidden="true">
             🫧
@@ -108,11 +108,11 @@ export function ProductRailSection({
           <span className="font-display text-body-md font-semibold text-text-heading">
             Aesthetic Sculptural
           </span>
-          <span className="font-body text-body-xs text-text-muted">Bubble & forms</span>
+          <span className="font-body text-xs text-text-muted">Bubble & forms</span>
         </a>
         <a
           href="/shop"
-          className="group flex flex-col items-center justify-center rounded-lg border border-border-subtle bg-surface-card p-4 text-center transition-colors hover:border-brand-amber-deep"
+          className="group flex flex-col items-center justify-center rounded-lg border border-border-subtle bg-surface-card p-3.5 text-center transition-colors hover:border-brand-amber-deep sm:p-4"
         >
           <span className="mb-1 text-2xl transition-transform group-hover:scale-110" aria-hidden="true">
             🕯️
@@ -120,11 +120,11 @@ export function ProductRailSection({
           <span className="font-display text-body-md font-semibold text-text-heading">
             Scented Jars
           </span>
-          <span className="font-body text-body-xs text-text-muted">Soy aromatherapy</span>
+          <span className="font-body text-xs text-text-muted">Soy aromatherapy</span>
         </a>
         <a
           href="/personalisation"
-          className="group flex flex-col items-center justify-center rounded-lg border border-border-subtle bg-surface-card p-4 text-center transition-colors hover:border-brand-amber-deep"
+          className="group flex flex-col items-center justify-center rounded-lg border border-border-subtle bg-surface-card p-3.5 text-center transition-colors hover:border-brand-amber-deep sm:p-4"
         >
           <span className="mb-1 text-2xl transition-transform group-hover:scale-110" aria-hidden="true">
             🎁
@@ -132,11 +132,11 @@ export function ProductRailSection({
           <span className="font-display text-body-md font-semibold text-text-heading">
             Personalised Gifts
           </span>
-          <span className="font-body text-body-xs text-text-muted">Custom name & proof</span>
+          <span className="font-body text-xs text-text-muted">Custom name & proof</span>
         </a>
       </div>
 
-      <ul className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {products.map((product) => {
           /*
            * Resolved once each. Building the element inside the spread condition
@@ -146,7 +146,7 @@ export function ProductRailSection({
           const lifestyleImage = railImage(product.lifestyleImage);
 
           return (
-            <li key={product.slug} className="w-44 shrink-0 snap-start sm:w-auto">
+            <li key={product.slug}>
               <ProductCard
                 name={product.name}
                 href={product.href}

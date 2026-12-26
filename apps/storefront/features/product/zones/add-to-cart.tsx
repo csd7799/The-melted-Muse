@@ -122,6 +122,7 @@ export function AddToCart({
               loading={pending}
               loadingLabel="Adding"
               aria-label={actionLabel}
+              class="min-w-[10rem] flex-1 sm:flex-none"
             >
               {sellable ? 'Add to cart' : 'Out of stock'}
             </Button>
@@ -161,7 +162,7 @@ export function AddToCart({
       */}
       <div
         aria-hidden="true"
-        className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t border-border-subtle bg-surface-card px-4 py-3 shadow-raised sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t border-border-subtle bg-surface-card/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-raised backdrop-blur-sm sm:hidden"
       >
         <span className="min-w-0 font-body text-body-sm text-text-muted">
           <span className="block truncate text-text-heading">{productName}</span>
