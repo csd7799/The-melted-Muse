@@ -101,7 +101,7 @@ export function CheckoutForm({ cart, staticMode = false }: CheckoutFormProps) {
           password field on this page and no login prompt, deliberately.
         */}
         <p className="font-body text-body-sm text-text-muted">
-          No account needed. We will email your confirmation, your proof and your invoice here.
+          No account needed. We use this to reply about your order.
         </p>
 
         <Field
@@ -205,8 +205,7 @@ export function CheckoutForm({ cart, staticMode = false }: CheckoutFormProps) {
             <span>
               Leave the invoice out of the parcel
               <span className="block text-text-muted">
-                The recipient never sees what you paid. Your tax invoice still comes to you by
-                email.
+                The recipient never sees what you paid.
               </span>
             </span>
           </label>
