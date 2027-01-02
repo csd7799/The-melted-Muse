@@ -19,28 +19,51 @@ export const metadata: Metadata = {
   alternates: { canonical: '/custom-orders' },
 };
 
-const RANGES = [
+interface Range {
+  readonly id: string;
+  readonly heading: string;
+  readonly body: string;
+  /** Pieces seen on the brand's own Instagram. `reel` links to the post that shows it. */
+  readonly pieces: readonly { readonly label: string; readonly reel?: string }[];
+}
+
+const RANGES: readonly Range[] = [
   {
     id: 'crochet',
     heading: 'Handmade crochet',
-    body: 'Crochet pieces made by hand. Tell us what you have in mind and the colours you like, and we will show you what is possible.',
+    body: 'Soft toys, flowers and charms, made stitch by stitch. Tell us the colours you like.',
+    pieces: [
+      { label: 'Crochet puppy', reel: 'DdjWe_5hpYx' },
+      { label: 'Crochet rose bouquet', reel: 'DdbmY5Wtlc6' },
+      { label: 'Cherry charm with pearls', reel: 'DdbmY5Wtlc6' },
+    ],
   },
   {
     id: 'hampers',
     heading: 'Gift hampers',
-    body: 'Candles and handmade pieces put together as one gift. Share the occasion, your budget and the date you need it.',
+    body: 'Candles, crochet and small treats put together in one box, for birthdays, Raksha Bandhan or just because. Share the occasion, your budget and the date you need it.',
+    pieces: [],
   },
   {
     id: 'custom',
-    heading: 'Custom candles',
-    body: 'Ask for a colour, a scent or your own wording on a candle from the shop.',
+    heading: 'More candles, and custom colours',
+    body: 'These are on our Instagram and not in the shop yet. You can also ask for a colour, a scent or your own wording on any candle.',
+    pieces: [
+      { label: 'Flower candles in patterned tins', reel: 'DePBMjvhN87' },
+      { label: 'Loose daisy candles', reel: 'Dd5zUlThYJJ' },
+      { label: 'Carved pillar candles' },
+      { label: 'Red lotus candle' },
+      { label: 'Lady bust with flowers in her hair' },
+      { label: 'Teddy bear candles in more colours' },
+    ],
   },
   {
     id: 'bulk',
     heading: 'Bulk orders',
     body: 'Favours and gifts in quantity, for weddings, festivals and teams. Message early: everything is made by hand.',
+    pieces: [],
   },
-] as const;
+];
 
 const STEPS = [
   'Message us with what you would like, the quantity and the date.',
@@ -87,6 +110,24 @@ export default function CustomOrdersPage() {
           >
             <h2 className="font-display text-heading-md text-text-heading">{range.heading}</h2>
             <p className="mt-2 font-body text-body-md text-text-body">{range.body}</p>
+            {range.pieces.length === 0 ? null : (
+              <ul className="mt-4 flex list-disc flex-col gap-1 pl-5 font-body text-body-md text-text-body">
+                {range.pieces.map((piece) => (
+                  <li key={piece.label}>
+                    {piece.reel === undefined ? (
+                      piece.label
+                    ) : (
+                      <a
+                        href={`https://www.instagram.com/reel/${piece.reel}/`}
+                        className="underline underline-offset-4"
+                      >
+                        {piece.label}
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         ))}
       </div>
