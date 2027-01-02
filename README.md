@@ -40,7 +40,7 @@ npm test
 npx vercel --prod                          # publishes to the live site
 ```
 
-For local use, set `TMM_STATIC_CATALOGUE=1` in `apps/storefront/.env.local`, or the shop will look for
+For local use, copy `apps/storefront/.env.example` to `.env.local` beside it and set `TMM_STATIC_CATALOGUE=1`, or the shop will look for
 the undeployed backend. Every setting is explained in `apps/storefront/.env.example`.
 
 Code comments cite section numbers such as §9.1. Those refer to the original planning document in

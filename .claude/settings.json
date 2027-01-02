@@ -4,5 +4,8 @@
       "PowerShell(git config --global user.name)",
       "PowerShell(git config --global user.email)"
     ]
+  },
+  "enabledPlugins": {
+    "marketing@anthropic-plugin-directory": true
   }
 }
