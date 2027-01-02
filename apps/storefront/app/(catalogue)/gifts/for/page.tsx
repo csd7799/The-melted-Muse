@@ -38,7 +38,7 @@ export default function RecipientHubPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <header className="max-w-[65ch]">
-        <h1 className="font-display text-display-md text-text-heading">Gifts by recipient</h1>
+        <h1 className="font-display text-display-lg-mobile sm:text-display-lg text-text-heading">Gifts by recipient</h1>
         <p className="mt-3 font-body text-body-lg text-text-body">
           The hardest part of a gift is rarely the budget — it is knowing what suits the person. Each
           page below is a short list chosen for one recipient, with the scent notes stated plainly.

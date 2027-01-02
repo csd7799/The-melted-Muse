@@ -24,7 +24,7 @@ import { SECURITY_HEADERS } from './lib/security/headers.ts';
  * React 19 is declared in the root `package.json` so npm hoists *it* to the
  * root — where `next` also lives, so Next and the app share one copy — and the
  * backend's `^18.3.1` nests under `apps/backend` for Medusa. See the `//react`
- * note in the root `package.json` and OQ9 in `docs/OPEN_QUESTIONS.md`.
+ * note in the root `package.json` and OQ9 in `docs/archive/OPEN_QUESTIONS.md`.
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
@@ -109,6 +109,11 @@ const nextConfig: NextConfig = {
         headers: SECURITY_HEADERS.map(({ key, value }) => ({ key, value })),
       },
     ];
+  },
+
+  /** Segmented sitemaps keep their conventional filenames; see the route for why. */
+  async rewrites() {
+    return [{ source: '/sitemap-:segment.xml', destination: '/sitemaps/:segment' }];
   },
 
   /** Deterministic trailing-slash behaviour, so canonical URLs are stable (§24). */

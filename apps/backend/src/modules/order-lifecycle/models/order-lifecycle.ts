@@ -23,7 +23,7 @@ import { model } from '@medusajs/framework/utils'
  * of a decision as much as for the decision itself.
  *
  * @see packages/order-lifecycle — the machine these rows feed
- * @see docs/erd.md §2
+ * @see docs/architecture/erd.md §2
  */
 export const OrderLifecycle = model
   .define('order_lifecycle', {
@@ -57,7 +57,7 @@ export const OrderLifecycle = model
   /**
    * The proofing queue and the dispatch view both filter on state and order by
    * age — the two screens §21.5 says the owner spends ninety percent of their
-   * time in. An index that exists for a stated reason (docs/erd.md §8).
+   * time in. An index that exists for a stated reason (docs/architecture/erd.md §8).
    */
   .indexes([{ on: ['lifecycle_state', 'created_at'] }])
 

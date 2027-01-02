@@ -142,7 +142,7 @@ function candidatesIn(line: string): string[] {
     if (target !== undefined) found.push(target)
   }
 
-  // Deduplicated: `[the ERD](docs/erd.md)` matches both rules above, and one
+  // Deduplicated: `[the ERD](docs/architecture/erd.md)` matches both rules above, and one
   // citation reported twice is one citation, not two problems.
   return [...new Set(found.map(stripSentencePunctuation))]
 }
@@ -150,7 +150,7 @@ function candidatesIn(line: string): string[] {
 /**
  * Sentence punctuation is not part of a path.
  *
- * `…recorded in docs/OPEN_QUESTIONS.md.` ends a sentence; the full stop belongs
+ * `…recorded in docs/archive/OPEN_QUESTIONS.md.` ends a sentence; the full stop belongs
  * to the author, not to the filename. A path never legitimately ends in one of
  * these, so stripping them is safe — and `foo.md` is untouched, because it does
  * not end with a bare dot.

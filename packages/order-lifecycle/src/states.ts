@@ -79,7 +79,7 @@ export type OrderLifecycleState =
 /**
  * Every state, in the order §43.3 presents them. Useful for exhaustiveness
  * tests, for the admin filter list, and for the database CHECK constraint that
- * mirrors this union (see `docs/erd.md`).
+ * mirrors this union (see `docs/architecture/erd.md`).
  */
 export const ALL_ORDER_LIFECYCLE_STATES: readonly OrderLifecycleState[] =
   Object.freeze(Object.values(ORDER_LIFECYCLE_STATES))

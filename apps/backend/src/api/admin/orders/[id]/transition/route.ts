@@ -65,7 +65,7 @@ type TransitionBody = {
  * an unclaimed user should be able to do the least, not the most — the failure
  * mode of the opposite default is a junior account starting production runs.
  *
- * Tracked as OQ12 in `docs/OPEN_QUESTIONS.md`.
+ * Tracked as OQ12 in `docs/archive/OPEN_QUESTIONS.md`.
  */
 function actorRoleOf(req: AuthenticatedMedusaRequest): ActorRole {
   const claimed = (req.auth_context.app_metadata as Record<string, unknown> | undefined)?.[

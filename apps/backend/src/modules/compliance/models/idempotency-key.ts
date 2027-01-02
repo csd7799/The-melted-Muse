@@ -1,7 +1,7 @@
 import { model } from "@medusajs/framework/utils"
 
 /**
- * Replay protection for writes that must not happen twice — `docs/erd.md` §6,
+ * Replay protection for writes that must not happen twice — `docs/architecture/erd.md` §6,
  * open question **OQ14**.
  *
  * ─────────────────────────────────────────────────────────────────────────────
@@ -80,7 +80,7 @@ export const IdempotencyKey = model
     claimed_at: model.dateTime(),
   })
   /**
-   * The replay check on every money and stock write (`docs/erd.md` §8). Unique,
+   * The replay check on every money and stock write (`docs/architecture/erd.md` §8). Unique,
    * because the uniqueness *is* the mechanism: the insert that fails is how a
    * duplicate request finds out it is one.
    */

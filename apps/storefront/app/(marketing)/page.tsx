@@ -63,7 +63,7 @@ export const metadata: Metadata = {
    * without this the homepage reads "… The Melted Muse · The Melted Muse".
    */
   title: {
-    absolute: 'The Muse Studio — Scented Candles, Hand-Poured in Mumbai',
+    absolute: 'The Muse Studio — Handmade Candles, Crochet and Gift Hampers',
   },
   /*
    * Candles only, and no teddy bears. The description is what a search result
@@ -71,7 +71,7 @@ export const metadata: Metadata = {
    * click that bounces.
    */
   description:
-    'Hand-poured soy and beeswax candles — bubble, sculpted, floral and jar candles, and festive modak and motichoor. Made to order in Mumbai and delivered across India.',
+    'Hand-poured bubble, sculpted, floral and festive candles, handmade crochet and gift hampers. Made to order in Mumbai and delivered across India.',
   alternates: { canonical: '/' },
 };
 
@@ -117,8 +117,8 @@ export default async function HomePage() {
       catalogue === undefined ? null : (
         <ProductRailSection
           id="bestsellers"
-          heading="Customer Favourites & Bestsellers"
-          standfirst="Hand-poured in small batches in Mumbai. Clean burning and made to order."
+          heading="A few of our candles"
+          standfirst="Hand-poured in small batches in Mumbai, and made to order."
           action={{ label: 'See all candles', href: '/shop' }}
           products={catalogue.products.slice(0, 8)}
           currency={catalogue.currency}

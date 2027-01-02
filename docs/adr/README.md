@@ -15,7 +15,7 @@ Format: context → decision → consequences → what would reverse it.
 
 ## Relationship to `DECISIONS.md`
 
-[`DECISIONS.md`](../../DECISIONS.md) at the repository root is the **register** — the
+[`DECISIONS.md`](../architecture/DECISIONS.md) at the repository root is the **register** — the
 one-page index of everything ruled, with reversal cost and a *locked after* sprint
 for each. The ADRs here carry the **detail** for decisions that needed more than a
 table row: full context, consequences, and what would reverse them.
@@ -26,12 +26,12 @@ consequences that follow from it.
 **Already ruled in the register, no separate ADR needed** — D2 (modular monolith),
 D3 (typed production artefacts), D4 (single operational state machine), D5
 (engine-native admin extended in place), D6 (auth topology), D7 (first approved
-install), and C1–C6. See [`DECISIONS.md`](../../DECISIONS.md) §1–§2.
+install), and C1–C6. See [`DECISIONS.md`](../architecture/DECISIONS.md) §1–§2.
 
 ## Still open
 
 | Ref | Recommendation being assumed | Cost if overturned later |
 |---|---|---|
 | — | MikroORM throughout, not §26.4's "Prisma or equivalent" | Two migration histories over one database |
-| §42.1 | The eighteen owner *commercial* decisions | See [`DECISIONS.md`](../../DECISIONS.md) §5 — #4, #5, #6 and #13 bind first |
-| OQ1–n | Operational inputs still needed | See [`docs/OPEN_QUESTIONS.md`](../OPEN_QUESTIONS.md) |
+| §42.1 | The eighteen owner *commercial* decisions | See [`DECISIONS.md`](../architecture/DECISIONS.md) §5 — #4, #5, #6 and #13 bind first |
+| OQ1–n | Operational inputs still needed | See [`docs/archive/OPEN_QUESTIONS.md`](../archive/OPEN_QUESTIONS.md) |

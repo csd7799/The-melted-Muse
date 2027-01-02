@@ -1,7 +1,7 @@
 # `@tmm/order-lifecycle`
 
 The order state machine from **Website Planning Document v6.0 §43.3**, implemented as roadmap task
-**E0.6** and ruled on in [`DECISIONS.md`](../../DECISIONS.md) **D4**.
+**E0.6** and ruled on in [`DECISIONS.md`](../../docs/architecture/DECISIONS.md) **D4**.
 
 > §43.6: *"The order state machine in §43.3 is implemented as an enumeration with transition guards,
 > and tested — **before any screen that changes an order status is built**."*
@@ -69,7 +69,7 @@ node --test --experimental-strip-types packages/order-lifecycle/src/*.test.ts
 ## Where this deviates from §43.3
 
 Both deviations are marked `beyondSpec` in the transition table and tracked in
-[`docs/OPEN_QUESTIONS.md`](../../docs/OPEN_QUESTIONS.md):
+[`docs/archive/OPEN_QUESTIONS.md`](../../docs/archive/OPEN_QUESTIONS.md):
 
 | | Deviation | Why |
 |---|---|---|

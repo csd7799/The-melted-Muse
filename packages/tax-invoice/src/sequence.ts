@@ -37,7 +37,7 @@
  *      demonstrated to have been.
  * ─────────────────────────────────────────────────────────────────────────────
  *
- * @see docs/erd.md §6 — `invoice_sequence`, `invoice`
+ * @see docs/architecture/erd.md §6 — `invoice_sequence`, `invoice`
  * @see IMPLEMENTATION_ROADMAP.md G7, R11
  */
 

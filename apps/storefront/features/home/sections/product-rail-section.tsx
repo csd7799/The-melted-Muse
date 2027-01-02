@@ -120,7 +120,7 @@ export function ProductRailSection({
           <span className="font-display text-body-md font-semibold text-text-heading">
             Scented Jars
           </span>
-          <span className="font-body text-xs text-text-muted">Soy aromatherapy</span>
+          <span className="font-body text-xs text-text-muted">Floral &amp; layered</span>
         </a>
         <a
           href="/personalisation"
@@ -132,7 +132,7 @@ export function ProductRailSection({
           <span className="font-display text-body-md font-semibold text-text-heading">
             Personalised Gifts
           </span>
-          <span className="font-body text-xs text-text-muted">Custom name & proof</span>
+          <span className="font-body text-xs text-text-muted">Your own wording</span>
         </a>
       </div>
 

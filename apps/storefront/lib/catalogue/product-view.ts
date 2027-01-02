@@ -264,7 +264,7 @@ export interface ProductView {
    * So the model follows §21.2, and the divergence is recorded rather than
    * papered over. Whether §12.1's rooms and seasons should become real
    * dimensions is a merchandising call for the owner — raised in
-   * `docs/OPEN_QUESTIONS.md`.
+   * `docs/archive/OPEN_QUESTIONS.md`.
    * ───────────────────────────────────────────────────────────────────────────
    */
   readonly tags: Readonly<Record<TagDimension, readonly TagLink[]>>;

@@ -15,7 +15,7 @@ description: >-
 This repository already documents itself unusually well. The job here is to keep
 that true, in the house style, without inflating what was actually achieved.
 
-**Read `docs/e6-delivery-promise.md` and `docs/e0-10-sandbox-order.md` before
+**Read `docs/archive/e6-delivery-promise.md` and `docs/archive/e0-10-sandbox-order.md` before
 writing.** They are the two worked examples of this format. Match their voice:
 declarative, specific, willing to name the failure a decision was avoiding.
 
@@ -111,7 +111,7 @@ is the register: one row, with reversal cost and a *locked after* sprint.
 form, plus a row in `docs/adr/README.md`. The register wins on *what*; an ADR
 wins on *why*.
 
-**`docs/OPEN_QUESTIONS.md`** — when a question was raised, resolved, or
+**`docs/archive/OPEN_QUESTIONS.md`** — when a question was raised, resolved, or
 re-scoped. Add the dated line to the log table at the bottom; that table is the
 project's memory of when things were learned.
 

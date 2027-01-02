@@ -3,7 +3,6 @@ import type { Metadata } from 'next';
 import { Button } from '@tmm/ui/button';
 
 import { policyBySlug } from '@/lib/content/policies.ts';
-import { collectionPath } from '@/lib/url/routes.ts';
 
 /**
  * `/personalisation` — "how personalisation works", the explainer §9.1's menu
@@ -62,7 +61,7 @@ export default function PersonalisationPage() {
 
   return (
     <div className="mx-auto max-w-[70ch] px-4 py-10">
-      <h1 className="font-display text-display-md text-text-heading">
+      <h1 className="font-display text-display-lg-mobile sm:text-display-lg text-text-heading">
         You see it before we make it
       </h1>
       <p className="mt-3 font-body text-body-lg text-text-body">
@@ -102,7 +101,7 @@ export default function PersonalisationPage() {
       </section>
 
       <div className="mt-10">
-        <a href={collectionPath('personalised-candles')} className="rounded-md outline-none">
+        <a href="/products/customised-heart-candle" className="rounded-md outline-none">
           <Button variant="primary" size="lg">
             Personalise a candle
           </Button>

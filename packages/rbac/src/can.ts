@@ -75,7 +75,7 @@ export type Decision =
  * Treating "no cap configured" as "no cap" is the failure this sentence exists
  * to prevent.
  *
- * @see docs/OPEN_QUESTIONS.md OQ20
+ * @see docs/archive/OPEN_QUESTIONS.md OQ20
  */
 export const REFUND_CAP_REQUIRED =
   'A manager refund is capped by amount (§8). The cap is configuration, not code — OQ20. Refuse the refund if no cap is configured; do not treat an unset cap as unlimited.'

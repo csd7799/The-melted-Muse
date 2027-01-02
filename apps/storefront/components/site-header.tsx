@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState } from 'react';
 
 import { Modal } from '@tmm/ui/modal';
@@ -56,15 +57,20 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-border-subtle bg-surface-page/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2.5 sm:gap-4 sm:py-3">
         {/*
-          The wordmark is a link to the home page and carries the site name as
-          text rather than as an image with alt — it is the highest-value string
-          on every page for both a screen reader and a crawler.
+          The logo lockup, linking home. The alt text is the site name, so a
+          screen reader and a crawler still get the highest-value string here.
         */}
         <a
           href="/"
-          className="whitespace-nowrap rounded-md font-display text-base font-medium text-text-heading outline-none focus-visible:ring-2 focus-visible:ring-brand-amber-deep focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page sm:text-heading-sm"
+          className="shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand-amber-deep focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
         >
-          The Muse Studio
+          <Image
+            src="/brand/wordmark.png"
+            alt="The Muse Studio"
+            width={1201}
+            height={195}
+            className="h-7 w-auto sm:h-8"
+          />
         </a>
 
         {/* Desktop: the five items, each with a hover/focus panel. */}
@@ -180,7 +186,7 @@ export function SiteHeader() {
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
         title="Menu"
-        description="Browse our candles, read about the workshop, or get help with an order."
+        description="Browse candles, crochet and hampers, read about the workshop, or get help with an order."
         presentation="drawer"
         closeLabel="Close menu"
       >

@@ -3,8 +3,8 @@
 **Every procedure in this repository ends by telling you to write something down. This is where it
 goes.**
 
-[`launch-checklist.md`](../launch-checklist.md) has eight rows with an empty **Evidence** cell.
-[`accessibility-pass.md`](../accessibility-pass.md) ends its keyboard procedure with *"Record the
+[`launch-checklist.md`](../archive/launch-checklist.md) has eight rows with an empty **Evidence** cell.
+[`accessibility-pass.md`](../archive/accessibility-pass.md) ends its keyboard procedure with *"Record the
 date, the build, and who did it. An undated pass is not evidence."*
 [`runbooks/database-restore.md`](../runbooks/database-restore.md) §5 says *"Record: time to first
 queryable, time to verified, total elapsed, and measured data loss."*
@@ -64,5 +64,5 @@ separating, because only one of them is waiting on the environment work:
 
 ---
 
-*Referenced by [`launch-checklist.md`](../launch-checklist.md). Update a record in the same PR as
+*Referenced by [`launch-checklist.md`](../archive/launch-checklist.md). Update a record in the same PR as
 the run, never afterwards.*

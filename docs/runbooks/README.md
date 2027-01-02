@@ -26,7 +26,7 @@ go when that is not it.
 ## The honest status of every one of them
 
 **None of these has been executed.** They are written against the architecture as designed
-([TECHNICAL_ARCHITECTURE.md](../../TECHNICAL_ARCHITECTURE.md) §17–§18) and against
+([TECHNICAL_ARCHITECTURE.md](../architecture/TECHNICAL_ARCHITECTURE.md) §17–§18) and against
 [ADR 0003](../adr/0003-hosting-platform.md)'s hosting decisions, not against a system anyone has
 operated — because the production environment does not exist yet.
 

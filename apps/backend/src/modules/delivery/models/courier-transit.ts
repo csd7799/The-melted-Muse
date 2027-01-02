@@ -30,7 +30,7 @@ import { model } from '@medusajs/framework/utils'
  * being a day optimistic costs the occasion.
  * ─────────────────────────────────────────────────────────────────────────────
  *
- * @see docs/OPEN_QUESTIONS.md OQ7
+ * @see docs/archive/OPEN_QUESTIONS.md OQ7
  * @see IMPLEMENTATION_ROADMAP.md E11 — Shiprocket rates
  */
 export const CourierTransit = model.define('courier_transit', {

@@ -1,5 +1,5 @@
 {
-  "//": "GENERATED from scripts/page-budgets.mjs — do not edit by hand; `npm run lighthouse:check` fails on drift. Measured: homepage, product. Built but NOT measured, because the route needs a seeded backend a CI runner does not have: category (/candles). No route yet: studio — E4.9 — the personalisation studio, Sprint 2; checkout — E7 — checkout, Sprint 4 (cart landed in Sprint 3). 2 of §29.2's 5 page types are gated. The rest are tracked in docs/launch-checklist.md.",
+  "//": "GENERATED from scripts/page-budgets.mjs — do not edit by hand; `npm run lighthouse:check` fails on drift. Measured: homepage, product. Built but NOT measured, because the route needs a seeded backend a CI runner does not have: category (/candles). No route yet: studio — E4.9 — the personalisation studio, Sprint 2; checkout — E7 — checkout, Sprint 4 (cart landed in Sprint 3). 2 of §29.2's 5 page types are gated. The rest are tracked in docs/archive/launch-checklist.md.",
   "ci": {
     "collect": {
       "startServerCommand": "npm run start --workspace @tmm/storefront",

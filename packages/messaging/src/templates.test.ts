@@ -26,7 +26,7 @@ describe('every event is deliverable on the guaranteed channel', () => {
   })
 
   it('has no template for a disabled channel — D15 defers the channel, not the drafts', () => {
-    // The nine WhatsApp drafts live in docs/whatsapp-templates.md, deliberately
+    // The nine WhatsApp drafts live in docs/archive/whatsapp-templates.md, deliberately
     // not in this catalogue: a registered template on a disabled channel is one
     // a dispatcher can select and then fail on.
     for (const event of ALL_EVENTS) {

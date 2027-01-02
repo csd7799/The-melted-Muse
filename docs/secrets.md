@@ -189,7 +189,7 @@ proxy for "is allowed to do this", and they leave the same audit row.
 **A user must have signed in at least once** before a role can be granted: the claim lives on the auth
 identity, and the identity is created by the first sign-in.
 
-**What a grant does not yet do is end an existing session** — see `docs/OPEN_QUESTIONS.md` **OQ27**.
+**What a grant does not yet do is end an existing session** — see `docs/archive/OPEN_QUESTIONS.md` **OQ27**.
 Cloudflare Access is the other half of that answer for a departing staff member, because removing them
 there ends the session regardless of the token.
 
@@ -198,14 +198,14 @@ there ends the session regardless of the token.
 ## Related
 
 - [`packages/rbac/`](../packages/rbac/) — what each role may do once authenticated (§8, D12)
-- [`DECISIONS.md`](../DECISIONS.md) D12 — the RBAC ruling
+- [`DECISIONS.md`](architecture/DECISIONS.md) D12 — the RBAC ruling
 - [`apps/backend/src/lib/admin-guard.ts`](../apps/backend/src/lib/admin-guard.ts) — where the claim
   and the second factor are read, and every denial audited (§8, §30.1)
 - [`apps/backend/src/lib/admin-roles.ts`](../apps/backend/src/lib/admin-roles.ts) — the single writer
   of the role claim
-- [`docs/OPEN_QUESTIONS.md`](OPEN_QUESTIONS.md) OQ12 — resolved by E8; an account with no claim still
+- [`docs/archive/OPEN_QUESTIONS.md`](archive/OPEN_QUESTIONS.md) OQ12 — resolved by E8; an account with no claim still
   resolves to `staff`, and a malformed one is now refused rather than downgraded
-- [`docs/OPEN_QUESTIONS.md`](OPEN_QUESTIONS.md) OQ27 — a role change does not yet revoke an open
+- [`docs/archive/OPEN_QUESTIONS.md`](archive/OPEN_QUESTIONS.md) OQ27 — a role change does not yet revoke an open
   session
-- [`docs/e8-order-management-admin.md`](e8-order-management-admin.md) — the record of the work that
+- [`docs/archive/e8-order-management-admin.md`](archive/e8-order-management-admin.md) — the record of the work that
   built both, including what has never been run

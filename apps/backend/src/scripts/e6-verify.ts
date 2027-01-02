@@ -18,7 +18,7 @@
  *
  *   npx medusa exec ./src/scripts/e6-verify.ts
  *
- * @see docs/e6-delivery-promise.md §7 items 5 and 6
+ * @see docs/archive/e6-delivery-promise.md §7 items 5 and 6
  */
 
 import type { ExecArgs } from '@medusajs/framework/types'

@@ -24,7 +24,7 @@ import { model } from '@medusajs/framework/utils'
  * role, not a model definition, and it belongs with E0.11's role work. Until
  * then this is append-only by discipline, which is weaker — tracked as OQ11.
  *
- * @see docs/erd.md §5
+ * @see docs/architecture/erd.md §5
  */
 export const LifecycleAuditLog = model
   .define('lifecycle_audit_log', {

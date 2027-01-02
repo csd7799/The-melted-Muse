@@ -1,7 +1,7 @@
 import { model } from "@medusajs/framework/utils"
 
 /**
- * The issued tax document — §30.4, `docs/erd.md` §6.
+ * The issued tax document — §30.4, `docs/architecture/erd.md` §6.
  *
  * ─────────────────────────────────────────────────────────────────────────────
  * ONE TABLE FOR INVOICES AND CREDIT NOTES, AND WHY
@@ -13,7 +13,7 @@ import { model } from "@medusajs/framework/utils"
  * export, and in the admin list.
  *
  * `series` is what tells them apart, and `credit_note_of` is what links the
- * second to the first. `docs/erd.md` names that column on `invoice`, which is the
+ * second to the first. `docs/architecture/erd.md` names that column on `invoice`, which is the
  * ERD already having made this decision.
  * ─────────────────────────────────────────────────────────────────────────────
  *
@@ -31,7 +31,7 @@ import { model } from "@medusajs/framework/utils"
  * by making the row mutable.
  *
  * @see packages/tax-invoice — the arithmetic, the format and the invariants
- * @see docs/erd.md §6 — the column list this mirrors
+ * @see docs/architecture/erd.md §6 — the column list this mirrors
  */
 export const Invoice = model
   .define("invoice", {

@@ -5,7 +5,7 @@ import { Button } from '@tmm/ui/button';
 import { ImageSlot } from '@tmm/ui/image-slot';
 
 import { CONTACT_CHANNELS } from '@/lib/content/contact-channels.ts';
-import { collectionPath } from '@/lib/url/routes.ts';
+import { shopPath } from '@/lib/url/routes.ts';
 
 /**
  * `/about` — §9.2's "About / Our story".
@@ -45,22 +45,18 @@ import { collectionPath } from '@/lib/url/routes.ts';
 export const metadata: Metadata = {
   title: 'Our story',
   description:
-    'The Muse Studio is a small workshop in Mumbai pouring soy candles by hand, in batches of twenty-four, with a name on the label. This is who makes them and how.',
+    'The Muse Studio, formerly The Melted Muse, makes hand-poured candles, handmade crochet and gift hampers in Mumbai. Made by hand, chosen by heart.',
   alternates: { canonical: '/about' },
 };
 
 const VALUES: readonly { readonly heading: string; readonly body: string }[] = [
   {
     heading: 'Made after you order, not before',
-    body: 'Almost everything here is poured or printed once you have bought it. It is slower, and it is why a candle with your mother’s name on it is possible at all — and why nothing sits in a warehouse losing its scent.',
-  },
-  {
-    heading: 'You see it before we make it',
-    body: 'Every personalised order gets a proof: a photograph of your design on the actual product, before anything is poured. Nothing enters production until you have said yes to it.',
+    body: 'Each piece is made for the person who ordered it. It takes a little longer, and it is why you can ask for a colour, a scent or a name.',
   },
   {
     heading: 'We say what things are',
-    body: 'Soy wax, not "natural wax blend". Phthalate-free fragrance oils, with the load stated. Burn time measured rather than estimated. If a thing is out of stock the page says so instead of quietly taking the order.',
+    body: 'Where a candle uses gel wax as well as soy, the product page says so. If something cannot be made in time, we tell you before you pay.',
   },
 ];
 
@@ -68,19 +64,19 @@ export default function AboutPage() {
   return (
     <div className="mx-auto max-w-[70ch] px-4 py-10">
       <h1 className="font-display text-display-lg text-text-heading">
-        A workshop in Mumbai, and twenty-four jars at a time
+        Made by hand, chosen by heart
       </h1>
 
       <p className="mt-5 font-body text-body-lg text-text-body">
-        The Muse Studio started because a gift that had somebody’s name on it was, in India in 2024,
-        either mass-produced with a sticker or unaffordable. There was very little in between, and
-        nothing that was both properly made and personal.
+        The Muse Studio is a small handmade brand in Mumbai. If you knew us as The Melted Muse, you
+        are in the right place: the name is new, and there is more to choose from.
       </p>
 
       <p className="mt-4 font-body text-body-md text-text-body">
-        So we make the in-between. Soy candles poured by hand in small batches, with the recipient’s
-        name printed on the label, and a proof sent to you before anything is made. Teddy bears and
-        t-shirts followed, for the occasions a candle does not cover.
+        We still pour every candle by hand: sculpted florals, bubble cubes, festive modak and
+        motichoor, and hearts that carry your own words. Alongside them we now make{' '}
+        <a href="/custom-orders#crochet" className="underline underline-offset-4">crochet</a> and{' '}
+        <a href="/custom-orders#hampers" className="underline underline-offset-4">gift hampers</a>.
       </p>
 
       {/*
@@ -90,7 +86,7 @@ export default function AboutPage() {
         with the craft story only works if the story is shown.
       */}
       <section id="craft" className="mt-12 scroll-mt-8">
-        <h2 className="font-display text-heading-lg text-text-heading">Craft and process</h2>
+        <h2 className="font-display text-heading-md text-text-heading">Craft and process</h2>
 
         <div className="mt-5">
           <ImageSlot ratio="editorialHero" radius="md">
@@ -106,25 +102,13 @@ export default function AboutPage() {
         </div>
 
         <p className="mt-5 font-body text-body-md text-text-body">
-          A batch is twenty-four jars. The wax is melted to 85°C, the fragrance added at 65°C so the
-          oils bind rather than evaporate, and the jars are poured at 55°C — pour hotter and the wax
-          pulls away from the glass as it cools, which is the frosted ring you see on a cheap candle.
-        </p>
-
-        <p className="mt-4 font-body text-body-md text-text-body">
-          Each jar then rests for forty-eight hours before its wick is trimmed and its label applied.
-          That resting period is the single biggest difference between a candle that burns evenly and
-          one that tunnels, and it is also the reason we cannot make one in an afternoon.
-        </p>
-
-        <p className="mt-4 font-body text-body-md text-text-body">
-          Labels are printed here, on the same day the jar is filled, from the proof you approved.
-          One person checks every jar against its proof before it is boxed.
+          Pieces are made to order in small batches. Wax is poured by hand, and flowers, pearls, foil
+          and lettering are set in place one at a time, so no two are quite identical.
         </p>
       </section>
 
       <section className="mt-12">
-        <h2 className="font-display text-heading-lg text-text-heading">What we hold to</h2>
+        <h2 className="font-display text-heading-md text-text-heading">What we hold to</h2>
         <dl className="mt-5 flex flex-col gap-6">
           {VALUES.map((value) => (
             <div key={value.heading}>
@@ -145,7 +129,7 @@ export default function AboutPage() {
         </p>
 
         <div className="mt-5 flex flex-wrap gap-3">
-          <a href={collectionPath('personalised-candles')} className="rounded-md outline-none">
+          <a href={shopPath()} className="rounded-md outline-none">
             <Button variant="primary">See what we make</Button>
           </a>
           <a href="/contact" className="rounded-md outline-none">

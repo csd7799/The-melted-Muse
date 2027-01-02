@@ -2,7 +2,7 @@ import { Migration } from "@medusajs/framework/mikro-orm/migrations";
 
 /**
  * Constraints and query indexes for the transactional outbox (I4, G6,
- * `docs/erd.md` §6).
+ * `docs/architecture/erd.md` §6).
  *
  * **The table itself is created by `Migration20260729072116`**, which the model
  * generator owns and keeps in step with `.snapshot-compliance.json`. This

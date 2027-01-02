@@ -59,7 +59,7 @@ export const ORDER_EVENTS = {
    * says how an order leaves that state, which would make `remake` a dead end
    * that no order could ship from. This event is the minimum addition that makes
    * the table complete, and it is flagged rather than hidden. See
-   * `docs/OPEN_QUESTIONS.md` OQ1 — the owner may prefer a distinct
+   * `docs/archive/OPEN_QUESTIONS.md` OQ1 — the owner may prefer a distinct
    * `remake_in_production` state to keep the remake rate in §0.5 measurable.
    */
   REMAKE_PRODUCTION_STARTED: 'remake_production_started',

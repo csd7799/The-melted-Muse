@@ -28,7 +28,7 @@ export const metadata: Metadata = { title: 'Proofs' };
 export default function AccountProofsPage() {
   return (
     <div>
-      <h1 className="font-display text-display-md text-text-heading">Proofs to approve</h1>
+      <h1 className="font-display text-display-lg-mobile sm:text-display-lg text-text-heading">Proofs to approve</h1>
       <div className="mt-8">
         <SignedOut wanted="Proofs waiting for your approval" />
       </div>

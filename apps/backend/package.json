@@ -20,7 +20,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "//seed": "Roadmap E0.9 — the seeded local environment (§31.1). Idempotent: every step reports whether it created or reused, so it is safe to re-run at any time. Needs `npm run infra:up` at the repository root; does NOT need a running backend. Run it before e2e:sandbox-order, which requires a region.",
     "seed": "medusa exec ./src/scripts/seed.ts",
-    "//e2e:sandbox-order": "Roadmap E0.10 — pushes one order through a RUNNING server over HTTP and prints a transcript. Needs `npm run dev` in another terminal. Point it elsewhere with TMM_BASE_URL. See docs/e0-10-sandbox-order.md.",
+    "//e2e:sandbox-order": "Roadmap E0.10 — pushes one order through a RUNNING server over HTTP and prints a transcript. Needs `npm run dev` in another terminal. Point it elsewhere with TMM_BASE_URL. See docs/archive/e0-10-sandbox-order.md.",
     "e2e:sandbox-order": "medusa exec ./src/scripts/e0-10-sandbox-order.ts",
     "//reconcile:stock": "E12 / §32.1 item 7 — the ledger reconciliation that docs/runbooks/database-restore.md §3.3 and load-tests/README.md both name as a pass condition and both described only in prose. Read-only: it never appends a correcting row, because a reconciliation that repairs what it finds destroys the evidence it exists to surface. Exits non-zero on divergence so it can gate a restore cut-over or a load run from a shell script. Pass --json to capture a drill record. NOTE the identity it asserts is ledger sum == stocked - reserved, NOT ledger sum == stocked; OQ18 ledgers a reservation immediately as `sale`, so the ledger tracks available. The runbook's prose was ambiguous on exactly this point.",
     "reconcile:stock": "medusa exec ./src/scripts/reconcile-stock.ts",

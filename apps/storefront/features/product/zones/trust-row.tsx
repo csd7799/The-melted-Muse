@@ -59,8 +59,8 @@ const ITEMS: readonly TrustItem[] = [
     ),
   },
   {
-    label: 'Secure payment',
-    detail: 'Razorpay — cards, UPI and netbanking. We never see your card details.',
+    label: 'Pay after we confirm',
+    detail: 'We message you UPI details once your order is confirmed. No card needed here.',
     icon: (
       <svg {...iconProps}>
         <rect x="4" y="10" width="16" height="10" rx="2" />
@@ -79,8 +79,8 @@ const ITEMS: readonly TrustItem[] = [
     ),
   },
   {
-    label: 'GST invoice',
-    detail: 'A proper tax invoice with every order, emailed the moment it ships.',
+    label: 'Talk to the maker',
+    detail: 'Questions or a custom colour? Message @thee_muse_studio on Instagram.',
     icon: (
       <svg {...iconProps}>
         <path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z" />

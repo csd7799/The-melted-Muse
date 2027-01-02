@@ -34,7 +34,7 @@
  *
  * @see docs/runbooks/database-restore.md §3.3, §4
  * @see load-tests/README.md — "What passing means"
- * @see docs/OPEN_QUESTIONS.md OQ18
+ * @see docs/archive/OPEN_QUESTIONS.md OQ18
  * @see §21.4, §27.2, §31.3
  */
 

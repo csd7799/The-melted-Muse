@@ -29,7 +29,7 @@ import type PaymentsModuleService from '../../../modules/payments/service'
  * only navigates the user."*
  *
  * This endpoint has been the missing piece of E7 since Sprint 0, and its absence
- * is recorded: `docs/e0-10-sandbox-order.md` marks the E0.10 walk **PARTIAL**
+ * is recorded: `docs/archive/e0-10-sandbox-order.md` marks the E0.10 walk **PARTIAL**
  * because nothing could move an order out of `pending_payment`.
  * `guardPaymentSignatureVerified` has been in `@tmm/order-lifecycle` refusing the
  * transition for want of a boolean that nothing produced. This route produces it.

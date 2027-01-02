@@ -215,7 +215,7 @@ const lateCancellationRules: readonly TransitionRule[] = [
     effects: [EFFECTS.REFUND_PAYMENT, EFFECTS.RESTOCK_UNIT],
     spec: 'No row in §43.3',
     beyondSpec:
-      'DECISIONS.md C7 — §43.3 is silent on cancelling a NON-personalised order at or after in_production. Ruled by the owner 2026-07-29: allowed up to `packed` with a restock. See docs/OPEN_QUESTIONS.md OQ2.',
+      'DECISIONS.md C7 — §43.3 is silent on cancelling a NON-personalised order at or after in_production. Ruled by the owner 2026-07-29: allowed up to `packed` with a restock. See docs/archive/OPEN_QUESTIONS.md OQ2.',
   },
   {
     from: S.REMAKE,
@@ -366,7 +366,7 @@ export const TRANSITIONS: readonly TransitionRule[] = Object.freeze([
     effects: [EFFECTS.CONSUME_PRODUCTION_CAPACITY],
     spec: 'No row in §43.3',
     beyondSpec:
-      '§43.3 routes a QC failure to `remake` but never says how an order leaves it, which would make `remake` a dead end no order could ship from. This is the minimum edge that completes the table. See docs/OPEN_QUESTIONS.md OQ1.',
+      '§43.3 routes a QC failure to `remake` but never says how an order leaves it, which would make `remake` a dead end no order could ship from. This is the minimum edge that completes the table. See docs/archive/OPEN_QUESTIONS.md OQ1.',
   },
 
   /* ---- fulfilment ------------------------------------------------------- */

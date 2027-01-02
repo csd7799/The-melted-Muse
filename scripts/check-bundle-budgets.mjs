@@ -118,6 +118,7 @@ const ROUTE_BUDGETS = [
    */
   { route: '/(marketing)/about/page', budget: 'homepage' },
   { route: '/(marketing)/contact/page', budget: 'homepage' },
+  { route: '/(marketing)/custom-orders/page', budget: 'homepage' },
   { route: '/(marketing)/faq/page', budget: 'homepage' },
   { route: '/(marketing)/personalisation/page', budget: 'homepage' },
   { route: '/(marketing)/shipping/page', budget: 'homepage' },

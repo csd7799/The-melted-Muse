@@ -76,7 +76,7 @@ export default async function CheckoutPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="font-display text-display-md text-text-heading">Checkout</h1>
+      <h1 className="font-display text-display-lg-mobile sm:text-display-lg text-text-heading">Checkout</h1>
 
       <div className="mt-8 lg:grid lg:grid-cols-[1fr_22rem] lg:items-start lg:gap-10">
         {/*

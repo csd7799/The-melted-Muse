@@ -2,7 +2,7 @@ import { model } from "@medusajs/framework/utils"
 
 /**
  * The gapless document counter — roadmap gap **G7**, risk **R11**,
- * `docs/erd.md` §6.
+ * `docs/architecture/erd.md` §6.
  *
  * ─────────────────────────────────────────────────────────────────────────────
  * ONE ROW PER (SERIES, FINANCIAL YEAR). THAT ROW IS A LOCK.

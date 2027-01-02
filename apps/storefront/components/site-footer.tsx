@@ -1,4 +1,7 @@
+import Image from 'next/image';
+
 import { FOOTER_SECTIONS } from '@/features/navigation/primary-nav.ts';
+import { CONTACT_CHANNELS } from '@/lib/content/contact-channels.ts';
 
 /**
  * The site footer (§9.2).
@@ -59,7 +62,12 @@ export function SiteFooter() {
           ))}
         </div>
 
-        <div className="mt-10 border-t border-border-subtle pt-6">
+        <div className="mt-10 flex flex-col items-center gap-3 border-t border-border-subtle pt-8 text-center">
+          <Image src="/brand/logo.png" alt="" width={112} height={112} loading="lazy" />
+          <p className="font-display text-body-md text-text-heading">Made by hand. Chosen by heart.</p>
+          <a href={CONTACT_CHANNELS.instagram.profileHref} className={FOOTER_LINK}>
+            Follow {CONTACT_CHANNELS.instagram.handle} on Instagram
+          </a>
           <p className="font-body text-body-sm text-text-muted">
             {/*
               A fixed year, not `new Date().getFullYear()`. On a statically
@@ -68,7 +76,7 @@ export function SiteFooter() {
               in a client component it is a hydration mismatch instead. Neither
               failure is worth the automation on a string that changes annually.
             */}
-            © 2026 The Muse Studio. Hand-poured in Mumbai, India.
+            © 2027 The Muse Studio. Hand-poured in Mumbai, India.
           </p>
         </div>
       </div>

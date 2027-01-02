@@ -1,0 +1,35 @@
+name: Site check
+
+# Runs on GitHub's machines, so nobody's laptop needs to be on. GitHub emails the
+# person who last edited this schedule when a run fails.
+on:
+  schedule:
+    - cron: '17 3 * * *' # 8:47 am IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the live pages
+        env:
+          SITE: https://themeltedmuse.vercel.app
+        run: |
+          failed=0
+          for path in / /shop /custom-orders /about /contact /faq /cart /shipping /refunds /privacy /terms \
+            /products/customised-heart-candle /sitemap_index.xml /brand/logo.png /video/muse-studio-film.mp4; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 --retry 2 "$SITE$path")
+            echo "$code $path"
+            [ "$code" = 200 ] || failed=1
+          done
+          home=$(curl -s --max-time 30 "$SITE/")
+          grep -q 'The Muse Studio' <<<"$home" || { echo 'Brand name missing from the homepage'; failed=1; }
+          grep -q 'thee_muse_studio' <<<"$home" || { echo 'Instagram link missing from the homepage'; failed=1; }
+          if curl -s "$SITE/robots.txt" | grep -qx 'Disallow: /'; then
+            echo 'robots.txt is blocking search engines'; failed=1
+          fi
+          exit $failed

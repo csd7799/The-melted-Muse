@@ -61,10 +61,10 @@ export interface NavItem {
 }
 
 /**
- * Three items: what we sell, who we are, and how to get help.
+ * Four items: candles, the made-on-request range, who we are, and how to get help.
  *
- * "Candles" rather than "Shop" because it is the more specific word and the
- * whole catalogue is candles — naming the category tells a first-time visitor
+ * "Candles" rather than "Shop" because it is the more specific word and everything
+ * with a price on it is a candle — naming the category tells a first-time visitor
  * what this shop is before they click anything.
  */
 export const PRIMARY_NAV: readonly NavItem[] = Object.freeze([
@@ -76,6 +76,12 @@ export const PRIMARY_NAV: readonly NavItem[] = Object.freeze([
      * shape fits on one page, and a dropdown splitting them into fours would be
      * an extra click to reach a shorter list.
      */
+    children: [],
+  },
+  {
+    /* Quoted by message rather than sold from a listing: no prices are published yet. */
+    label: 'Crochet & Hampers',
+    href: '/custom-orders',
     children: [],
   },
   {
@@ -116,7 +122,12 @@ export const FOOTER_SECTIONS: readonly { label: string; links: readonly NavLink[
   Object.freeze([
     {
       label: 'Shop',
-      links: [{ label: 'All candles', href: '/shop' }],
+      links: [
+        { label: 'All candles', href: '/shop' },
+        { label: 'Crochet', href: '/custom-orders#crochet' },
+        { label: 'Gift hampers', href: '/custom-orders#hampers' },
+        { label: 'Bulk orders', href: '/custom-orders#bulk' },
+      ],
     },
     {
       label: 'Help',

@@ -102,11 +102,11 @@ export default async function OrderConfirmationPage({ params }: PageProps) {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="font-display text-display-md text-text-heading">Thank you — that is booked.</h1>
+      <h1 className="font-display text-display-lg-mobile sm:text-display-lg text-text-heading">{staticMode ? 'One last step: send us your order' : 'Thank you — that is booked.'}</h1>
       <p className="mt-3 font-body text-body-lg text-text-body">
         Order <strong className="text-text-heading">{order.displayNumber}</strong>.{' '}
         {staticMode
-          ? `Recorded for ${order.email}.`
+          ? 'Your order reaches us only when you send it using a button below.'
           : `A confirmation is on its way to ${order.email}.`}
       </p>
 
@@ -119,8 +119,9 @@ export default async function OrderConfirmationPage({ params }: PageProps) {
             Send your order to The Muse Studio
           </h2>
           <p className="mt-2 font-body text-body-md text-text-body">
-            Your order summary is ready below. Send it to us directly so we can share UPI / payment
-            confirmation and start pouring your candles in Pune.
+            The message is already written for you. Send it, and we reply with UPI details and start
+            making your order once payment is confirmed. On Instagram, quote order{' '}
+            {order.displayNumber} and list your items.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             {whatsappOrderHref !== undefined ? (
@@ -135,6 +136,9 @@ export default async function OrderConfirmationPage({ params }: PageProps) {
                 </Button>
               </a>
             ) : null}
+            <a href={CONTACT_CHANNELS.instagram.href} className="rounded-md outline-none">
+              <Button variant="secondary">{CONTACT_CHANNELS.instagram.action}</Button>
+            </a>
             <a href={shopPath()} className="rounded-md outline-none">
               <Button variant="secondary">Continue shopping</Button>
             </a>
@@ -270,6 +274,7 @@ export default async function OrderConfirmationPage({ params }: PageProps) {
         §18.2 — "account creation offered after purchase, pre-filled — never as a
         barrier before it." An offer with a stated reason, not a signup pitch.
       */}
+      {staticMode ? null : (
       <section
         aria-labelledby="account-heading"
         className="mt-10 rounded-md border border-border-subtle bg-surface-card p-5"
@@ -286,6 +291,7 @@ export default async function OrderConfirmationPage({ params }: PageProps) {
           <Button variant="secondary">Set a password</Button>
         </a>
       </section>
+      )}
 
       <p className="mt-8 font-body text-body-sm text-text-muted">
         Something wrong?{' '}

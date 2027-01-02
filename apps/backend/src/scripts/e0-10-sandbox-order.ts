@@ -44,7 +44,7 @@
  *
  * @see IMPLEMENTATION_ROADMAP.md E0.10, §43.6
  * @see DECISIONS.md D4 — the transition endpoint is the only legal writer
- * @see docs/e0-10-sandbox-order.md — the recorded run and the gate assessment
+ * @see docs/archive/e0-10-sandbox-order.md — the recorded run and the gate assessment
  */
 
 import type { ExecArgs } from '@medusajs/framework/types'
@@ -471,7 +471,7 @@ export default async function e010SandboxOrder({ container }: ExecArgs): Promise
 
   if (failures === 0) {
     console.log('   PASS — the operational spine works end to end against a real environment.')
-    console.log('   E0.10 remains PARTIAL until §6 above can run. See docs/e0-10-sandbox-order.md.\n')
+    console.log('   E0.10 remains PARTIAL until §6 above can run. See docs/archive/e0-10-sandbox-order.md.\n')
   } else {
     console.log(`   FAIL — ${failures} deviation(s) above.\n`)
     process.exit(1)

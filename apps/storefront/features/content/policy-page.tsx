@@ -47,7 +47,7 @@ export function PolicyPage({ policy }: PolicyPageProps) {
      * property of prose, and these are the longest continuous prose on the site.
      */
     <article className="mx-auto max-w-[70ch] px-4 py-10">
-      <h1 className="font-display text-display-md text-text-heading">{policy.title}</h1>
+      <h1 className="font-display text-display-lg-mobile sm:text-display-lg text-text-heading">{policy.title}</h1>
       <p className="mt-3 font-body text-body-lg text-text-body">{policy.summary}</p>
       <p className="mt-2 font-body text-body-sm text-text-muted">
         Last updated{' '}

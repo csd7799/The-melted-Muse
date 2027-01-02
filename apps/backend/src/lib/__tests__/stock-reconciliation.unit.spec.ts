@@ -42,7 +42,7 @@ import {
  *
  * @see apps/backend/src/lib/stock-reconciliation.ts
  * @see apps/backend/src/scripts/reconcile-stock.ts — the plumbing
- * @see docs/OPEN_QUESTIONS.md OQ18
+ * @see docs/archive/OPEN_QUESTIONS.md OQ18
  */
 
 /** A managed variant with one location. Overridable per case. */

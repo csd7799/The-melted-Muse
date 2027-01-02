@@ -151,7 +151,7 @@ export function computeDeliveryPromise(input: DeliveryPromiseInput): DeliveryPro
    *    public holidays, so a calendar-day count over-promises on any transit
    *    that spans one. The fix is not to switch to working days — it is to feed
    *    `transitDays` from the courier's own `etd` date, which already carries
-   *    that courier's calendar. See docs/OPEN_QUESTIONS.md OQ7. */
+   *    that courier's calendar. See docs/archive/OPEN_QUESTIONS.md OQ7. */
   const promisedDate = addDays(dispatchDate, input.serviceability.transitDays)
 
   /* 6. Does it miss a festive date the customer may be buying for? §38.2 wants

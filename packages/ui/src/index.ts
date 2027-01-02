@@ -24,7 +24,7 @@
  * Toast · Rating display · Empty state · Skeleton loader.
  *
  * The full §5.4 specification, with every listed state, is transcribed in
- * `docs/component-library.md` — the states are otherwise only inside the .docx.
+ * `docs/architecture/component-library.md` — the states are otherwise only inside the .docx.
  */
 
 export { Button, buttonClasses } from './button.tsx';

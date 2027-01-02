@@ -27,7 +27,7 @@
  * because the guard that reads it lives there. This package decides what a
  * change request *means*; the transition endpoint applies it.
  *
- * @see §37.3, §43.3, DECISIONS.md C1, docs/OPEN_QUESTIONS.md OQ4
+ * @see §37.3, §43.3, DECISIONS.md C1, docs/archive/OPEN_QUESTIONS.md OQ4
  */
 
 import {

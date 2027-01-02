@@ -1,7 +1,7 @@
 import { model } from "@medusajs/framework/utils"
 
 /**
- * The transactional outbox — roadmap improvement **I4**, gap **G6**, `docs/erd.md` §6.
+ * The transactional outbox — roadmap improvement **I4**, gap **G6**, `docs/architecture/erd.md` §6.
  *
  * ─────────────────────────────────────────────────────────────────────────────
  * WHY THIS TABLE EXISTS
@@ -32,7 +32,7 @@ import { model } from "@medusajs/framework/utils"
  * a row from `pending` to `dispatched`. The append-only trigger deliberately
  * does not cover this table.
  *
- * @see docs/erd.md §6 — the column list this mirrors
+ * @see docs/architecture/erd.md §6 — the column list this mirrors
  * @see apps/backend/src/jobs/outbox-dispatcher.ts — the drain
  */
 export const Outbox = model.define("outbox", {
@@ -92,7 +92,7 @@ export const Outbox = model.define("outbox", {
   dispatched_at: model.dateTime().nullable(),
 
   /**
-   * Why the last attempt failed. Not in `docs/erd.md`'s column list, added
+   * Why the last attempt failed. Not in `docs/architecture/erd.md`'s column list, added
    * because a `dead` row without a reason is unactionable — the operator's next
    * question is always "why", and the answer would otherwise be somewhere in
    * application logs that §19 permits the pipeline to have dropped by then.

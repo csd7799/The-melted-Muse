@@ -53,7 +53,7 @@ import type ProofingModuleService from '../modules/proofing/service'
  * ─────────────────────────────────────────────────────────────────────────────
  *
  * @see packages/proofing/src/non-response.ts — the decision, exhaustively tested
- * @see DECISIONS.md C1, §43.3, docs/OPEN_QUESTIONS.md OQ3, OQ4, OQ44
+ * @see DECISIONS.md C1, §43.3, docs/archive/OPEN_QUESTIONS.md OQ3, OQ4, OQ44
  */
 
 /**

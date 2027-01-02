@@ -60,7 +60,7 @@ export default async function GiftFinderPage({
     // so and offers the alternative rather than showing an empty form.
     return (
       <div className="mx-auto max-w-2xl px-4 py-12">
-        <h1 className="font-display text-display-md text-text-heading">Gift finder</h1>
+        <h1 className="font-display text-display-lg-mobile sm:text-display-lg text-text-heading">Gift finder</h1>
         <p className="mt-4 text-body-md text-text-body">
           The gift finder is unavailable just now. Have a look at{' '}
           <a href="/search" className="text-brand-amber-deep underline">
@@ -78,7 +78,7 @@ export default async function GiftFinderPage({
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="font-display text-display-md text-text-heading">Find a gift</h1>
+      <h1 className="font-display text-display-lg-mobile sm:text-display-lg text-text-heading">Find a gift</h1>
 
       <p className="mt-2 text-body-sm text-text-muted">
         {/*

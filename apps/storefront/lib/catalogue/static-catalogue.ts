@@ -205,7 +205,7 @@ export const CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     name: 'Customised Heart Candle',
     priceRupees: 299,
     description:
-      'A customised heart-shaped candle set in a wooden holder, decorated with red and pink roses, pearls, glitter and alphabet beads. Handcrafted, and customisable to your choice of wording — for anniversaries, Valentine’s Day, or any occasion that wants a name on it.',
+      'A customised heart-shaped candle set in a wooden holder, decorated with red and pink roses, pearls, glitter and alphabet beads. Handcrafted, and customisable to your choice of wording: tell us what it should say when you send us your order. For anniversaries, Valentine’s Day, or any occasion that wants a name on it.',
     alt: 'A heart-shaped candle in a wooden holder, set with red and pink wax roses, pearls and alphabet beads spelling “MY LOVE”.',
   },
   {
@@ -266,21 +266,21 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
 }>> = {
   'motichoor-candle': [
     {
-      src: '/products/motichoor-candle-lifestyle.png',
+      src: '/products/motichoor-candle-lifestyle.jpg',
       alt: 'Lifestyle Shot: Motichoor candles arranged on a brass platter with marigold flowers and warm festive lighting.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
-      src: '/products/motichoor-candle-detail.png',
+      src: '/products/motichoor-candle-detail.jpg',
       alt: 'Detail Closeup Shot: Macro view of the bumpy laddoo texture and silver leaf details on the candle wax.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
     },
     {
-      src: '/products/motichoor-candle-platter.png',
+      src: '/products/motichoor-candle-platter.jpg',
       alt: 'Platter Angle Shot: High-angle view of two bright orange motichoor laddoo candles flecked with silver varak on an oval white marble platter with red rose petals and green leaves.',
       width: 1200,
       height: 1500,
@@ -289,21 +289,21 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   ],
   'modak-candle': [
     {
-      src: '/products/modak-candle-lifestyle.png',
+      src: '/products/modak-candle-lifestyle.jpg',
       alt: 'Lifestyle Shot: Six fluted golden-yellow modak candles with torn gold leaf flecks on a hammered brass thali with marigold flowers and warm festive candlelight.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
-      src: '/products/modak-candle-detail.png',
+      src: '/products/modak-candle-detail.jpg',
       alt: 'Detail Closeup Shot: Macro view of the modak candle gold leaf details and wax texture.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
     },
     {
-      src: '/products/modak-candle-platter.png',
+      src: '/products/modak-candle-platter.jpg',
       alt: 'Platter Angle Shot: High-angle view of four fluted golden-yellow modak candles with gold leaf flecks on a white ceramic plate with orange berries.',
       width: 1200,
       height: 1500,
@@ -312,21 +312,21 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   ],
   'scented-wax-sachets': [
     {
-      src: '/products/scented-wax-sachets-lifestyle.png',
+      src: '/products/scented-wax-sachets-lifestyle.jpg',
       alt: 'Lifestyle Shot: Two pale oval scented wax sachets with embedded deep pink daisies, one hanging from a ribbon on a wooden hanger and one resting on folded linen inside a modern wardrobe.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
-      src: '/products/scented-wax-sachets-detail.png',
+      src: '/products/scented-wax-sachets-detail.jpg',
       alt: 'Detail Closeup Shot: Macro view of the sculpted deep pink half-daisy with yellow centre embedded in the creamy off-white soy wax sachet.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
     },
     {
-      src: '/products/scented-wax-sachets-platter.png',
+      src: '/products/scented-wax-sachets-platter.jpg',
       alt: 'Platter Angle Shot: Flatlay of two creamy oval wax sachets with sculpted pink daisies and satin ribbons on a wooden tray beside pink carnations.',
       width: 1200,
       height: 1500,
@@ -335,21 +335,21 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   ],
   'cubid-bubble-candle': [
     {
-      src: '/products/cubid-bubble-candle-lifestyle.png',
+      src: '/products/cubid-bubble-candle-lifestyle.jpg',
       alt: 'Lifestyle Shot: Three bubble cube candles with soft color gradients on a travertine stone riser.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
-      src: '/products/cubid-bubble-candle-detail.png',
+      src: '/products/cubid-bubble-candle-detail.jpg',
       alt: 'Detail Closeup Shot: Macro view of the gradient bubble cube candle showing matte wax texture.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
     },
     {
-      src: '/products/cubid-bubble-candle-platter.png',
+      src: '/products/cubid-bubble-candle-platter.jpg',
       alt: 'Platter Angle Shot: Pair of bubble cube candles on a wavy ceramic tray with purple flowers.',
       width: 1200,
       height: 1500,
@@ -358,21 +358,21 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   ],
   'teddy-bear-candle': [
     {
-      src: '/products/teddy-bear-candle-lifestyle.png',
+      src: '/products/teddy-bear-candle-lifestyle.jpg',
       alt: 'Lifestyle Shot: Pale blue rose-textured teddy bear candle holding a smooth heart on a wood slice beside linen-bound books on a bedside table.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
-      src: '/products/teddy-bear-candle-detail.png',
+      src: '/products/teddy-bear-candle-detail.jpg',
       alt: 'Detail Closeup Shot: Macro view showing the tiny sculpted 3D rosebuds and smooth matte blue heart on the pale blue wax bear.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
     },
     {
-      src: '/products/teddy-bear-candle-platter.png',
+      src: '/products/teddy-bear-candle-platter.jpg',
       alt: 'Platter Angle Shot: The pale blue rose-textured teddy bear candle holding a smooth heart on a natural wood slice platter with white rose petals.',
       width: 1200,
       height: 1500,
@@ -381,21 +381,21 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   ],
   'heart-bubble-candle': [
     {
-      src: '/products/heart-bubble-candle-lifestyle.png',
+      src: '/products/heart-bubble-candle-lifestyle.jpg',
       alt: 'Lifestyle Shot: Stacked heart bubble candle graduating from deep rose pink at the base to cream-white at the top on a wooden bedside table.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
-      src: '/products/heart-bubble-candle-detail.png',
+      src: '/products/heart-bubble-candle-detail.jpg',
       alt: 'Detail Closeup Shot: Macro view of the layered 3D heart shapes and smooth cream-white to deep pink gradient on cream linen.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
     },
     {
-      src: '/products/heart-bubble-candle-platter.png',
+      src: '/products/heart-bubble-candle-platter.jpg',
       alt: 'Platter Angle Shot: The three-tier gradient heart bubble candle on a blush-pink ceramic tray with a pink satin ribbon.',
       width: 1200,
       height: 1500,
@@ -404,21 +404,21 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   ],
   'flower-embedded-candle-pair': [
     {
-      src: '/products/flower-embedded-candle-pair-lifestyle.png',
+      src: '/products/flower-embedded-candle-pair-lifestyle.jpg',
       alt: 'Lifestyle Shot: Pair of pastel yellow and pink ribbed round candle pots holding lit white 3D daisy wax embeds on a marble bathroom vanity beside folded white towels.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
-      src: '/products/flower-embedded-candle-pair-detail.png',
+      src: '/products/flower-embedded-candle-pair-detail.jpg',
       alt: 'Detail Closeup Shot: Macro closeup of the sculpted white 3D daisy wax embed with a pink beaded center lit inside a pastel pink ribbed pot.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
     },
     {
-      src: '/products/flower-embedded-candle-pair-platter.png',
+      src: '/products/flower-embedded-candle-pair-platter.jpg',
       alt: 'Platter Angle Shot: High-angle view of pastel yellow and pink ribbed flower-embedded candles on a ceramic tray over grey-blue linen with white alstroemeria and daisies.',
       width: 1200,
       height: 1500,
@@ -427,21 +427,21 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   ],
   'blind-lady-sculptured-candle': [
     {
-      src: '/products/blind-lady-sculptured-candle-lifestyle.png',
+      src: '/products/blind-lady-sculptured-candle-lifestyle.jpg',
       alt: 'Lifestyle Shot: Female bust candle in lavender-grey wax with a sculpted flower blindfold on a warm walnut shelf before macramé.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
-      src: '/products/blind-lady-sculptured-candle-detail.png',
+      src: '/products/blind-lady-sculptured-candle-detail.jpg',
       alt: 'Detail Closeup Shot: Macro view of the sculpted 3D daisy and blossom flower blindfold on the lavender-grey female bust candle.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
     },
     {
-      src: '/products/blind-lady-sculptured-candle-platter.png',
+      src: '/products/blind-lady-sculptured-candle-platter.jpg',
       alt: 'Platter Angle Shot: The lavender-grey blind lady bust candle on a cream travertine plate with dried pampas grass.',
       width: 1200,
       height: 1500,
@@ -450,21 +450,21 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   ],
   'daisy-and-pearl-scented-candle': [
     {
-      src: '/products/daisy-and-pearl-scented-candle-lifestyle.png',
+      src: '/products/daisy-and-pearl-scented-candle-lifestyle.jpg',
       alt: 'Lifestyle Shot: Glass candle jar filled with wax, daisy embeds, and pearls glowing on a coffee table.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
-      src: '/products/daisy-and-pearl-scented-candle-detail.png',
+      src: '/products/daisy-and-pearl-scented-candle-detail.jpg',
       alt: 'Detail Closeup Shot: Macro closeup of the top surface showing daisy embeds and shiny pearls.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
     },
     {
-      src: '/products/daisy-and-pearl-scented-candle-platter.png',
+      src: '/products/daisy-and-pearl-scented-candle-platter.jpg',
       alt: 'Platter Angle Shot: Wide glass candle jar on a gold-rimmed glass tray decorated with loose pearls.',
       width: 1200,
       height: 1500,
@@ -473,21 +473,21 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   ],
   'heart-jar-candle': [
     {
-      src: '/products/heart-jar-candle-lifestyle.png',
+      src: '/products/heart-jar-candle-lifestyle.jpg',
       alt: 'Lifestyle Shot: Glass jar filled with pink wax hearts burning warmly on a window sill.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
-      src: '/products/heart-jar-candle-detail.png',
+      src: '/products/heart-jar-candle-detail.jpg',
       alt: 'Detail Closeup Shot: Macro closeup of individual miniature pink hearts packed in the glass jar.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
     },
     {
-      src: '/products/heart-jar-candle-platter.png',
+      src: '/products/heart-jar-candle-platter.jpg',
       alt: 'Platter Angle Shot: Pair of heart jar candles in pink and blue on a white ceramic tray with scattered loose pink and blue wax hearts.',
       width: 1200,
       height: 1500,
@@ -496,21 +496,21 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   ],
   'wish-candle-pair': [
     {
-      src: '/products/wish-candle-pair-lifestyle.png',
+      src: '/products/wish-candle-pair-lifestyle.jpg',
       alt: 'Lifestyle Shot: Pair of clear glass candles with white soy wax and gel wax base on a concrete desk.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
-      src: '/products/wish-candle-pair-detail.png',
+      src: '/products/wish-candle-pair-detail.jpg',
       alt: 'Detail Closeup Shot: Macro view of metallic gold and silver foil flakes in the bottom gel layer.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
     },
     {
-      src: '/products/wish-candle-pair-platter.png',
+      src: '/products/wish-candle-pair-platter.jpg',
       alt: 'Platter Angle Shot: The pair of wish candles on a slate tray with scattered metallic flakes.',
       width: 1200,
       height: 1500,
@@ -519,21 +519,21 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   ],
   'lotus-pond-jar-candle': [
     {
-      src: '/products/lotus-pond-jar-candle-lifestyle.png',
+      src: '/products/lotus-pond-jar-candle-lifestyle.jpg',
       alt: 'Lifestyle Shot: Glass jar candle featuring a sculpted pink lotus flower on a zen meditation table.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
-      src: '/products/lotus-pond-jar-candle-detail.png',
+      src: '/products/lotus-pond-jar-candle-detail.jpg',
       alt: 'Detail Closeup Shot: Macro view of the sculpted blush-pink lotus petals, green wax leaves, and pale blue wax base inside the clear glass jar.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
     },
     {
-      src: '/products/lotus-pond-jar-candle-platter.png',
+      src: '/products/lotus-pond-jar-candle-platter.jpg',
       alt: 'Platter Angle Shot: Lotus pond jar candle on a warm wooden tray decorated with pink lotus petals and green leaves.',
       width: 1200,
       height: 1500,
@@ -542,21 +542,21 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   ],
   'tulip-jar-candle': [
     {
-      src: '/products/tulip-jar-candle-lifestyle.png',
+      src: '/products/tulip-jar-candle-lifestyle.jpg',
       alt: 'Lifestyle Shot: Tulip jar candle with green base and pink wax tulips glowing on a kitchen counter.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
-      src: '/products/tulip-jar-candle-detail.png',
+      src: '/products/tulip-jar-candle-detail.jpg',
       alt: 'Detail Closeup Shot: Macro view of the pink wax tulip shapes inside the glass jar.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
     },
     {
-      src: '/products/tulip-jar-candle-platter.png',
+      src: '/products/tulip-jar-candle-platter.jpg',
       alt: 'Platter Angle Shot: Tulip jar candles on a pastel green tray with scattered petals.',
       width: 1200,
       height: 1500,
@@ -565,21 +565,21 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   ],
   'heart-shaped-jar-candle': [
     {
-      src: '/products/heart-shaped-jar-candle-lifestyle.png',
+      src: '/products/heart-shaped-jar-candle-lifestyle.jpg',
       alt: 'Lifestyle Shot: White candle inside a fluted heart-shaped glass jar topped with a red wax rose, with its bow-embossed lid beside it on a cozy bed.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
-      src: '/products/heart-shaped-jar-candle-detail.png',
+      src: '/products/heart-shaped-jar-candle-detail.jpg',
       alt: 'Detail Closeup Shot: Macro closeup of the sculpted red wax rose and heart-shaped container edge.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
     },
     {
-      src: '/products/heart-shaped-jar-candle-platter.png',
+      src: '/products/heart-shaped-jar-candle-platter.jpg',
       alt: 'Platter Angle Shot: Fluted heart-shaped jar candle on a matte white ceramic platter with its bow-embossed lid and dried baby\'s breath placed next to it.',
       width: 1200,
       height: 1500,
@@ -588,21 +588,21 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   ],
   'customised-heart-candle': [
     {
-      src: '/products/customised-heart-candle-lifestyle.png',
+      src: '/products/customised-heart-candle-lifestyle.jpg',
       alt: 'Lifestyle Shot: Customised heart candle in wooden holder spelling "MY LOVE" on a romantic dinner table.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
-      src: '/products/customised-heart-candle-detail.png',
+      src: '/products/customised-heart-candle-detail.jpg',
       alt: 'Detail Closeup Shot: Macro closeup of customised alphabet beads spelling "MY LOVE", glitter flecks, and pearls in the wax.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
     },
     {
-      src: '/products/customised-heart-candle-platter.png',
+      src: '/products/customised-heart-candle-platter.jpg',
       alt: 'Platter Angle Shot: Customised heart candle in wooden holder on a plain cream linen cloth.',
       width: 1200,
       height: 1500,
@@ -611,21 +611,21 @@ const ADDITIONAL_GALLERY: Record<string, ReadonlyArray<{
   ],
   'heart-filled-glass-candle-pair': [
     {
-      src: '/products/heart-filled-glass-candle-pair-lifestyle.png',
+      src: '/products/heart-filled-glass-candle-pair-lifestyle.jpg',
       alt: 'Lifestyle Shot: Pair of glass candles with red gel wax base glowing on a dinner table set for two.',
       width: 1200,
       height: 1500,
       kind: 'hero_lifestyle',
     },
     {
-      src: '/products/heart-filled-glass-candle-pair-detail.png',
+      src: '/products/heart-filled-glass-candle-pair-detail.jpg',
       alt: 'Detail Closeup Shot: Macro closeup of the boundary between the white soy wax and heart-filled gel layers.',
       width: 1200,
       height: 1500,
       kind: 'texture_closeup',
     },
     {
-      src: '/products/heart-filled-glass-candle-pair-platter.png',
+      src: '/products/heart-filled-glass-candle-pair-platter.jpg',
       alt: 'Platter Angle Shot: Pair of heart-filled glass candles on a marble tray with red ribbons.',
       width: 1200,
       height: 1500,

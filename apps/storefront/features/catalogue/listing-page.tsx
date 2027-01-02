@@ -127,7 +127,7 @@ export function ListingPage({ view, state, basePath }: ListingPageProps) {
       )}
 
       <header className="max-w-[65ch]">
-        <h1 className="font-display text-display-md text-text-heading">{view.title}</h1>
+        <h1 className="font-display text-display-lg-mobile sm:text-display-lg text-text-heading">{view.title}</h1>
         {view.intro === undefined ? null : (
           <p className="mt-3 font-body text-body-lg text-text-body">{view.intro}</p>
         )}

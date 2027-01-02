@@ -34,7 +34,7 @@
  *
  * @see TECHNICAL_ARCHITECTURE.md §16 — the control table this implements
  * @see IMPLEMENTATION_ROADMAP.md E12 — "CSP enforced not report-only"
- * @see docs/launch-checklist.md — the §32.1 gate that verifies it in staging
+ * @see docs/archive/launch-checklist.md — the §32.1 gate that verifies it in staging
  */
 
 /**

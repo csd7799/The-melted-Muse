@@ -48,7 +48,7 @@ this table is.
 ## Running it
 
 k6, because it is a single binary with no npm dependency — which keeps the repository's zero-install
-property intact ([DECISIONS.md](../DECISIONS.md)) for a tool only ever run by hand or in a scheduled
+property intact ([DECISIONS.md](../docs/architecture/DECISIONS.md)) for a tool only ever run by hand or in a scheduled
 job.
 
 ```sh
@@ -115,4 +115,4 @@ ones that matter.
 
 The script is written now, at Sprint 1, for the same reason the runbooks are: a load test authored
 during festive week, against a system already under strain, is an experiment rather than a gate.
-Tracked as §32.1's engineering-side gate — see [`launch-checklist.md`](../docs/launch-checklist.md).
+Tracked as §32.1's engineering-side gate — see [`launch-checklist.md`](../docs/archive/launch-checklist.md).

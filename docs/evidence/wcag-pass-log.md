@@ -1,7 +1,7 @@
 # WCAG 2.2 AA — manual pass log
 
 **Feeds §33.3's two manual thirds and E12's accessibility gate.** Procedure:
-[`accessibility-pass.md`](../accessibility-pass.md).
+[`accessibility-pass.md`](../archive/accessibility-pass.md).
 
 > *"Automation covers roughly a third of WCAG, and none of the third that this site is most likely
 > to fail."*
@@ -48,7 +48,7 @@ the site"*, and R10 is the risk of retrofitting it — will have been silently m
 
 ### The six steps, as a worksheet
 
-Full text in [`accessibility-pass.md`](../accessibility-pass.md#the-keyboard-pass--every-release).
+Full text in [`accessibility-pass.md`](../archive/accessibility-pass.md#the-keyboard-pass--every-release).
 Twenty minutes, no mouse, no trackpad.
 
 | # | Check | Home | PDP | Category | Studio | Cart | Checkout |

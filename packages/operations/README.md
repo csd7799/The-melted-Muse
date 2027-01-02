@@ -70,7 +70,7 @@ rounds and §43.3's two chases are not restated with different numbers.
 `DEFAULT_CART_IDLE_HOURS` and `PENDING_EFFECTS_URGENT_AT` are **defaults with a
 stated reason**, not tuned constants — §36.1 does not name them. Each carries its
 reasoning at its definition and all of them are tracked as **OQ26** in
-[`docs/OPEN_QUESTIONS.md`](../../docs/OPEN_QUESTIONS.md): they are to be replaced
+[`docs/archive/OPEN_QUESTIONS.md`](../../docs/archive/OPEN_QUESTIONS.md): they are to be replaced
 by the owner's actual working rhythm once the shop has one.
 
 Two numbers in that object are **not** ours — `maxProofRounds` is §37.3's three

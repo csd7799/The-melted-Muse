@@ -22,7 +22,7 @@
  *     message went unread.
  *   - The cut-off hour is **not in §43.3**. It is scheduler configuration with a
  *     default of 96h — a day after the second chase — and it is an owner input.
- *     See docs/OPEN_QUESTIONS.md OQ3.
+ *     See docs/archive/OPEN_QUESTIONS.md OQ3.
  * ─────────────────────────────────────────────────────────────────────────────
  *
  * @see DECISIONS.md C1, §43.3, §38.3 (why the schedule has to compress), OQ3, OQ4

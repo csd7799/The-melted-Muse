@@ -22,7 +22,7 @@ import { model } from '@medusajs/framework/utils'
  * A refusal is a log line. A **row with a deadline** is work. That is the whole
  * difference this table makes, and it is why `due_at` is not nullable.
  *
- * Recorded as beyond-spec in `docs/OPEN_QUESTIONS.md` OQ42: §37.3 does not say who
+ * Recorded as beyond-spec in `docs/archive/OPEN_QUESTIONS.md` OQ42: §37.3 does not say who
  * makes the call or within what time, and `ESCALATION_SLA_HOURS = 24` is a default
  * with a stated reason rather than a ruling.
  * ─────────────────────────────────────────────────────────────────────────────

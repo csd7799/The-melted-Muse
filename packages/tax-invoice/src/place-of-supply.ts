@@ -22,7 +22,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  *
  * @see §30.4 GST invoicing
- * @see docs/erd.md — `invoice.place_of_supply`
+ * @see docs/architecture/erd.md — `invoice.place_of_supply`
  */
 
 /**

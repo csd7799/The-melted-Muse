@@ -127,4 +127,4 @@ node --test --experimental-strip-types packages/delivery-promise/src/*.test.ts
 
 **OQ7** — transit days are counted as calendar days (couriers deliver on Saturdays and our holidays
 are not theirs), while dispatch and production respect our working calendar. See
-[`docs/OPEN_QUESTIONS.md`](../../docs/OPEN_QUESTIONS.md).
+[`docs/archive/OPEN_QUESTIONS.md`](../../docs/archive/OPEN_QUESTIONS.md).

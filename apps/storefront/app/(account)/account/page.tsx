@@ -23,7 +23,7 @@ export default function AccountOverviewPage() {
 
   return (
     <div>
-      <h1 className="font-display text-display-md text-text-heading">Your account</h1>
+      <h1 className="font-display text-display-lg-mobile sm:text-display-lg text-text-heading">Your account</h1>
 
       <div className="mt-8">
         <SignedOut wanted="Your orders, proofs, addresses and saved designs" />

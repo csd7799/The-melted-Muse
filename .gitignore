@@ -54,3 +54,4 @@ apps/storefront/public/sitemap*.xml
 # cancels the `!.env.example` exception set with the other secret rules. The
 # example files are documentation and are meant to be committed.
 !.env.example
+__pycache__/

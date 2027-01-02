@@ -48,22 +48,13 @@ export function TitleBlock({
 }: TitleBlockProps) {
   return (
     <div className="flex flex-col gap-3">
-      <h1 className="font-display text-heading-lg text-text-heading">{name}</h1>
+      <h1 className="font-display text-heading-md text-text-heading">{name}</h1>
 
-      {/*
-        Links to the reviews zone rather than opening anything. §12.1 places
-        reviews far down the page; a rating that is not clickable makes the
-        reader scroll past eight zones to find what it refers to.
-
-        `RatingEmpty` is the zero-review case and lives in `Rating` itself, so a
-        new product shows "No reviews yet" rather than five empty stars, which
-        reads as a one-star product at a glance.
-      */}
-      <Rating
-        value={reviewSummary.average}
-        count={reviewSummary.count}
-        href="#reviews"
-      />
+      {/* Links down to the reviews. Hidden until there is one: five empty stars and
+          "0.0" read as a bad product rather than a new one. */}
+      {reviewSummary.count === 0 ? null : (
+        <Rating value={reviewSummary.average} count={reviewSummary.count} href="#reviews" />
+      )}
 
       <Price
         amountMinor={amountMinor}

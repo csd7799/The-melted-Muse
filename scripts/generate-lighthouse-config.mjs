@@ -69,7 +69,7 @@ const config = {
     UNBUILT_PAGE_TYPES.length > 0
       ? `No route yet: ${UNBUILT_PAGE_TYPES.map((p) => `${p.type} — ${p.epic}`).join('; ')}.`
       : '',
-    `${MEASURABLE_PAGE_TYPES.length} of §29.2's ${PAGE_TYPES.length} page types are gated. The rest are tracked in docs/launch-checklist.md.`,
+    `${MEASURABLE_PAGE_TYPES.length} of §29.2's ${PAGE_TYPES.length} page types are gated. The rest are tracked in docs/archive/launch-checklist.md.`,
   ]
     .filter(Boolean)
     .join(' '),
@@ -122,7 +122,7 @@ const config = {
          * subset of axe. A perfect score here is necessary and nowhere near
          * sufficient — it cannot see keyboard traps, focus obscured by the
          * sticky add-to-cart bar, or whether alt text is accurate rather than
-         * merely present. docs/accessibility-pass.md is the rest.
+         * merely present. docs/archive/accessibility-pass.md is the rest.
          */
         'categories:accessibility': ['error', { minScore: 1 }],
 

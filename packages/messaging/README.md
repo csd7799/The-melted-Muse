@@ -1,8 +1,8 @@
 # `@tmm/messaging`
 
 The notification policy layer from **Website Planning Document v6.0** §23.1, §23.2 and §30.3, and
-[`TECHNICAL_ARCHITECTURE.md`](../../TECHNICAL_ARCHITECTURE.md) §12–§13, implemented as roadmap epic
-**E11**. Shaped by [**D15**](../../DECISIONS.md) — WhatsApp is deferred; email is the sole automated
+[`TECHNICAL_ARCHITECTURE.md`](../../docs/architecture/TECHNICAL_ARCHITECTURE.md) §12–§13, implemented as roadmap epic
+**E11**. Shaped by [**D15**](../../docs/architecture/DECISIONS.md) — WhatsApp is deferred; email is the sole automated
 channel at launch.
 
 Pure, zero-dependency, no clock, no provider. The Resend adapter and the outbox dispatcher in

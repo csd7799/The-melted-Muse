@@ -20,15 +20,14 @@ import { siteOrigin } from '@/lib/url/site-origin.ts';
  * byte-identical copy of the whole catalogue in the index under a hostname whose
  * canonical tags point elsewhere.
  *
- * The check is on the **configured origin**, not on an inferred one: a deploy with
- * an unexpected hostname is exactly the deploy that would leak, so the rule is
- * "indexable only when this deployment says it is production", not "indexable
- * unless the hostname looks like staging".
+ * The check is Vercel's own `VERCEL_ENV`, which is `production` only on the live
+ * deployment. It used to compare against one hard-coded domain, which silently
+ * blocked every search engine while the shop ran on a different hostname.
  * ─────────────────────────────────────────────────────────────────────────────
  */
 export default function robots(): MetadataRoute.Robots {
   const origin = siteOrigin().replace(/\/+$/u, '');
-  const indexable = origin === 'https://themeltedmuse.in';
+  const indexable = process.env['VERCEL_ENV'] === 'production';
 
   if (!indexable) {
     return {

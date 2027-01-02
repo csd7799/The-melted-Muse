@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: 'Addresses' };
 export default function AccountAddressesPage() {
   return (
     <div>
-      <h1 className="font-display text-display-md text-text-heading">Saved addresses</h1>
+      <h1 className="font-display text-display-lg-mobile sm:text-display-lg text-text-heading">Saved addresses</h1>
       <div className="mt-8">
         <SignedOut wanted="Your saved addresses and gift recipients" />
       </div>

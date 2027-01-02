@@ -178,7 +178,7 @@ const PRIVACY: Policy = {
       heading: 'What we collect',
       paragraphs: [
         'To fulfil an order: your name, email address, phone number and delivery address. To make a personalised item: the text and any image you supply. Nothing else is required to buy from us.',
-        'We do not store your card details. Payments are handled by Razorpay and your card never touches our systems — which is also why we cannot save a card for you, even if you would like us to.',
+        'We do not store your card details. This site does not take card payments: we send UPI details directly once your order is confirmed.',
       ],
     },
     {

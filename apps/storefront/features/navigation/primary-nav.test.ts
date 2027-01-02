@@ -34,7 +34,7 @@ describe('§9.1 — primary navigation', () => {
      */
     assert.deepEqual(
       PRIMARY_NAV.map((item) => item.label),
-      ['Candles', 'Our Story', 'Help'],
+      ['Candles', 'Crochet & Hampers', 'Our Story', 'Help'],
     );
   });
 

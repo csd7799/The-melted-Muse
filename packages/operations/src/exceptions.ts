@@ -140,7 +140,7 @@ export interface ExceptionThresholds {
  * it would either cry wolf or stay silent through the escalation.
  *
  * The rest are **operational judgements this codebase is making explicitly**
- * because §36.1 does not state them. See `docs/OPEN_QUESTIONS.md` OQ26: they are
+ * because §36.1 does not state them. See `docs/archive/OPEN_QUESTIONS.md` OQ26: they are
  * defaults to be replaced by the owner's actual working rhythm, not discoveries.
  */
 export const DEFAULT_EXCEPTION_THRESHOLDS: ExceptionThresholds = Object.freeze({

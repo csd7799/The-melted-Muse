@@ -49,7 +49,7 @@ import { FAQ_GROUPS } from '@/lib/content/faq.ts';
 export const metadata: Metadata = {
   title: 'Contact us',
   description:
-    'Message The Muse Studio on WhatsApp or by email. Order questions, proof changes, delivery dates and bulk enquiries — answered by the people who make the candles.',
+    'Message The Muse Studio on Instagram or by email. Order questions, proof changes, delivery dates and bulk enquiries — answered by the people who make the candles.',
   alternates: { canonical: '/contact' },
 };
 
@@ -64,10 +64,10 @@ const COMMON = FAQ_GROUPS.flatMap((group) => group.entries).filter((entry) =>
 export default function ContactPage() {
   return (
     <div className="mx-auto max-w-[70ch] px-4 py-10">
-      <h1 className="font-display text-display-md text-text-heading">Talk to us</h1>
+      <h1 className="font-display text-display-lg-mobile sm:text-display-lg text-text-heading">Talk to us</h1>
       <p className="mt-3 font-body text-body-lg text-text-body">
-        There is no call centre. Messages reach the two people who pour the candles, which is why
-        the answers are specific and why they are not instant.
+        There is no call centre. Messages reach the people who make the pieces, so a reply can take a
+        little while.
       </p>
 
       <section aria-labelledby="channels" className="mt-10">
@@ -92,6 +92,21 @@ export default function ContactPage() {
               </a>
             </div>
           ) : null}
+
+          <div className="rounded-md border border-border-strong bg-surface-card p-5">
+            <h3 className="font-display text-heading-sm text-text-heading">
+              {CONTACT_CHANNELS.instagram.label} {CONTACT_CHANNELS.instagram.handle}
+            </h3>
+            <p className="mt-2 font-body text-body-sm text-text-muted">
+              {CONTACT_CHANNELS.instagram.availability}
+            </p>
+            <a
+              href={CONTACT_CHANNELS.instagram.href}
+              className="mt-4 inline-block rounded-md outline-none"
+            >
+              <Button variant="primary">{CONTACT_CHANNELS.instagram.action}</Button>
+            </a>
+          </div>
 
           <div
             className={

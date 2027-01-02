@@ -50,14 +50,14 @@ export interface HeroContent {
  * §6.2's hero, and §11.2a's hero *collection* — the same word, two things.
  */
 export const HERO: HeroContent = Object.freeze({
-  headline: 'Sculpted soy candles, hand-poured in Mumbai.',
+  headline: 'Sculpted candles, hand-poured in Mumbai.',
   subhead:
-    'Small-batch botanical, festive, and personalised candles crafted from 100% natural soy wax and phthalate-free fragrances — poured the week you order and packed safely across India.',
+    'Floral, festive and personalised candles, handmade crochet and gift hampers. Made to order in small batches and delivered across India.',
   primaryAction: { label: 'Explore candles', href: shopPath() },
   secondaryAction: { label: 'Personalise a gift', href: '/products/customised-heart-candle' },
   image: {
     src: '/hero/muse-studio-banner.jpg',
-    alt: 'Sunlit editorial tabletop grouping of four hand-poured botanical soy candles by The Muse Studio — a daisy-and-pearl glass bowl, lit yellow and pink fluted daisy pots on a brass tray, an aqua lotus pond bowl, and a carved walnut heart rose candle spelling "MY LOVE".',
+    alt: 'Sunlit editorial tabletop grouping of hand-poured candles by The Muse Studio — a daisy-and-pearl glass bowl, lit yellow and pink fluted daisy pots on a brass tray, an aqua lotus pond bowl, and a carved walnut heart rose candle spelling "MY LOVE".',
   },
 });
 
@@ -77,17 +77,12 @@ export interface CraftStoryContent {
   /** §10.1a: "one workshop image, two sentences ... this is a doorway, not the About page." */
   readonly body: string;
   readonly link: { readonly label: string; readonly href: string };
-  readonly image: { readonly src: string; readonly alt: string };
 }
 
 export const CRAFT_STORY: CraftStoryContent = Object.freeze({
-  heading: 'Made by hand in Mumbai, poured in batches of twenty-four',
-  body: 'Every candle is poured by hand from 100% natural soy wax and phthalate-free fragrance oils in small batches so each piece is inspected before shipping. Unlike mass-manufactured paraffin candles, our slow-pour technique ensures an even, soot-free burn and aromas that gently fill your entire room.',
-  link: { label: 'Read our workshop & craft story', href: '/about' },
-  image: {
-    src: '/products/flower-embedded-candle-pair-lifestyle.png',
-    alt: 'A pastel yellow and blush pink pair of ribbed artisan pots topped with hand-sculpted soy daisies lit on a sunlit marble counter.',
-  },
+  heading: 'Made by hand, chosen by heart',
+  body: 'Every piece is poured, shaped and finished by hand in Mumbai, in small batches, so each one differs a little from the last. Petals, pearls, foil and lettering are all set in place one at a time.',
+  link: { label: 'Read our story', href: '/about' },
 });
 
 export interface PersonalisedContent {
@@ -170,9 +165,9 @@ export const NEWSLETTER: {
   readonly incentive: string;
   readonly consentNote: string;
 } = Object.freeze({
-  heading: 'First look at the festive pour',
+  heading: 'See what is being made this week',
   incentive:
-    'Diwali and Raksha Bandhan collections sell out before the cut-off. Subscribers get the link a week early, plus the delivery cut-off dates in writing.',
+    'New candles, crochet and hampers appear on Instagram first. Follow along, or send a message to ask for something made for you.',
   /*
    * §30.3 — "three independent consents", each with a timestamp, a source and a
    * version. This line is the source text for the marketing-email consent, and
@@ -180,5 +175,5 @@ export const NEWSLETTER: {
    * say what the customer agreed to is not a consent record.
    */
   consentNote:
-    'One or two emails a month about new collections and delivery cut-offs. Unsubscribe in one click; we never pass your address on.',
+    'Prefer email? Write to us and a person will answer.',
 });

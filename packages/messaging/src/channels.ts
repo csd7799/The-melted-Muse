@@ -51,7 +51,7 @@ export const CHANNEL_REGISTRY: Readonly<Record<Channel, ChannelStatus>> = Object
       'Deferred out of Phase 1 by DECISIONS.md D15 (owner instruction, 2026-08-07). No BSP ' +
       'submission, no WhatsApp Business Account, and no launch flow depends on a WhatsApp send. ' +
       'Reversal is `enabled: true` plus an adapter behind the existing outbox, and the nine ' +
-      'drafts in docs/whatsapp-templates.md are kept current for exactly that. The lead time is ' +
+      'drafts in docs/archive/whatsapp-templates.md are kept current for exactly that. The lead time is ' +
       'the BSP’s, not ours: submit before S5 if it is wanted for launch. ' +
       'Click-to-chat is unaffected — a wa.me link is a phone number on a page, not a template.',
   }),

@@ -478,7 +478,7 @@ jobs:
   # penetration test before launch covers what a scanner cannot.
   #
   # REVISIT: when Medusa or Next ships a release that clears these, tighten the
-  # threshold back to `high`. Tracked as OQ10 in docs/OPEN_QUESTIONS.md.
+  # threshold back to `high`. Tracked as OQ10 in docs/archive/OPEN_QUESTIONS.md.
   dependency-scan:
     name: Dependency scan (§30.1)
     runs-on: ubuntu-latest
@@ -567,7 +567,7 @@ jobs:
           if-no-files-found: ignore
 
   # §33.3: "automated axe checks in CI plus manual keyboard and screen-reader
-  # passes". This is the first third. docs/accessibility-pass.md is the other two
+  # passes". This is the first third. docs/archive/accessibility-pass.md is the other two
   # and states plainly which WCAG 2.2 criteria axe cannot see — four of the eight
   # on §33.1's list are precisely the ones 2.2 added.
   #

@@ -14,7 +14,7 @@ import type { StorybookConfig } from '@storybook/react-vite';
  * by the Medusa admin as well as the storefront, and a Storybook that only boots
  * inside Next would quietly make the library Next-only.
  *
- * @see docs/component-library.md — the §5.4 states, transcribed
+ * @see docs/architecture/component-library.md — the §5.4 states, transcribed
  * @see TECHNICAL_ARCHITECTURE.md §3.1
  */
 const config: StorybookConfig = {

@@ -98,7 +98,7 @@ export class Migration20260808130000 extends Migration {
      * and numbers are rendered through `to_jsonb(numeric)` which matches
      * JavaScript's `JSON.stringify` for the values this schema holds (integers and
      * one-decimal millimetres). Asserted end to end by
-     * `apps/backend/integration-tests` — see docs/OPEN_QUESTIONS.md OQ43.       */
+     * `apps/backend/integration-tests` — see docs/archive/OPEN_QUESTIONS.md OQ43.       */
 
     this.addSql(`
       CREATE OR REPLACE FUNCTION tmm_template_spec_fingerprint(p_template_id text)

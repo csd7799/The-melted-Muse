@@ -38,7 +38,7 @@ import {
  *
  * Each one is a default with a stated reason, not a tuned constant. Where the
  * planning document does not name a number, the number is recorded in
- * docs/OPEN_QUESTIONS.md rather than buried here — see OQ40.
+ * docs/archive/OPEN_QUESTIONS.md rather than buried here — see OQ40.
  * ========================================================================== */
 
 /**

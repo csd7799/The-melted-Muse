@@ -20,7 +20,7 @@
  *              somebody opened the checkout page and closed the tab.
  *
  * The default is 30 minutes, and it is a default rather than a constant because
- * §43.3 does not state a figure — see `docs/OPEN_QUESTIONS.md` **OQ28**.
+ * §43.3 does not state a figure — see `docs/archive/OPEN_QUESTIONS.md` **OQ28**.
  * ─────────────────────────────────────────────────────────────────────────────
  *
  * Nothing here reads a clock. `now` is a parameter, as it is throughout

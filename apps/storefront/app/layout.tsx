@@ -42,12 +42,14 @@ export const metadata: Metadata = {
    * rather than a convention thirty page files have to follow.
    */
   title: {
-    default: 'The Muse Studio — Personalised Gifts, Hand-Poured in India',
+    default: 'The Muse Studio — Handmade Candles, Crochet and Gift Hampers',
     template: '%s · The Muse Studio',
   },
   description:
-    'Hand-poured candles, custom teddy bears, personalised t-shirts and gift hampers — made to order in India.',
+    'Hand-poured candles, handmade crochet and gift hampers — made to order in Mumbai and delivered across India.',
   applicationName: 'The Muse Studio',
+  openGraph: { siteName: 'The Muse Studio', locale: 'en_IN', type: 'website', images: [{ url: '/brand/share.jpg', width: 1200, height: 630, alt: 'The Muse Studio' }] },
+  twitter: { card: 'summary_large_image' },
   referrer: 'strict-origin-when-cross-origin',
   formatDetection: {
     /** Stops iOS Safari turning order numbers and quantities into phone links. */

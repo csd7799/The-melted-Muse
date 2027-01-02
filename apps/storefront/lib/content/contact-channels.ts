@@ -59,6 +59,18 @@ export const CONTACT_CHANNELS = Object.freeze({
     /** What to tell the customer to expect. §6.1 — no promise we cannot keep. */
     availability: 'Replies within a few hours, 10am to 7pm IST, Monday to Saturday.',
   },
+  /**
+   * The brand's Instagram. `ig.me/m/` opens a direct message to the account, which
+   * is where crochet, hampers and custom orders are quoted.
+   */
+  instagram: {
+    label: 'Instagram',
+    action: 'Message us on Instagram',
+    handle: '@thee_muse_studio',
+    href: 'https://ig.me/m/thee_muse_studio',
+    profileHref: 'https://www.instagram.com/thee_muse_studio/',
+    availability: 'New pieces, custom orders and bulk enquiries.',
+  },
   email: {
     label: 'Email',
     action: 'Email us',

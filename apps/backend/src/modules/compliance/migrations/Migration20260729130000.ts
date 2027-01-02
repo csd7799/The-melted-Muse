@@ -30,7 +30,7 @@ import { Migration } from "@medusajs/framework/mikro-orm/migrations";
  * after, and legitimately so. Constraining it would forbid exactly the records
  * §30.1 asks for.
  *
- * @see docs/erd.md §1  — the append-only rule
+ * @see docs/architecture/erd.md §1  — the append-only rule
  * @see §21.4           — stock movements as a ledger
  */
 export class Migration20260729130000 extends Migration {

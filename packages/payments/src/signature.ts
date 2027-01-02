@@ -7,7 +7,7 @@
  * That sentence is already in the codebase — `packages/order-lifecycle/src/
  * context.ts` — and `guardPaymentSignatureVerified` already refuses to move an
  * order to `paid` without the boolean. **This file is what produces that
- * boolean**, and until now nothing did, which is why `docs/e0-10-sandbox-order.md`
+ * boolean**, and until now nothing did, which is why `docs/archive/e0-10-sandbox-order.md`
  * records the E0.10 walk as PARTIAL: it cannot get past `pending_payment`.
  *
  * The attack this closes is not exotic. `POST /hooks/razorpay` is a public

@@ -112,7 +112,7 @@ export function GET(request: Request): Response {
           <div style={{ fontSize: 26, color: brandColour.amberDeep }}>
             {params.template === 'product'
               ? 'Made to order in India'
-              : 'Hand-poured candles and personalised gifts'}
+              : 'Hand-poured candles, crochet and gift hampers'}
           </div>
         </div>
       </div>

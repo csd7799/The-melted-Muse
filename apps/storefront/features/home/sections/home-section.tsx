@@ -56,7 +56,7 @@ export function HomeSection({
           <h2
             id={headingId}
             className={
-              headingHidden ? 'sr-only' : 'font-display text-heading-lg text-text-heading'
+              headingHidden ? 'sr-only' : 'font-display text-heading-md text-text-heading'
             }
           >
             {heading}

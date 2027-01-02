@@ -40,23 +40,23 @@ import { HERO } from '../content.ts';
  */
 const TRUST_PILLARS = [
   {
-    title: '100% Natural Soy',
-    detail: 'Clean, slow soot-free burn',
+    title: 'Poured by Hand',
+    detail: 'Small batches, made in Mumbai',
     iconPath: 'M12 3c-4 3.5-6 7-6 10.5A6 6 0 0 0 18 13.5C18 10 16 6.5 12 3Zm0 7v11',
   },
   {
-    title: 'Phthalate-Free',
-    detail: 'Gentle botanical & festive scents',
+    title: 'Made to Order',
+    detail: 'Every piece is made for you',
     iconPath: 'M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3Z',
   },
   {
-    title: 'Proof Before Pour',
-    detail: 'Name & note confirmed by email',
+    title: 'Made Personal',
+    detail: 'Your words and colours, by request',
     iconPath: 'M4 7.5A1.5 1.5 0 0 1 5.5 6h13A1.5 1.5 0 0 1 20 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5v-9Zm0 .5l8 5 8-5',
   },
   {
-    title: 'Break-Free Transit',
-    detail: 'Shockproof pan-India packing',
+    title: 'Across India',
+    detail: 'Free delivery over ₹999',
     iconPath: 'M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9l8-4.5M12 12v9M12 12L4 7.5',
   },
 ] as const;
@@ -113,7 +113,7 @@ export function Hero() {
           </div>
 
           <p className="font-body text-body-sm text-text-muted">
-            Poured weekly in 24-jar batches · Exact delivery dates before checkout
+            Made to order · Free delivery across India over ₹999
           </p>
         </div>
 
@@ -141,14 +141,14 @@ export function Hero() {
               <div className="pointer-events-none absolute inset-x-4 bottom-4 hidden items-end justify-between gap-4 sm:flex">
                 <div className="rounded-md border border-brand-cream/25 bg-brand-espresso/75 px-3.5 py-2 text-brand-cream backdrop-blur-sm">
                   <p className="font-body text-[11px] tracking-[0.12em] uppercase text-brand-amber">
-                    Signature Atelier Collection
+                    Made by hand, chosen by heart
                   </p>
                   <p className="font-display text-sm font-medium">
-                    Botanical, Floral &amp; Personalised Soy Candles
+                    Floral, Festive &amp; Personalised Candles
                   </p>
                 </div>
                 <div className="rounded-full border border-brand-cream/30 bg-surface-card/90 px-3 py-1.5 font-body text-xs font-medium text-text-heading shadow-rest backdrop-blur-sm">
-                  From ₹119
+                  From ₹49
                 </div>
               </div>
             </div>

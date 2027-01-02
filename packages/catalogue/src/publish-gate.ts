@@ -86,7 +86,7 @@ export const MANDATORY_SHOTS: readonly {
  * time (no camera worth using produces less) and prevents a launch-day gallery
  * where one image is visibly soft.
  *
- * Tracked in `docs/OPEN_QUESTIONS.md` as OQ17. If the owner rules the other way,
+ * Tracked in `docs/archive/OPEN_QUESTIONS.md` as OQ17. If the owner rules the other way,
  * change this constant to a per-shot field on `MANDATORY_SHOTS` — the gate
  * already reads it per shot.
  */

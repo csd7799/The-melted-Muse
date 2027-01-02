@@ -23,7 +23,7 @@
  * invisible once the later rows are deleted. Keeping them makes the phase gate
  * legible and gives the Phase 2 sprint its list already written.
  *
- * @see docs/Website_Planning_Document_v6.docx §12.1
+ * @see docs/archive/Website_Planning_Document_v6.docx §12.1
  * @see IMPLEMENTATION_ROADMAP.md E3
  */
 

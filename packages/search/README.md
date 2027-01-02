@@ -1,7 +1,7 @@
 # `@tmm/search`
 
 Discovery rules from **Website Planning Document v6.0** §13.1 and §28.4, and
-[`TECHNICAL_ARCHITECTURE.md`](../../TECHNICAL_ARCHITECTURE.md) §14, implemented as roadmap epic
+[`TECHNICAL_ARCHITECTURE.md`](../../docs/architecture/TECHNICAL_ARCHITECTURE.md) §14, implemented as roadmap epic
 **E9**.
 
 Pure, zero-dependency, no clock, no network. Every search *decision* lives here; the Meilisearch

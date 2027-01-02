@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: 'Saved designs' };
 export default function AccountDesignsPage() {
   return (
     <div>
-      <h1 className="font-display text-display-md text-text-heading">Saved designs</h1>
+      <h1 className="font-display text-display-lg-mobile sm:text-display-lg text-text-heading">Saved designs</h1>
       <div className="mt-8">
         <SignedOut wanted="The designs you have saved" />
       </div>

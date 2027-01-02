@@ -39,7 +39,7 @@ import type ComplianceModuleService from '../service'
  *
  * @see apps/backend/src/modules/compliance/service.ts — `allocateDocumentNumber`
  * @see packages/tax-invoice/src/sequence.ts — the format and `findSequenceBreaks`
- * @see docs/e7-cart-checkout-payments.md §5 — the verification list this closes
+ * @see docs/archive/e7-cart-checkout-payments.md §5 — the verification list this closes
  */
 
 jest.setTimeout(60_000)

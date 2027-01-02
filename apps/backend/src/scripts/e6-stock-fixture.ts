@@ -26,7 +26,7 @@
  *
  * TEMPORARY. Both halves belong in E0.9's seed or in E2, whichever owns the
  * decision; they are here so the S3 walk could be run at all. See §7 of
- * docs/e6-delivery-promise.md.
+ * docs/archive/e6-delivery-promise.md.
  *
  *   npx medusa exec ./src/scripts/e6-stock-fixture.ts
  * ─────────────────────────────────────────────────────────────────────────────

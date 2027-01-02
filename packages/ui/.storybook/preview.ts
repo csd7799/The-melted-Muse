@@ -13,7 +13,7 @@ import './preview.css';
 /**
  * Global Storybook configuration.
  *
- * @see docs/component-library.md
+ * @see docs/architecture/component-library.md
  */
 const preview: Preview = {
   parameters: {

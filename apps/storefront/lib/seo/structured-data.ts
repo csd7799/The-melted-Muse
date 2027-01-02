@@ -105,7 +105,8 @@ export function organizationGraph(origin: string): Record<string, unknown> {
     url: origin,
     logo: `${origin}/brand/logo.png`,
     description:
-      'Hand-poured candles, custom teddy bears, personalised t-shirts and gift hampers — made to order in India.',
+      'Hand-poured candles, handmade crochet and gift hampers — made to order in Mumbai, India.',
+    sameAs: ['https://www.instagram.com/thee_muse_studio/'],
   };
 }
 

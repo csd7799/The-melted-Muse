@@ -126,13 +126,13 @@ export const FAQ_GROUPS: readonly FaqGroup[] = Object.freeze([
         id: 'invoice',
         question: 'Will the recipient see what I paid?',
         answer:
-          'Not if you tick "leave the invoice out of the parcel" at checkout. Your tax invoice still comes to you by email.',
+          'Not if you tick "leave the invoice out of the parcel" at checkout.',
       },
       {
         id: 'gst',
-        question: 'Do I get a GST invoice?',
+        question: 'How do I pay?',
         answer:
-          'Yes, with every order, emailed when your parcel ships. Prices on the site already include GST.',
+          'Send us your order from the confirmation page and we reply with UPI details. We start making it once payment is confirmed.',
       },
     ],
   },
@@ -143,7 +143,7 @@ export const FAQ_GROUPS: readonly FaqGroup[] = Object.freeze([
         id: 'wax',
         question: 'What are they made of?',
         answer:
-          'One hundred per cent natural soy wax, phthalate-free fragrance oils, and a braided cotton wick with no lead in it. Each product page states the fragrance load rather than describing it as "highly scented".',
+          'It depends on the candle. Most are soy wax; some combine soy with gel wax, and one can be made in beeswax. Where we have recorded the wax it is listed on the product page. If you have an allergy, message us before ordering.',
       },
       {
         id: 'first-burn',

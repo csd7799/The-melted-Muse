@@ -65,7 +65,7 @@ export default async function SearchPage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="font-display text-display-md text-text-heading">
+      <h1 className="font-display text-display-lg-mobile sm:text-display-lg text-text-heading">
         {q === '' ? 'Search' : `Results for “${q}”`}
       </h1>
 

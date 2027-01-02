@@ -1,7 +1,3 @@
-import Image from 'next/image';
-
-import { ImageSlot } from '@tmm/ui/image-slot';
-
 import { CRAFT_STORY } from '../content.ts';
 
 import { HomeSection } from './home-section.tsx';
@@ -39,16 +35,21 @@ export function CraftStory() {
   return (
     <HomeSection id="craft-story" heading={CRAFT_STORY.heading}>
       <div className="grid gap-6 lg:grid-cols-2 lg:items-center lg:gap-10">
-        <ImageSlot ratio="editorialHero" radius="md">
-          <Image
-            src={CRAFT_STORY.image.src}
-            alt={CRAFT_STORY.image.alt}
-            fill
-            loading="lazy"
-            sizes="(min-width: 1024px) 50vw, 100vw"
-            className="object-cover"
-          />
-        </ImageSlot>
+        {/* Plays on request: no autoplay, and nothing is downloaded until then. */}
+        <video
+          controls
+          loop
+          muted
+          playsInline
+          preload="none"
+          poster="/video/muse-studio-film.jpg"
+          width={864}
+          height={1080}
+          aria-label="A short silent film of The Muse Studio’s candles"
+          className="mx-auto h-auto w-full max-w-md rounded-md"
+        >
+          <source src="/video/muse-studio-film.mp4" type="video/mp4" />
+        </video>
 
         <div className="flex flex-col items-start gap-4">
           <p className="max-w-[55ch] font-body text-body-lg text-text-body">{CRAFT_STORY.body}</p>

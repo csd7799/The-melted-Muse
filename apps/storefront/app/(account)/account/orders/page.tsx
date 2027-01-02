@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: 'Orders' };
 export default function AccountOrdersPage() {
   return (
     <div>
-      <h1 className="font-display text-display-md text-text-heading">Orders and tracking</h1>
+      <h1 className="font-display text-display-lg-mobile sm:text-display-lg text-text-heading">Orders and tracking</h1>
       <div className="mt-8">
         <SignedOut wanted="Your order history, courier tracking and invoices" />
       </div>

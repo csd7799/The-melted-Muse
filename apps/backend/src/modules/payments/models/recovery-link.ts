@@ -6,7 +6,7 @@ import { model } from '@medusajs/framework/utils'
  * ─────────────────────────────────────────────────────────────────────────────
  * THE HASH IS STORED. THE TOKEN NEVER IS.
  *
- * This is the same rule `proof_token` follows (`docs/erd.md` §5.3, §43.4), and
+ * This is the same rule `proof_token` follows (`docs/architecture/erd.md` §5.3, §43.4), and
  * for the same reason: the token is a **bearer credential**. Anyone holding it can
  * see an order's contents — the gift note, the personalisation, the delivery
  * address — with no login, because that is the entire point (§43.4, D6: the link
@@ -31,7 +31,7 @@ import { model } from '@medusajs/framework/utils'
  * words to the customer.
  *
  * @see packages/checkout/src/recovery.ts — the schedule and `checkRecoveryLink`
- * @see docs/erd.md §5.3 — `proof_token`, the table this deliberately mirrors
+ * @see docs/architecture/erd.md §5.3 — `proof_token`, the table this deliberately mirrors
  */
 export const RecoveryLink = model
   .define('recovery_link', {

@@ -54,7 +54,7 @@ import type ComplianceModuleService from '../modules/compliance/service'
  *   3. **A recognised claim** → that role, and §8's grid decides.
  *
  * @see packages/rbac — the matrix, and why `can()` does not return a boolean
- * @see docs/OPEN_QUESTIONS.md OQ12
+ * @see docs/archive/OPEN_QUESTIONS.md OQ12
  * @see docs/secrets.md — 2FA
  */
 

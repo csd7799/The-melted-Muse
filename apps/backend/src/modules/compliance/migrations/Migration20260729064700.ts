@@ -3,7 +3,7 @@ import { Migration } from "@medusajs/framework/mikro-orm/migrations";
 /**
  * Append-only enforcement for `audit_log` and `stock_ledger`.
  *
- * The ERD's rule (docs/erd.md §1) is that `UPDATE` and `DELETE` are "revoked at
+ * The ERD's rule (docs/architecture/erd.md §1) is that `UPDATE` and `DELETE` are "revoked at
  * the database role level, not merely avoided by convention". This migration
  * implements that, and then goes one step further, because a plain `REVOKE` has
  * a hole worth naming:

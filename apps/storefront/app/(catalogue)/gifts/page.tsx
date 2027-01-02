@@ -56,7 +56,7 @@ export default function GiftsHubPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <header className="max-w-[65ch]">
-        <h1 className="font-display text-display-md text-text-heading">Gifts by occasion</h1>
+        <h1 className="font-display text-display-lg-mobile sm:text-display-lg text-text-heading">Gifts by occasion</h1>
         <p className="mt-3 font-body text-body-lg text-text-body">
           Most people arrive knowing the occasion and nothing else. Start there — each page below is
           a short, edited list rather than the whole shop, and every candle on it can carry a name.

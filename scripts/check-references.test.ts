@@ -7,7 +7,7 @@ const { candidatesIn, isCheckable, stripSentencePunctuation } = __testing
 
 describe('the matcher recognises a citation', () => {
   it('finds a markdown link target', () => {
-    assert.deepEqual(candidatesIn('see [the ERD](docs/erd.md) for detail'), ['docs/erd.md'])
+    assert.deepEqual(candidatesIn('see [the ERD](docs/architecture/erd.md) for detail'), ['docs/architecture/erd.md'])
   })
 
   it('finds a repo-root-anchored path in a comment', () => {
@@ -55,18 +55,18 @@ describe('the matcher ignores what it cannot resolve', () => {
 describe('sentence punctuation is not part of a path', () => {
   it('strips a trailing full stop', () => {
     assert.equal(
-      stripSentencePunctuation('docs/OPEN_QUESTIONS.md.'),
-      'docs/OPEN_QUESTIONS.md',
+      stripSentencePunctuation('docs/archive/OPEN_QUESTIONS.md.'),
+      'docs/archive/OPEN_QUESTIONS.md',
     )
   })
 
   it('leaves a real extension alone', () => {
-    assert.equal(stripSentencePunctuation('docs/erd.md'), 'docs/erd.md')
+    assert.equal(stripSentencePunctuation('docs/architecture/erd.md'), 'docs/architecture/erd.md')
   })
 
   it('strips a trailing comma or bracket', () => {
-    assert.equal(stripSentencePunctuation('docs/erd.md,'), 'docs/erd.md')
-    assert.equal(stripSentencePunctuation('docs/erd.md)'), 'docs/erd.md')
+    assert.equal(stripSentencePunctuation('docs/architecture/erd.md,'), 'docs/architecture/erd.md')
+    assert.equal(stripSentencePunctuation('docs/architecture/erd.md)'), 'docs/architecture/erd.md')
   })
 })
 
