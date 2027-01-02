@@ -138,7 +138,9 @@ export function OrderSummary({ cart }: OrderSummaryProps) {
 
       {/* §26.2 — quoted tax-inclusive, so this is a disclosure, not an addition. */}
       <p className="mt-3 font-body text-body-sm text-text-muted">
-        Includes GST of {formatMoney(cart.taxMinor, currency)}.
+        {cart.taxMinor > 0
+          ? `Includes GST of ${formatMoney(cart.taxMinor, currency)}.`
+          : 'No tax is added to this total.'}
       </p>
     </section>
   );

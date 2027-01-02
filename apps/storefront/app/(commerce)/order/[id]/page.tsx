@@ -237,7 +237,9 @@ export default async function OrderConfirmationPage({ params }: PageProps) {
         </dl>
 
         <p className="mt-3 font-body text-body-sm text-text-muted">
-          Includes GST of {formatMoney(order.taxMinor, order.currency)}.{' '}
+          {order.taxMinor > 0
+            ? `Includes GST of ${formatMoney(order.taxMinor, order.currency)}. `
+            : ''}
           {staticMode ? `Payment method: ${order.paymentMethod}.` : `Paid by ${order.paymentMethod}.`}
           {order.hideInvoice ? ' The invoice will not travel with the parcel.' : ''}
         </p>

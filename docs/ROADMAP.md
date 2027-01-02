@@ -7,6 +7,7 @@ Updated 2 January 2027.
 
 The website shows sixteen candles and takes an order, then asks the customer to **send** that order by
 email. The owner replies with UPI details. There is no payment gateway and no order database.
+Everything is made at home and ordered online; there is no shop to visit.
 Crochet, hampers, custom and bulk orders are quoted by Instagram message.
 
 ## Current: needs the owner or the account holder
@@ -18,7 +19,7 @@ Crochet, hampers, custom and bulk orders are quoted by Instagram message.
 | 3 | Confirm a shop email address; the site shows a personal Gmail address | `lib/content/contact-channels.ts` |
 | 4 | Photos, names and prices for the pieces seen on Instagram but not sold on the site: crochet puppy, rose bouquet and cherry charm; gift hampers; flower candles in patterned tins; loose daisies; carved pillars; red lotus; lady bust with hair flowers; couple candle; teddy colours | Instagram feed checked 2 January 2027. They are on the site by enquiry only until then |
 | 5 | Confirm the sixteen candle prices are still right | They come from the August 2026 catalogue cards |
-| 6 | Confirm GST status | Policies say prices include GST; that is only right if the business is registered |
+| 6 | If the business registers for GST later, put GST back on the site | Not registered as of 2 January 2027, so the site no longer shows or claims GST |
 | 7 | Buy a domain for the new name | The address still says "themeltedmuse" |
 | 8 | Schedule the posts in `marketing/instagram/CALENDAR.md` | Needs the brand's own Instagram login |
 

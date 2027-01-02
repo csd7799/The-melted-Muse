@@ -41,7 +41,7 @@ import { FAQ_GROUPS } from '@/lib/content/faq.ts';
 export const metadata: Metadata = {
   title: 'Frequently asked questions',
   description:
-    'Delivery dates, how the proof step works, what can be printed, cancellations and GST invoices — the questions people ask before their first order.',
+    'Delivery dates, how the proof step works, what can be printed, cancellations and payment — the questions people ask before their first order.',
   alternates: { canonical: '/faq' },
 };
 

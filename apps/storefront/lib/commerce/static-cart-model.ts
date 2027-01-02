@@ -110,7 +110,8 @@ export function buildStaticCartView(state: StaticCartState): CartView | undefine
   const shippingMinor =
     totals.subtotalMinor >= FREE_SHIPPING_THRESHOLD_MINOR ? 0 : FLAT_SHIPPING_MINOR;
   const totalMinor = totals.subtotalMinor + shippingMinor;
-  const taxMinor = Math.round((totalMinor * 18) / 118);
+  // The business is not GST-registered, so no GST may be charged or shown.
+  const taxMinor = 0;
 
   return {
     id: 'static-cart',
@@ -241,7 +242,8 @@ export function buildStaticOrderView(
   const wrapMinor = giftWrap ? input.cart.giftOptions.wrapPriceMinor : 0;
   const shippingMinor = input.cart.shippingMinor ?? FLAT_SHIPPING_MINOR;
   const totalMinor = input.cart.subtotalMinor + shippingMinor + wrapMinor;
-  const taxMinor = Math.round((totalMinor * 18) / 118);
+  // The business is not GST-registered, so no GST may be charged or shown.
+  const taxMinor = 0;
 
   const delivery = computeStaticDeliveryPromise({
     pincode: input.pincode,
@@ -316,7 +318,7 @@ export function formatOrderDispatchMessage(order: StoredStaticOrder): string {
     '',
     `Delivery: ${order.shippingMinor === 0 ? 'Free' : formatRupees(order.shippingMinor)}`,
     ...(order.giftWrap ? ['Gift wrap: Included (₹99)'] : []),
-    `Total: ${formatRupees(order.totalMinor)} (incl. GST)`,
+    `Total: ${formatRupees(order.totalMinor)}`,
     `Payment method: ${order.paymentMethod}`,
     ...(order.hideInvoice ? ['Hide invoice in parcel: Yes'] : []),
     ...(order.giftNote === undefined ? [] : [`Gift note: "${order.giftNote}"`]),

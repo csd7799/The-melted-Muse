@@ -61,7 +61,7 @@ export function TitleBlock({
         currency={currency}
         size="lg"
         {...(compareAtMinor === undefined ? {} : { compareAtMinor })}
-        taxNote="Inclusive of all taxes"
+        taxNote="No tax added at checkout"
       />
     </div>
   );

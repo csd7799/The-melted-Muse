@@ -259,7 +259,9 @@ export default async function CartPage() {
               the checkout's tax row reading as an addition.
             */}
             <p className="mt-3 font-body text-body-sm text-text-muted">
-              Inclusive of GST ({formatMoney(cart.taxMinor, currency)}).
+              {cart.taxMinor > 0
+                ? `Inclusive of GST (${formatMoney(cart.taxMinor, currency)}).`
+                : 'No tax is added at checkout.'}
             </p>
 
             <a href={CHECKOUT_PATH} className="mt-5 block rounded-md outline-none">

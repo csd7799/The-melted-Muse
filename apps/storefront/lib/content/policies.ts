@@ -224,7 +224,7 @@ const TERMS: Policy = {
       heading: 'Orders',
       paragraphs: [
         'An order is confirmed when payment succeeds. If an item turns out to be unavailable after you have paid — which is rare and is our error — we will tell you within one working day and refund you in full.',
-        'Prices include GST and are shown in rupees. We reserve the right to correct an obviously wrong price before an order is accepted, and we will always contact you rather than simply cancelling.',
+        'Prices are shown in rupees and no tax is added at checkout. We are not currently registered for GST, so we cannot issue a GST invoice. We reserve the right to correct an obviously wrong price before an order is accepted, and we will always contact you rather than simply cancelling.',
       ],
     },
     {
