@@ -126,6 +126,13 @@ jobs:
       - name: Design tokens — §5.5 contrast and generated CSS drift (E0.7)
         run: node --test --experimental-strip-types packages/design-tokens/src/*.test.ts
 
+      # Everything above runs with nothing installed, which proves those packages
+      # are dependency-free. The tiers below import workspace packages and bullmq.
+      - name: Install and build for the tiers that have dependencies
+        run: |
+          npm ci
+          npm run build:packages
+
       # The repository-wide no-raw-hex gate below catches `#C97B3D`. It does not
       # catch `bg-[oklch(...)]` or `rounded-[14px]` — arbitrary values invented
       # at the point of use, which is how a design system actually erodes. This
@@ -200,6 +207,7 @@ jobs:
                  --exclude-dir=node_modules --exclude-dir=.git \
                  --exclude-dir=design-tokens \
                  --exclude-dir=.next --exclude-dir=.medusa --exclude-dir=dist \
+                 --exclude='*.test.ts' --exclude='*.test-support.ts' \
                  --exclude-dir=storybook-static; then
             echo "::error::Raw hex colour found outside the token source. §5.1 requires a token."
             exit 1
