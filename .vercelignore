@@ -12,3 +12,12 @@ coverage
 *.tsbuildinfo
 marketing/
 docs/
+
+# Private files. This file replaces .gitignore for uploads, so anything git
+# ignores for privacy has to be named here as well.
+Telegram Desktop/
+*.worktrees/
+.env
+.env.*
+!.env.example
+.claude/
